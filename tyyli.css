@@ -43,7 +43,8 @@ h2 { font-size: .96rem; }
 .teksti p a, .teksti li a { color: var(--accent); }
 button:hover:not(:disabled), .lahteet:hover { background: #37565d; }
 button:focus-visible, a:focus-visible, select:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
-button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #292514; }
+button[aria-pressed="true"], button[aria-pressed="true"]:hover:not(:disabled) { background: var(--accent); border-color: var(--accent); color: #292514; }
+button[aria-pressed="true"] kbd { color: inherit; }
 button:disabled { opacity: .48; cursor: default; }
 .reitti, .kojelauta, .kamerat { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; }
 .reitti { position: fixed; top: 100px; left: 24px; width: 246px; padding: 12px; }
@@ -55,6 +56,8 @@ button:disabled { opacity: .48; cursor: default; }
 .kamerat { position: fixed; top: 100px; right: 24px; display: flex; gap: 4px; padding: 4px; }
 .hiiriohje { display: none; position: absolute; top: calc(100% + 5px); right: 0; padding: 3px 9px; white-space: nowrap; border-radius: 7px; background: var(--panel); color: var(--muted); font-size: .75rem; }
 body[data-nakyma=vapaa] .hiiriohje { display: block; }
+#ilmoitus { position: fixed; top: 160px; left: 50%; transform: translateX(-50%); max-width: min(92vw, 30rem); padding: .6em 1em; border-radius: 8px; background: var(--panel); border: 1px solid var(--line); font-size: .9rem; }
+#ilmoitus:empty { display: none; }
 .sormelle { display: none; }
 @media (pointer: coarse) { .hiirelle { display: none; } .sormelle { display: inline; } }
 .kojelauta { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); width: min(94vw, 575px); padding: 12px 14px; }
@@ -82,6 +85,10 @@ kbd { font: .78em ui-monospace, monospace; color: var(--muted); margin-left: .1e
   .ohjaimet { gap: 4px; }
   .ohjaimet button { min-height: 38px; padding-inline: .5em; }
   kbd { display: none; }
+}
+@media (max-width: 480px) { /* kapealla ruudulla otsikko on vain aloitusikkunassa */
+  .ylapalkki h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .ylanapit { width: 100%; justify-content: flex-end; }
 }
 @media (max-height: 480px) {
   .reitti { top: 65px; width: 162px; }

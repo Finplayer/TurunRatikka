@@ -95,14 +95,21 @@ export function teePinnat() {
 
 const luku = v => v.toFixed(4);
 // GLSL: pinnan kuvio metreistä. rgb = kirkkauskerroin (1 = aineen oma väri), a = korkeus normaalia varten
-// Vapaa kamera: talot ja puut kameran ja ratikan välistä leikataan pois. xyz = ratikka, w = 1 käytössä
-export const leikkaus = { value: new THREE.Vector4() };
+// Vapaa kamera: talosta ja puista jää pois vain se kohta, joka peittää ratikan. Pisteet: keula, nivel ja perä (w = 1 käytössä)
+export const leikkaus = { value: [new THREE.Vector4(), new THREE.Vector4(), new THREE.Vector4()] };
 export const LEIKKAUS_GLSL = `
-  uniform vec4 uLeikkaus; varying vec3 vMaa;
+  uniform vec4 uLeikkaus[3]; varying vec3 vMaa;
+  float peitto(vec3 u, float e, vec3 a, vec3 b) { // katseviivan etäisyys ratikan puolikkaasta; suuri luku, jos piste ei ole ratikan edessä
+    vec3 v = b - a, w = cameraPosition - a; float k = dot(u, v), t = clamp((dot(v, w) - k * dot(u, w)) / max(dot(v, v) - k * k, 1e-3), 0., 1.);
+    vec3 p = a + v * t - cameraPosition; float s = dot(p, u);
+    return e < s - 2.2 ? length(p - u * s) - s * .008 : 99.;
+  }
   void leikkaa() {
-    if (uLeikkaus.w < .5) return;
-    vec3 a = uLeikkaus.xyz - cameraPosition, q = vMaa - cameraPosition; float L = length(a), t = dot(q, a) / (L * L), r = 1.5 + t * 17.5;
-    if (t < 1. - 5. / L && length(q - a * t) < r) discard;
+    if (uLeikkaus[0].w < .5) return;
+    vec3 q = vMaa - cameraPosition; float e = length(q); vec3 u = q / e;
+    float d = min(peitto(u, e, uLeikkaus[0].xyz, uLeikkaus[1].xyz), peitto(u, e, uLeikkaus[1].xyz, uLeikkaus[2].xyz));
+    float jaa = min(smoothstep(2.4, 3., d), smoothstep(1.5, 4., e)); // pehmeä reuna, ja kameran edessä olevat oksat pois
+    if (jaa < 1. && jaa <= fract(52.9829 * fract(dot(gl_FragCoord.xy, vec2(.06711, .00584))))) discard;
   }
 `;
 export const PINTA_GLSL = `

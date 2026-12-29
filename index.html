@@ -12,7 +12,7 @@
   <canvas id="maailma" aria-label="Raitiotien kolmiulotteinen näkymä"></canvas>
   <header class="ylapalkki">
     <div><p class="ylatunnus">Selaimessa ajettava reitti</p><h1>Turun raitiotie</h1></div>
-    <nav class="ylanapit"><button id="grafiikka" disabled>Grafiikka: tarkka</button><a class="lahteet" href="lahteet.html">Aineistot</a></nav>
+    <nav class="ylanapit"><button id="aanet" disabled>Äänet: päällä</button><button id="grafiikka" disabled>Grafiikka: tarkka</button><a class="lahteet" href="lahteet.html">Aineistot</a></nav>
   </header>
   <main>
     <section class="reitti" aria-label="Ajon reitti">
@@ -45,13 +45,15 @@
         <button id="rullaa" disabled>Rullaa <kbd>X</kbd></button>
         <button id="veto" disabled>Veto <kbd>W</kbd></button>
         <button id="auto" aria-pressed="false" disabled>Automaattiajo <kbd>A</kbd></button>
+        <button id="kello" disabled>Kello <kbd>K</kbd></button>
         <button id="alusta" disabled>Alusta <kbd>R</kbd></button>
       </div>
     </section>
   </main>
+  <p id="ilmoitus" role="status"></p>
   <dialog id="aloitus" aria-labelledby="aloitusotsikko">
     <h2 id="aloitusotsikko">Turun raitiotie</h2>
-    <p>Aja Satamasta Varissuolle, 11,7 km ja 20 pysäkkiä. Aja itse (kiihdytä W, jarruta S) tai istu kyytiin ja anna automaatin ajaa. Ajotavan voi vaihtaa milloin vain matkan aikana. Hiirellä vetämällä käännät kameraa ja rullalla zoomaat.</p>
+    <p>Aja Satamasta Varissuolle, 11,7 km ja 20 pysäkkiä. Aja itse<span class="hiirelle"> (kiihdytä W, jarruta S)</span> tai istu kyytiin ja anna automaatin ajaa. Ajotavan voi vaihtaa milloin vain matkan aikana. <span class="hiirelle">Hiirellä vetämällä käännät kameraa ja rullalla zoomaat. K soittaa ratikan kelloa, ja M mykistää äänet.</span><span class="sormelle">Vedä sormella, niin kamera kääntyy. Kahdella sormella zoomaat.</span></p>
     <p class="huomautus">Tämä simulaattori on Turun kaupungista, Turun Raitiotie Oy:stä ja Fölistä riippumaton, <strong>epävirallinen</strong> harrasteprojekti. Simulaattorin reitti, pysäkit, kalusto ja ympäristö voivat poiketa toteutuvasta raitiotiestä. Ajantasaiset tiedot hankkeesta löydät <a href="https://turunraitiotie.fi/">Turun raitiotien virallisilta verkkosivuilta</a>.</p>
     <form method="dialog"><button id="aloita" disabled>Aja itse</button><button id="aloitaauto" class="toinen" disabled>Automaattiajo</button></form>
   </dialog>

@@ -2,6 +2,7 @@ export const RAIDEVALI = 3.2;
 export const RAIDELEVEYS = 1.435;
 
 const LANKA = 5.65;      // ajolangan korkeus kiskosta
+const VAROITUS = 3;       // s ennen lähtöä: varoitusääni ja ovien sulkeutuminen, kun kaikki ovat päässeet ovista
 const LANKALUISKA = 55;  // m, langan lasku matalan kohdan molemmin puolin
 
 // Rata metrin välein annetuista pisteistä: Catmull–Rom-käyrä, jolloin suunta ei nyi pisteiden kohdalla.
@@ -80,8 +81,8 @@ export function teeAjo(reitti) {
   function askel(dt) {
     if (t.paate) return;
     if (t.seis > 0) {
-      t.pidossa = t.seis >= 1 && t.seis - dt < 1 && pida();
-      if (t.pidossa) { t.seis = 1; return; }
+      t.pidossa = t.seis >= VAROITUS && t.seis - dt < VAROITUS && pida();
+      if (t.pidossa) { t.seis = VAROITUS; return; }
       t.seis = Math.max(0, t.seis - dt);
       if (t.seis === 0) t.seuraava++;
       return;

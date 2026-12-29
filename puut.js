@@ -219,5 +219,6 @@ export function teePuut(renderer, scene) {
     if (sade) for (const j of joukot) for (const q of j.puut) if (Math.hypot(q.p[0] - x, q.p[2] - z) < sade && luku[q.nro] < 420) aseta(lahi[q.nro], luku[q.nro]++, q.p, q.siemen);
     lahi.forEach((m, i) => { m.count = luku[i]; m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; });
   }
-  return { lisaa, paivita, kortit: new Set(kortit), tarkkuus(k) { sade = k ? LAHELLA : 0; mx = 1e9; } };
+  function maara(x, z, r) { let l = 0; for (const j of joukot) for (const q of j.puut) if (Math.abs(q.p[0] - x) < r && Math.abs(q.p[2] - z) < r) l++; return l; }
+  return { lisaa, paivita, maara, kortit: new Set(kortit), tarkkuus(k) { sade = k ? LAHELLA : 0; mx = 1e9; } };
 }
