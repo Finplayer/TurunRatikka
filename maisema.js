@@ -1,0 +1,237 @@
+// Kaupunki 500 m:n ruutuina: maasto, vesi, talot, katusillat, puut ja katuvalot ladataan ratikan ympärille ajon aikana.
+import * as THREE from 'three';
+import { PINTA, PINTA_GLSL, Kasa, rakenneaine, teePinnat, vapauta } from './aineet.js';
+import { taloaine } from './julkisivut.js';
+import { teeKohteet } from './kohteet.js';
+import { teePuut } from './puut.js';
+import { teeRakenteet } from './rakenteet.js';
+
+const N = 128, VALI = 4;            // maaston ruudukko: 126 x 126 pistettä ja yksi rivi yli joka reunalla
+const NAKYVA = 700, LATAUS = 760;   // m, ruudut tätä lähempänä näkyvät ja ladataan
+
+async function lataaRuutu(juuri) {
+  const f = await fetch(`${juuri}.bin.gz`);
+  if (!f.ok) throw new Error(`${f.status} ${juuri}.bin.gz`);
+  let b = await f.arrayBuffer();
+  const alku = new Uint8Array(b, 0, 2);
+  if (alku[0] === 0x1f && alku[1] === 0x8b) b = await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+  const h = new DataView(b).getUint32(0, true), d = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, h)));
+  const LAJI = { i2: Int16Array, f4: Float32Array, u1: Uint8Array, u4: Uint32Array };
+  for (const [k, [laji, kohta, n]] of Object.entries(d.osat)) d.osat[k] = new LAJI[laji](b, 4 + h + kohta, n);
+  return d;
+}
+
+const kuvalataaja = new THREE.ImageBitmapLoader().setOptions({ imageOrientation: 'flipY', premultiplyAlpha: 'none', colorSpaceConversion: 'none' });
+async function lataaKuva(osoite, vari, aniso = 4) {
+  const t = new THREE.Texture(await kuvalataaja.loadAsync(osoite));
+  t.flipY = false;
+  if (vari) t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = aniso;
+  t.needsUpdate = true;
+  return t;
+}
+
+// Maan pinta: väri ilmakuvasta, terävät reunat etäisyyskartoista ja kuviot maailman metreistä
+function maa_aine(pinnat, vari, maski, vesi) {
+  const m = new THREE.MeshStandardMaterial({ map: vari, roughness: .96, envMapIntensity: .75 });
+  m.userData.oma = [vari, maski, vesi].filter(Boolean);
+  if (vesi) m.defines = { ...m.defines, VESI: '' };
+  m.onBeforeCompile = s => {
+    Object.assign(s.uniforms, { uPinnat: { value: pinnat }, uMaski: { value: maski }, uVesi: { value: vesi } });
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vM;').replace('#include <begin_vertex>', '#include <begin_vertex>\n vM = vec2(position.x, -position.z);');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
+      varying vec2 vM; uniform sampler2D uMaski;
+      #ifdef VESI
+      uniform sampler2D uVesi;
+      #endif
+      ${PINTA_GLSL}
+      float reuna(float d, float w) { return clamp(d / w + .5, 0., 1.); }`)
+      .replace('#include <map_fragment>', `
+        #ifdef VESI
+        if (texture2D(uVesi, vMapUv).r > .5) discard;
+        #endif
+        vec3 ilma = texture2D(map, vMapUv).rgb, mk = (texture2D(uMaski, vMapUv).rgb - .5) * 4.;
+        float et = length(vViewPosition), w = max(.035, length(fwidth(vM)) * .8), iso = kohina(vM * .09), pieni = kohina(vM * .8);
+        float katu = reuna(mk.r, w), kiveys = reuna(mk.g, w), nurmi = reuna(mk.b + (pieni - .5) * .12, w * 1.5);
+        vec4 pa = pinta(vM, ${PINTA.asfaltti}), pl = pinta(vM, ${PINTA.laatta}), pn = pinta(vM, ${PINTA.nurmi});
+        // piha: ilmakuvan väri ja hiekan tai asfaltin rae
+        vec3 c = ilma * mix(vec3(1.), pa.rgb, .9) * .92; float kork = pa.a * .15;
+        vec3 vihrea = mix(vec3(.105, .165, .045), vec3(.165, .195, .07), iso) * mix(1., .75 + .5 * pieni, .6);
+        vihrea = mix(vihrea, ilma * .8, .3) * pn.rgb * 1.12;
+        c = mix(c, vihrea, nurmi); kork = mix(kork, pn.a, nurmi);
+        vec3 kivi = mix(vec3(.37, .355, .335), vec3(.31, .305, .3), iso);
+        kivi = mix(kivi, vec3(.30, .245, .222) * (.9 + .2 * iso), clamp((ilma.r / ilma.g - 1.3) * 5., 0., 1.)) * pl.rgb; // Kauppatorin graniitti
+        c = mix(c, kivi, kiveys); kork = mix(kork, pl.a * .3, kiveys);
+        vec3 asf = mix(vec3(.118, .12, .124), vec3(.165, .163, .16), iso * .6 + .4 * kohina(vM * .023 + 7.)) * pa.rgb;
+        c = mix(c, asf, katu); kork = mix(kork, pa.a * .15, katu);
+        // reunakivi kadun ja jalkakäytävän välissä, varjo sen juuressa
+        float kivetty = smoothstep(.25, .5, mk.g), nauha = reuna(.16 + mk.r, w) * (1. - katu) * kivetty;
+        c = mix(c, vec3(.46, .45, .435) * (.88 + .24 * kohina(vM * .7)), nauha * smoothstep(120., 30., et));
+        c *= 1. - .35 * kivetty * smoothstep(.22, .0, mk.r) * katu * smoothstep(60., 15., et);
+        kork += (1. - katu) * kivetty * 1.6 * smoothstep(-.02, -.06, mk.r);
+        diffuseColor.rgb = c;`)
+      .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n normal = kohota(normal, -vViewPosition, kork * .028 * smoothstep(55., 6., et), 1.);');
+  };
+  return m;
+}
+
+function maasto(maa, aine) {
+  const n = N - 2, p = new Float32Array(n * n * 3), nor = new Float32Array(n * n * 3), uv = new Float32Array(n * n * 2), ix = new Uint16Array((n - 1) * (n - 1) * 6);
+  const h = (i, j) => maa[(j + 1) * N + i + 1] / 100;
+  for (let j = 0, k = 0; j < n; j++) for (let i = 0; i < n; i++, k++) {
+    p.set([i * VALI - 250, h(i, j), 250 - j * VALI], k * 3);
+    const dx = (h(i + 1, j) - h(i - 1, j)) / (2 * VALI), dz = (h(i, j - 1) - h(i, j + 1)) / (2 * VALI), l = 1 / Math.hypot(dx, 1, dz);
+    nor.set([-dx * l, l, -dz * l], k * 3);
+    uv.set([i / (n - 1), j / (n - 1)], k * 2);
+  }
+  for (let j = 0, k = 0; j < n - 1; j++) for (let i = 0; i < n - 1; i++, k += 6) {
+    const a = j * n + i, b = a + 1, c = a + n, d = c + 1;
+    // lävistäjä matalampaan suuntaan, jolloin luiskat eivät sahaa
+    if (Math.abs(p[a * 3 + 1] - p[d * 3 + 1]) < Math.abs(p[b * 3 + 1] - p[c * 3 + 1])) ix.set([a, b, d, a, d, c], k); else ix.set([a, b, c, b, d, c], k);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(p, 3));
+  g.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
+  g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+  g.setIndex(new THREE.BufferAttribute(ix, 1));
+  const m = new THREE.Mesh(g, aine);
+  m.receiveShadow = true;
+  return m;
+}
+
+function talot({ talo_p: q, talo_uv, talo_t, talo_c, talo_i }, aine) {
+  const n = q.length / 4, p = new Float32Array(n * 3), nor = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) for (let k = 0; k < 3; k++) p[i * 3 + k] = q[i * 4 + k] / 100;
+  for (let t = 0; t < talo_i.length; t += 3) {
+    const [a, b, c] = [talo_i[t] * 3, talo_i[t + 1] * 3, talo_i[t + 2] * 3];
+    const ux = p[b] - p[a], uy = p[b + 1] - p[a + 1], uz = p[b + 2] - p[a + 2], vx = p[c] - p[a], vy = p[c + 1] - p[a + 1], vz = p[c + 2] - p[a + 2];
+    const x = uy * vz - uz * vy, y = uz * vx - ux * vz, z = ux * vy - uy * vx;
+    for (const o of [a, b, c]) { nor[o] += x; nor[o + 1] += y; nor[o + 2] += z; }
+  }
+  for (let i = 0; i < n * 3; i += 3) { const l = Math.hypot(nor[i], nor[i + 1], nor[i + 2]) || 1; nor[i] /= l; nor[i + 1] /= l; nor[i + 2] /= l; }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(p, 3));
+  g.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
+  g.setAttribute('ruutu', new THREE.BufferAttribute(talo_uv, 2));
+  g.setAttribute('tieto', new THREE.BufferAttribute(talo_t, 4));
+  g.setAttribute('vari', new THREE.BufferAttribute(talo_c, 4, true));
+  g.setIndex(new THREE.BufferAttribute(talo_i, 1));
+  const m = new THREE.Mesh(g, aine);
+  m.castShadow = m.receiveShadow = true;
+  return m;
+}
+
+// Joki ja satama: tyyni vesi, jonka aallot lasketaan varjostimessa
+function vesiaine(aika) {
+  const m = new THREE.MeshStandardMaterial({ color: '#3d4a3f', roughness: .12, metalness: .05, envMapIntensity: 1.1 });
+  m.onBeforeCompile = s => {
+    s.uniforms.uAika = aika;
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vM;').replace('#include <begin_vertex>', '#include <begin_vertex>\n vM = (modelMatrix * vec4(position, 1.)).xz;');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
+      varying vec2 vM; uniform float uAika; ${PINTA_GLSL.replace('uniform mediump sampler2DArray uPinnat;', '').replace(/vec4 pinta.*\n/, '')}
+      float aalto(vec2 p) { float e = length(vViewPosition); return kohina(p * .45 + uAika * vec2(.18, .1)) + .5 * kohina(p * 1.1 - uAika * vec2(.2, .35)) * smoothstep(260., 40., e) + .16 * kohina(p * 3.6 + uAika * vec2(.7, -.4)) * smoothstep(60., 8., e); }`)
+      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+        { float e = .12, a = aalto(vM), k = .16 * smoothstep(420., 20., length(vViewPosition)); vec3 n = normalize(vec3((a - aalto(vM + vec2(e, 0.))) * k / e, 1., (a - aalto(vM + vec2(0., e))) * k / e)); normal = normalize((viewMatrix * vec4(n, 0.)).xyz); }`);
+  };
+  return m;
+}
+
+function lamput(data, aine) { // x, y, z, varren suunta
+  const k = new Kasa();
+  k.putki([0, 0, 0], [0, 7.6, 0], .085, .06, '#59605f', 0, 6);
+  k.putki([0, 7.6, 0], [1.5, 7.95, 0], .04, .035, '#59605f', 0, 5);
+  k.laatikko([1.85, 7.96, 0], [.38, .03, 0], [0, .045, 0], [0, 0, .13], '#4b5150');
+  const m1 = k.verkko(aine), n = data.length / 4, m = new THREE.InstancedMesh(m1.geometry, aine, n), O = new THREE.Object3D();
+  for (let i = 0; i < n; i++) { O.position.set(data[i * 4], data[i * 4 + 1], data[i * 4 + 2]); O.rotation.set(0, data[i * 4 + 3], 0); O.updateMatrix(); m.setMatrixAt(i, O.matrix); }
+  m.computeBoundingSphere();
+  m.castShadow = true;
+  return m;
+}
+
+export async function teeMaisema(renderer, scene, d, rata, s, suunta, paivittyi) {
+  const pinnat = teePinnat(), aika = { value: 0 }, aineet = { rakenne: rakenneaine(pinnat), talo: taloaine(pinnat), vesi: vesiaine(aika) };
+  const puut = teePuut(renderer, scene), kohteet = teeKohteet(d, rata, aineet), rakenteet = teeRakenteet(renderer, scene, d, rata, aineet);
+  const koko = d.ruudun_koko, ruudut = d.ruudut.map(([i, j]) => ({ i, j, nimi: `${i}_${j}`, ryhma: null, yritetty: 0, viimeksi: 0 }));
+  const vesitaso = new THREE.PlaneGeometry(koko, koko).rotateX(-Math.PI / 2);
+  let aktiivisia = 0, jonossa = [], jarjestys = 0;
+
+  async function rakenna(r) {
+    const juuri = `./kaupunki/${r.nimi}`, ryhma = new THREE.Group();
+    const [t, vari, maski] = await Promise.all([lataaRuutu(juuri), lataaKuva(`${juuri}.webp`, true, 2), lataaKuva(`${juuri}_m.webp`, false, 8)]);
+    const vesi = t.vesi ? await lataaKuva(`${juuri}_v.webp`, false) : null;
+    const { osat } = t, [cx, cy] = t.keski, paikka = m => { m.position.set(cx, 0, -cy); ryhma.add(m); return m; };
+    paikka(maasto(osat.maa, maa_aine(pinnat, vari, maski, vesi)));
+    if (osat.talo_i?.length) paikka(talot(osat, aineet.talo));
+    if (vesi) {
+      const v = paikka(new THREE.Mesh(vesitaso, aineet.vesi)); v.position.y = d.vesi; v.receiveShadow = true;
+      const k = new Kasa(), a = osat.ranta;
+      for (let i = 0; i < a.length; i += 6) {
+        const p = [a[i], Math.max(.1, a[i + 1] + .05), a[i + 2]], q = [a[i + 3], Math.max(.1, a[i + 4] + .05), a[i + 5]], P = [p[0], d.vesi - 1.2, p[2]], Q = [q[0], d.vesi - 1.2, q[2]];
+        k.nelio(P, Q, q, p, '#8d877c', PINTA.kivimuuri); k.nelio(Q, P, p, q, '#8d877c', PINTA.kivimuuri);
+      }
+      if (k.i.length) ryhma.add(k.verkko(aineet.rakenne));
+    }
+    if (osat.kansi?.length) {
+      const k = new Kasa(), a = osat.kansi;
+      for (let i = 0; i < a.length; i += 9) {
+        const [p, q, r] = [0, 3, 6].map(o => [a[i + o], a[i + o + 1], a[i + o + 2]]), ala = (q[2] - p[2]) * (r[0] - p[0]) - (q[0] - p[0]) * (r[2] - p[2]);
+        if (Math.abs(ala) > .02) { // kannen pinta ja sen alapuoli
+          const [u, v] = ala > 0 ? [q, r] : [r, q], alas = w => [w[0], w[1] - .75, w[2]], uv = [p, u, v, v].map(w => [w[0], w[2]]);
+          k.nelio(p, u, v, v, '#5c5d5f', PINTA.asfaltti, uv); k.nelio(alas(p), alas(v), alas(u), alas(u), '#8f8b84', PINTA.betoni, uv);
+        } else for (const [u, v] of [[q, r], [r, q]]) k.nelio(p, u, v, v, '#a39e95', PINTA.betoni, [p, u, v, v].map(w => [w[0] + w[2], w[1]]));
+      }
+      ryhma.add(k.verkko(aineet.rakenne));
+    }
+    if (osat.valot?.length) ryhma.add(lamput(osat.valot, aineet.rakenne));
+    if (osat.puut?.length) r.puut = puut.lisaa(ryhma, osat.puut);
+    r.korkeus = (x, y) => { // maan korkeus ruudun sisällä
+      const u = (x - cx + 250) / VALI + 1, v = (y - cy + 250) / VALI + 1, i = Math.floor(u), j = Math.floor(v), a = u - i, b = v - j, h = (p, q) => osat.maa[q * N + p] / 100;
+      return (h(i, j) * (1 - a) + h(i + 1, j) * a) * (1 - b) + (h(i, j + 1) * (1 - a) + h(i + 1, j + 1) * a) * b;
+    };
+    kohteet.lisaa(r.nimi, ryhma, r.korkeus);
+    ryhma.traverse(o => { o.updateMatrixWorld(); o.matrixAutoUpdate = false; });
+    r.ryhma = ryhma;
+    scene.add(ryhma);
+  }
+  async function lataa(r) {
+    r.lataus = true; aktiivisia++;
+    try { await rakenna(r); r.yrityksia = 0; paivittyi(); }
+    catch (e) { r.yrityksia = (r.yrityksia ?? 0) + 1; r.yritetty = performance.now() + 3000 * r.yrityksia; console.warn(`Maisemaruutu ${r.nimi} ei latautunut`, e); }
+    finally { r.lataus = false; aktiivisia--; }
+  }
+  const jono = () => { while (aktiivisia < 3 && jonossa.length) lataa(jonossa.shift()).then(jono); };
+  const sailyta = new Set([vesitaso, ...puut.kortit]);
+  function poista(r) { r.puut?.poista(); r.puut = null; vapauta(r.ryhma, sailyta); r.ryhma = null; }
+
+  const etaisyys = (r, [x, , z]) => Math.hypot(Math.max(r.i * koko - x, x - (r.i + 1) * koko, 0), Math.max(r.j * koko + z, -z - (r.j + 1) * koko, 0));
+  function lahella(m, dir) {
+    const nyt = rata.kohta(m), eteen = rata.kohta(m + 350 * dir);
+    return ruudut.map(r => [r, Math.min(etaisyys(r, nyt), 120 + etaisyys(r, eteen))]).sort((a, b) => a[1] - b[1]);
+  }
+  function paivita(m, dir) {
+    const lahimmat = lahella(m, dir), [x, , z] = rata.kohta(m);
+    jarjestys++;
+    for (const [r, e] of lahimmat) {
+      if (e <= LATAUS) r.viimeksi = jarjestys;
+      if (r.ryhma) r.ryhma.visible = e <= NAKYVA;
+    }
+    jonossa = lahimmat.filter(([r, e]) => e <= LATAUS && !r.ryhma && !r.lataus && r.yritetty <= performance.now()).map(([r]) => r);
+    jono();
+    ruudut.filter(r => r.ryhma && !r.ryhma.visible).sort((a, b) => b.viimeksi - a.viimeksi).slice(4).forEach(poista);
+    puut.paivita(x, z);
+    rakenteet.paivita(m);
+  }
+
+  // lähtöpaikan lähin ruutu ja rata ennen ensimmäistä kuvaa, loput perässä
+  const [[eka]] = lahella(s, suunta);
+  await lataa(eka);
+  if (!eka.ryhma) throw new Error(`Maisemaruutu ${eka.nimi} puuttuu lähtöpaikalta`);
+  paivita(s, suunta);
+  return {
+    paivita, puut, rakenteet, aineet,
+    korkeus(x, y) { return ruudut.find(r => r.ryhma && r.i === Math.floor(x / koko) && r.j === Math.floor(y / koko))?.korkeus(x, y); },
+    aika(t) { aika.value = t; },
+    valmis: () => aktiivisia === 0 && !jonossa.length && rakenteet.valmis(),
+    tila: () => ({ ruutuja: ruudut.filter(r => r.ryhma).length, latautuu: aktiivisia + jonossa.length }),
+  };
+}

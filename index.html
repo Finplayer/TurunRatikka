@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="fi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>Turun raitiotie · Satama–Varissuo</title>
+  <link rel="stylesheet" href="tyyli.css">
+  <script type="importmap">{"imports":{"three":"./lib/three.module.min.js"}}</script>
+</head>
+<body>
+  <canvas id="maailma" aria-label="Raitiotien kolmiulotteinen näkymä"></canvas>
+  <header class="ylapalkki">
+    <div><p class="ylatunnus">Selaimessa ajettava reitti</p><h1>Turun raitiotie</h1></div>
+    <nav class="ylanapit"><button id="grafiikka" disabled>Grafiikka: tarkka</button><a class="lahteet" href="lahteet.html">Aineistot</a></nav>
+  </header>
+  <main>
+    <section class="reitti" aria-label="Ajon reitti">
+      <div class="reittiotsikko">
+        <h2 id="reittinimi">Satama–Varissuo</h2>
+        <span id="reittimatka">11,7 km</span>
+      </div>
+      <canvas id="kartta" width="440" height="168" aria-hidden="true"></canvas>
+      <label for="lahto">Lähtöpysäkki</label>
+      <select id="lahto" disabled></select>
+      <button id="suunta" disabled>Vaihda ajosuunta</button>
+    </section>
+    <div class="kamerat" role="group" aria-label="Kamera">
+      <button data-kamera="ohjaamo" aria-pressed="true" disabled>Ohjaamo</button>
+      <button data-kamera="matkustamo" aria-pressed="false" disabled>Matkustamo</button>
+      <button data-kamera="ulkoa" aria-pressed="false" disabled>Ulkoa</button>
+      <button data-kamera="ylhaalta" aria-pressed="false" disabled>Ylhäältä</button>
+      <button data-kamera="vapaa" aria-pressed="false" disabled>Vapaa</button>
+      <p class="hiiriohje">Vedä: pyöritä · <span class="hiirelle">Rulla: lähennä ja loitonna · Kaksoisnapsautus: palauta</span><span class="sormelle">Kaksi sormea: lähennä ja loitonna</span></p>
+    </div>
+    <section class="kojelauta" aria-label="Ajomittarit ja ohjaimet">
+      <div class="mittarit">
+        <div class="nopeus"><strong id="nopeus">0</strong><span>km/h</span></div>
+        <div class="rajoitus"><span>Rajoitus</span><strong id="raja">35</strong></div>
+        <div class="seuraava"><span>Seuraava pysäkki</span><strong id="kohde">Kauppatori</strong><span id="matka"></span></div>
+      </div>
+      <p id="tila" role="status">Ladataan koeajoa…</p>
+      <div class="ohjaimet">
+        <button id="jarru" disabled>Jarru <kbd>S</kbd></button>
+        <button id="rullaa" disabled>Rullaa <kbd>X</kbd></button>
+        <button id="veto" disabled>Veto <kbd>W</kbd></button>
+        <button id="auto" aria-pressed="false" disabled>Automaattiajo <kbd>A</kbd></button>
+        <button id="alusta" disabled>Alusta <kbd>R</kbd></button>
+      </div>
+    </section>
+  </main>
+  <dialog id="aloitus" aria-labelledby="aloitusotsikko">
+    <h2 id="aloitusotsikko">Turun raitiotie</h2>
+    <p>Aja Satamasta Varissuolle, 11,7 km ja 20 pysäkkiä. Aja itse (kiihdytä W, jarruta S) tai istu kyytiin ja anna automaatin ajaa. Ajotavan voi vaihtaa milloin vain matkan aikana. Hiirellä vetämällä käännät kameraa ja rullalla zoomaat.</p>
+    <p class="huomautus">Tämä simulaattori on Turun kaupungista, Turun Raitiotie Oy:stä ja Fölistä riippumaton, <strong>epävirallinen</strong> harrasteprojekti. Simulaattorin reitti, pysäkit, kalusto ja ympäristö voivat poiketa toteutuvasta raitiotiestä. Ajantasaiset tiedot hankkeesta löydät <a href="https://turunraitiotie.fi/">Turun raitiotien virallisilta verkkosivuilta</a>.</p>
+    <form method="dialog"><button id="aloita" disabled>Aja itse</button><button id="aloitaauto" class="toinen" disabled>Automaattiajo</button></form>
+  </dialog>
+  <script>document.getElementById('aloitus').showModal();</script>
+  <script type="module" src="peli.js"></script>
+</body>
+</html>
