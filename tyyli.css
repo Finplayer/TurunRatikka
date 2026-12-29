@@ -94,6 +94,10 @@ button:disabled { opacity: .48; cursor: default; }
 .reittiotsikko { display: flex; justify-content: space-between; align-items: baseline; }
 .reittiotsikko span { color: var(--muted); font-size: .75rem; white-space: nowrap; }
 #kartta { display: block; width: 100%; height: auto; margin: 4px 0; }
+.reitti label { display: block; color: var(--muted); font-size: .78rem; margin-bottom: 4px; }
+.reitti select, .reitti button { display: block; width: 100%; font-weight: 600; }
+.reitti select { margin-bottom: 7px; }
+#kartta { cursor: pointer; }
 .kamerat { position: fixed; top: 20px; right: 24px; display: flex; gap: 4px; padding: 4px; }
 .hiiriohje { display: none; position: absolute; top: calc(100% + 5px); right: 0; padding: 3px 9px; white-space: nowrap; border-radius: 7px; background: var(--panel); color: var(--muted); font-size: .75rem; }
 body[data-nakyma=vapaa] .hiiriohje { display: block; }
@@ -142,7 +146,9 @@ kbd { display: inline-block; min-width: 1.65em; margin-left: .3em; padding: .08e
   .kamerat { top: 10px; right: 12px; }
   .kamerat button { padding-inline: .6em; }
   .reitti { width: 162px; }
-  #kartta { display: none; }
+  #kartta, .reitti label { display: none; }
+  .reitti select { margin: 5px 0; }
+  .reitti :is(select, button) { padding: .3em .5em; font-size: .82rem; }
   .kojelauta { padding: 8px 10px; }
   #tila { padding: .3em 0; min-height: 0; }
 }

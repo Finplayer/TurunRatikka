@@ -34,6 +34,8 @@ Pysäytä enintään 3 m:n päähän pysäkin merkistä. Ovet aukeavat, matkusta
 
 Selain sallii äänet vasta, kun olet napsauttanut jotain. Pysäkkikuulutus puhutaan, jos laitteessa on oma suomenkielinen ääni; muuten kuuluu pelkkä merkkiääni. Puhelin aloittaa kevyellä grafiikalla, ja peli vaihtaa siihen myös, jos kuva nykii.
 
+Ajon aikana pysäkkiä voi vaihtaa kartan alta valikosta tai napsauttamalla kartan pistettä.
+
 Etusivulla valitaan suunta, lähtöpysäkki, kellonaika ja grafiikka. Illalla ja yöllä syttyvät katuvalot, ikkunat, pysäkit ja ratikan valot. Kellonaika ja grafiikka jäävät selaimen muistiin.
 
 Osoitteeseen voi lisätä `?lahto=Kauppatori`, `?suunta=-1` (Varissuolta Satamaan), `?aika=yo` (tai `aamu`, `paiva`, `ilta`), `?auto=1` ja `?grafiikka=kevyt`.

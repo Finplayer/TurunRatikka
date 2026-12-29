@@ -45,14 +45,20 @@ function teeKartta(d, rata) {
     k.arc(...kuva(m), 4, 0, 2 * Math.PI);
     k.fill();
   }
-  return s => {
+  function piirra(s) {
     ctx.clearRect(0, 0, c.width, c.height);
     ctx.drawImage(pohja, 0, 0);
     ctx.fillStyle = '#f3c62d';
     ctx.beginPath();
     ctx.arc(...kuva(s), 8, 0, 2 * Math.PI);
     ctx.fill();
-  };
+  }
+  function osuma(e) { // lähin pysäkki napsautuksen kohdalla
+    const r = c.getBoundingClientRect(), x = (e.clientX - r.left) * c.width / r.width, y = (e.clientY - r.top) * c.height / r.height;
+    const [lahin] = d.pysakit.map(p => { const [a, b] = kuva(p.m); return [p, Math.hypot(a - x, b - y)]; }).sort((a, b) => a[1] - b[1]);
+    return lahin[1] < 24 ? lahin[0] : null;
+  }
+  return { piirra, osuma };
 }
 
 function mittarit(ajo) {
@@ -237,11 +243,11 @@ async function kaynnista() {
   function alusta(dir = t.suunta, pysakki = t.pysakit[0]) {
     ajo.alusta(dir, pysakki);
     const jarjestys = dir > 0 ? d.pysakit : [...d.pysakit].reverse();
-    hae('lahto').replaceChildren(...jarjestys.slice(0, -1).map(p => new Option(p.nimi, p.nimi)));
-    hae('lahto').value = t.pysakit[0].nimi;
+    for (const v of [hae('lahto'), hae('pysakki')]) { v.replaceChildren(...jarjestys.slice(0, -1).map(p => new Option(p.nimi, p.nimi))); v.value = t.pysakit[0].nimi; }
+    { const o = new Option(`${jarjestys.at(-1).nimi} (pääte)`, jarjestys.at(-1).nimi); o.disabled = true; hae('pysakki').append(o); }
     hae('reittinimi').textContent = dir > 0 ? 'Satama–Varissuo' : 'Varissuo–Satama';
     paina(suunnat, b => Number(b.dataset.suunta) === dir);
-    kesken = false; nimeaAloitus();
+    kesken = tila === 'ajo'; nimeaAloitus();
     maisema.paivita(t.s, t.suunta);
     asento();
     matkustajat.alusta(); matkustajat.piirra();
@@ -263,6 +269,18 @@ async function kaynnista() {
   hae('jarru').onclick = () => ohjaa(t.vipu - 1);
   hae('rullaa').onclick = () => ohjaa(0);
   hae('alusta').onclick = () => alusta();
+  function siirry(pysakki) { // kesken ajon: ajotapa säilyy
+    const auto = t.auto, paate = t.suunta > 0 ? d.pysakit.at(-1) : d.pysakit[0];
+    if (pysakki === paate) alusta(-t.suunta, pysakki); else alusta(t.suunta, pysakki);   // päätepysäkiltä pääsee vain takaisin päin
+    if (auto && !t.auto) ajo.automaatti();
+  }
+  function naytaPysakki() { // valikko näyttää, millä pysäkillä ollaan tai mikä ohitettiin viimeksi
+    const v = hae('pysakki'), nimi = t.pysakit[t.seis > 0 || t.paate ? t.seuraava : Math.max(0, t.seuraava - 1)].nimi;
+    if (document.activeElement !== v && v.value !== nimi) v.value = nimi;
+  }
+  hae('pysakki').onchange = e => { siirry(d.pysakit.find(p => p.nimi === e.target.value)); e.target.blur(); };
+  hae('kartta').onclick = e => { const p = kartta.osuma(e); if (p) siirry(p); };
+  hae('kaanny').onclick = () => { const auto = t.auto; suunnat.find(b => Number(b.dataset.suunta) !== t.suunta).click(); if (auto && !t.auto) ajo.automaatti(); hae('kaanny').blur(); };
   for (const b of suunnat) b.onclick = () => {
     if (Number(b.dataset.suunta) === t.suunta) return;
     const alkupaa = t.suunta > 0 ? d.pysakit[0] : d.pysakit.at(-1);
@@ -350,7 +368,7 @@ async function kaynnista() {
       maisema.aika(nyt / 1000);
       window.koe?.ennen?.();
       mittarit(ajo);
-      kartta(t.s);
+      kartta.piirra(t.s); naytaPysakki();
       renderer.render(scene, kamera);
     }
     if (!valikossa()) {
