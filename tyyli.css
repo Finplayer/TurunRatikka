@@ -91,9 +91,16 @@ kbd { display: inline-block; min-width: 1.65em; margin-left: .3em; padding: .08e
   .ylapalkki h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .ylanapit { width: 100%; justify-content: flex-end; }
 }
-@media (max-height: 480px) {
-  .reitti { top: 65px; width: 162px; }
-  .kamerat { top: 69px; }
+@media (max-height: 480px) { /* puhelin vaakasuunnassa: paneelit eivät saa mennä päällekkäin */
+  .reitti { top: 65px; width: 162px; padding: 8px; }
+  .kamerat { top: 65px; flex-direction: row; }
+  .kamerat button { padding-inline: .6em; }
+  #kartta, #reittimatka, .reitti label { display: none; }
+  .reitti select { margin: 6px 0; }
+  .reitti button { width: 100%; padding-inline: .3em; white-space: nowrap; font-size: .85rem; }
+  .kojelauta { bottom: max(8px, env(safe-area-inset-bottom)); padding: 8px 10px; }
+  #tila { padding: .3em 0; min-height: 0; }
 }
+@media (max-height: 480px) and (pointer: coarse) { kbd { display: none; } }
 /* leveällä ruudulla ohjaamossa näkyvät ratikan omat näytöt, joten sivun mittaririvi on piilossa; tilateksti näkyy aina */
 @media (min-aspect-ratio: 5/4) { body[data-nakyma=ohjaamo] .mittarit { display: none; } body[data-nakyma=ohjaamo] #tila { padding-top: 0; min-height: 0; color: inherit; } }
