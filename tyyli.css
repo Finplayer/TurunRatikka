@@ -44,7 +44,7 @@ h2 { font-size: .96rem; }
 button:hover:not(:disabled), .lahteet:hover { background: #37565d; }
 button:focus-visible, a:focus-visible, select:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 button[aria-pressed="true"], button[aria-pressed="true"]:hover:not(:disabled) { background: var(--accent); border-color: var(--accent); color: #292514; }
-button[aria-pressed="true"] kbd { color: inherit; }
+button[aria-pressed="true"] kbd { background: #292514; color: var(--accent); }
 button:disabled { opacity: .48; cursor: default; }
 .reitti, .kojelauta, .kamerat { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; }
 .reitti { position: fixed; top: 100px; left: 24px; width: 246px; padding: 12px; }
@@ -60,7 +60,7 @@ body[data-nakyma=vapaa] .hiiriohje { display: block; }
 #ilmoitus:empty { display: none; }
 .sormelle { display: none; }
 @media (pointer: coarse) { .hiirelle { display: none; } .sormelle { display: inline; } }
-.kojelauta { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); width: min(94vw, 575px); padding: 12px 14px; }
+.kojelauta { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); width: min(94vw, 720px); padding: 12px 14px; }
 .mittarit { display: grid; grid-template-columns: 102px 73px 1fr; gap: .65rem; }
 .mittarit > div { display: flex; flex-direction: column; justify-content: center; align-items: flex-start; border-right: 1px solid var(--line); }
 .mittarit > div:last-child { border-right: 0; }
@@ -70,7 +70,8 @@ body[data-nakyma=vapaa] .hiiriohje { display: block; }
 .seuraava strong { font-size: 1.12rem; }
 #tila { font-size: .84rem; color: var(--muted); padding: .55em 0; min-height: 2.2em; }
 .ohjaimet { display: flex; gap: 6px; flex-wrap: wrap; }
-kbd { font: .78em ui-monospace, monospace; color: var(--muted); margin-left: .1em; }
+.ohjaimet button { padding: .4em .5em .4em .7em; font-size: .92rem; white-space: nowrap; }
+kbd { display: inline-block; min-width: 1.65em; margin-left: .3em; padding: .08em .35em; border-radius: 5px; background: #f9f8ef; color: #13262d; font: 700 1.12em/1.35 "Trebuchet MS", system-ui, sans-serif; text-align: center; }
 @media (max-width: 700px) {
   .ylapalkki { padding: 10px 12px; }
   .ylatunnus, .hiirelle { display: none; }
@@ -94,5 +95,5 @@ kbd { font: .78em ui-monospace, monospace; color: var(--muted); margin-left: .1e
   .reitti { top: 65px; width: 162px; }
   .kamerat { top: 69px; }
 }
-/* leveällä ruudulla ohjaamossa näkyvät ratikan omat näytöt, joten sivun mittaririvi on piilossa */
-@media (min-aspect-ratio: 5/4) { body[data-nakyma=ohjaamo] .mittarit, body[data-nakyma=ohjaamo] #tila { display: none; } }
+/* leveällä ruudulla ohjaamossa näkyvät ratikan omat näytöt, joten sivun mittaririvi on piilossa; tilateksti näkyy aina */
+@media (min-aspect-ratio: 5/4) { body[data-nakyma=ohjaamo] .mittarit { display: none; } body[data-nakyma=ohjaamo] #tila { padding-top: 0; min-height: 0; color: inherit; } }

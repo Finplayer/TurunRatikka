@@ -16,7 +16,7 @@ Avaa sitten selaimessa http://localhost:8139/. Asennuksia tai kääntämistä ei
 
 | Näppäin | Toiminto |
 |---|---|
-| `W` / `S` | veto / jarru (neljä porrasta) |
+| `W` / `S` | veto / jarru (neljä porrasta, pohjassa pitäminen lisää). Pysäkillä `W` sulkee ovet ja ratikka lähtee |
 | `X` | rullaus |
 | välilyönti | täysi jarru |
 | `A` | automaattiajo päälle ja pois |

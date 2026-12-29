@@ -3,6 +3,7 @@ export const RAIDELEVEYS = 1.435;
 
 const LANKA = 5.65;      // ajolangan korkeus kiskosta
 const VAROITUS = 3;       // s ennen lähtöä: varoitusääni ja ovien sulkeutuminen, kun kaikki ovat päässeet ovista
+const VETO = [0, .4, .65, .9, 1.12];   // m/s², vedon portaat
 const LANKALUISKA = 55;  // m, langan lasku matalan kohdan molemmin puolin
 
 // Rata metrin välein annetuista pisteistä: Catmull–Rom-käyrä, jolloin suunta ei nyi pisteiden kohdalla.
@@ -50,13 +51,14 @@ export function teeAjo(reitti) {
     const pysakit = jarjestys.slice(indeksi);
     Object.assign(t, {
       suunta, pysakit, s: pysakit[0].m, nopeus: 0, vipu: 0, auto: false,
-      seuraava: 0, seis, paate: false, tulokset: [],
+      seuraava: 0, seis, kiire: false, paate: false, tulokset: [],
     });
   }
   function ohjaa(vipu) {
     if (t.paate) return;
     t.auto = false;
     t.vipu = Math.max(-4, Math.min(4, vipu));
+    t.kiire = t.seis > 0 && t.vipu > 0;   // kuljettaja haluaa lähteä: ovet kiinni heti, kun matkustajat ovat päässeet ovista
   }
   function automaatti() {
     if (t.paate) alusta(t.suunta, t.pysakit[0]);
@@ -81,15 +83,16 @@ export function teeAjo(reitti) {
   function askel(dt) {
     if (t.paate) return;
     if (t.seis > 0) {
+      if (t.kiire && t.seis > VAROITUS && t.seis < seis - 1.6) t.seis = VAROITUS;
       t.pidossa = t.seis >= VAROITUS && t.seis - dt < VAROITUS && pida();
       if (t.pidossa) { t.seis = VAROITUS; return; }
       t.seis = Math.max(0, t.seis - dt);
-      if (t.seis === 0) t.seuraava++;
+      if (t.seis === 0) { t.seuraava++; t.kiire = false; }
       return;
     }
     const v = t.nopeus;
     const d = jaljella();
-    let a = t.vipu * (t.vipu < 0 ? .29 : .205);
+    let a = t.vipu < 0 ? t.vipu * .29 : VETO[t.vipu];
     if (t.auto) {
       let tavoite = Math.min((raja() - 1) / 3.6, Math.sqrt(2 * .64 * Math.max(0, d - .32)));
       for (const [a, b, r] of kaarteet) {

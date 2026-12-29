@@ -63,7 +63,11 @@ function mittarit(ajo) {
   hae('auto').setAttribute('aria-pressed', String(t.auto));
   let tila = t.auto ? 'Automaattiajo käynnissä. Ota ohjat: Veto tai Jarru.' : t.vipu > 0 ? `Veto ${t.vipu}/4` : t.vipu < 0 ? `Jarru ${-t.vipu}/4` : 'Rullaus';
   if (!t.auto && !t.vipu && !t.nopeus) tila = 'Lähde liikkeelle: Veto tai W.';
-  if (t.seis > 0) tila = t.pidossa ? 'Ovet auki · matkustajia vielä ovella' : `Ovet auki · lähtö ${Math.ceil(t.seis)} s`;
+  if (t.seis > 0) {
+    const sulkeutuu = ajo.ovi() < 1 && t.seis < 2;
+    tila = sulkeutuu ? 'Ovet sulkeutuvat' : t.pidossa ? 'Ovet auki · matkustajia vielä ovella' : t.kiire ? 'Ovet auki · lähtö, kun matkustajat ovat kyydissä' : `Ovet auki · lähtö ${Math.ceil(t.seis)} s`;
+    if (!t.auto && !t.kiire && !sulkeutuu && t.seis > 3) tila += ' · Veto (W) sulkee ovet';
+  }
   if (t.paate) {
     const ohitettu = t.tulokset.find(p => p.virhe === null);
     tila = ohitettu ? `Ajo päättyi. ${ohitettu.nimi} jäi väliin.` : `Perillä · ${t.tulokset.length} onnistunutta pysähdystä.`;
@@ -212,7 +216,7 @@ async function kaynnista() {
     const pysakki = t.pysakit[0] === alkupaa || t.paate ? t.pysakit.at(-1) : t.pysakit[0];
     alusta(-t.suunta, pysakki);
   };
-  hae('lahto').onchange = e => alusta(t.suunta, d.pysakit.find(p => p.nimi === e.target.value));
+  hae('lahto').onchange = e => { alusta(t.suunta, d.pysakit.find(p => p.nimi === e.target.value)); e.target.blur(); };   // muuten ajonäppäimet menisivät valikolle
   hae('auto').onclick = () => { ajo.automaatti(); likainen = true; };
   let valittu = haku.get('grafiikka');
   try { valittu ??= localStorage.getItem('grafiikka'); } catch { /* ei tallennusta */ }
@@ -252,7 +256,7 @@ async function kaynnista() {
     KeyC: () => vaihdaKamera(kamerat[(kamerat.findIndex(b => b.dataset.kamera === nakyma) + 1) % kamerat.length].dataset.kamera),
   };
   window.addEventListener('keydown', e => {
-    if (e.target instanceof HTMLSelectElement || e.altKey || e.ctrlKey || e.metaKey || !Object.hasOwn(toimet, e.code)) return;
+    if ((e.target instanceof HTMLSelectElement && !e.code.startsWith('Key')) || e.altKey || e.ctrlKey || e.metaKey || !Object.hasOwn(toimet, e.code)) return;
     if (e.code === 'Space' && e.target instanceof HTMLButtonElement) return;
     e.preventDefault();
     if (!e.repeat || ['KeyW', 'KeyS', 'ArrowUp', 'ArrowDown'].includes(e.code)) toimet[e.code]();
