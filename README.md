@@ -4,7 +4,9 @@
 
 Aja ratikalla Satamasta Varissuon Kraatarinkadulle tai takaisin: 11,7 km ja 20 pysäkkiä. Voit ajaa itse tai istua kyytiin ja antaa automaatin ajaa. Koko matka kestää automaatilla noin puoli tuntia.
 
-## Käynnistys
+**Pelaa selaimessa: https://finplayer.github.io/TurunRatikka/**
+
+## Käynnistys omalla koneella
 
 ```bash
 python3 palvele.py
