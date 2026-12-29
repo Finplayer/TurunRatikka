@@ -1,6 +1,6 @@
 // Pelin äänet: ratikka, ovet, matkustajat ja kaupunki. Ainekset lasketaan tiedostossa aanilahteet.js.
 import * as THREE from 'three';
-import { LINTUSAKEET, SR, teeAinekset } from './aanilahteet.js';
+import { LINTUSAKEET, teeAinekset } from './aanilahteet.js';
 
 const rajaa = (v, a, b) => Math.max(a, Math.min(b, v));
 const liuku = (a, b, v) => { const t = rajaa((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
@@ -26,14 +26,14 @@ export function teeAanet({ rata, d, ajo, ratikka, matkustajat, puita, vedet, pai
   const aalto = l => c.createPeriodicWave(new Float32Array(l.length), new Float32Array(l));
 
   function rakenna() {
-    const n = N = {}, puristin = c.createDynamicsCompressor(); puristin.threshold.value = -16; puristin.ratio.value = 4; puristin.connect(c.destination);
+    const n = {}, sr = c.sampleRate, puristin = c.createDynamicsCompressor(); puristin.threshold.value = -16; puristin.ratio.value = 4; puristin.connect(c.destination);
     n.paa = vahvistin(0, puristin);
     n.sisa = vahvistin(0, n.paa);                                        // kuuluu vain ratikan sisällä
     n.ulkosuodin = suodin('lowpass', 18000, .3, n.ulkotaso = vahvistin(1, n.paa));   // seinät vaimentavat ulkoäänet
     n.ulko = vahvistin(1, n.ulkosuodin);
     // katujen kaiku; alikulussa voimakkaampi
-    const L = SR * 1.3 | 0, k = new AudioBuffer({ length: L, sampleRate: SR, numberOfChannels: 2 });
-    for (let m = 0; m < 2; m++) { const y = new Float32Array(L); for (let i = 0; i < L; i++) { const s = i / SR; y[i] = (Math.random() * 2 - 1) * Math.exp(-s * 5.2) * Math.min(1, s / .02) * .03; } k.copyToChannel(y, m); }
+    const L = sr * 1.3 | 0, k = new AudioBuffer({ length: L, sampleRate: sr, numberOfChannels: 2 });
+    for (let m = 0; m < 2; m++) { const y = new Float32Array(L); for (let i = 0; i < L; i++) { const s = i / sr; y[i] = (Math.random() * 2 - 1) * Math.exp(-s * 5.2) * Math.min(1, s / .02) * .03; } k.copyToChannel(y, m); }
     const kaikulaite = c.createConvolver(); kaikulaite.normalize = false; kaikulaite.buffer = k; kaikulaite.connect(n.paa); n.kaiku = vahvistin(.25, kaikulaite);
     n.suunta = c.createStereoPanner ? c.createStereoPanner() : c.createGain(); liita(n.suunta, n.ulko, n.kaiku);
     n.ilma = suodin('lowpass', 16000, .3, n.suunta); n.ratikka = vahvistin(0, n.ilma);   // ratikka ulkoa kuultuna
@@ -48,6 +48,7 @@ export function teeAanet({ rata, d, ajo, ratikka, matkustajat, puita, vedet, pai
     // ympäristö
     n.kaupunki = vahvistin(0, n.ulko); silmukka('kaupunki', n.kaupunki); n.lehdet = vahvistin(0, n.ulko); silmukka('lehdet', n.lehdet); n.vesi = vahvistin(0, n.ulko); silmukka('vesi', n.vesi);
     n.sorinaU = vahvistin(0, n.ulko); silmukka('sorina', n.sorinaU); n.sorinaS = vahvistin(0, n.sisa); silmukka('sorina', n.sorinaS);
+    N = n;   // vasta kun kaikki on valmista
   }
   function soita(nimi, voima, kohteet, { viive = 0, nopeus = 1, pan = null } = {}) {
     if (voima < .002) return;

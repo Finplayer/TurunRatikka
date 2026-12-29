@@ -277,12 +277,14 @@ async function kaynnista() {
   if (haku.get('auto') === '1') { hae('aloitaauto').click(); aloitus.close(); }
   // selain sallii äänet vasta napsautuksen tai näppäimen jälkeen; nopeutettu ajo on äänetön
   if (kerroin === 1) for (const tapahtuma of ['pointerup', 'keydown']) window.addEventListener(tapahtuma, () => { if (aanet.tila !== 'running') aanet.kaynnista(); });
+  let aanetToimii = true;
   let aika = performance.now(), jaannos = 0, viimeRuutu = t.s, vakiLiikkuu = true;
   document.addEventListener('visibilitychange', () => { aika = performance.now(); jaannos = 0; aanet.tauko(document.hidden); });
   if (haku.has('koe')) { // testien kahva
     window.koe = { THREE, ajo, ratikka, kamera, scene, renderer, rata, maisema, taivas, d, ohjain, matkustajat, aanet, asento, leikkaus, vaihdaKamera, grafiikka, askel(s) { for (let i = 0; i < s * 50; i++) ajo.askel(.02); maisema.paivita(t.s, t.suunta); }, siirra(m) { t.s = m; t.seis = 0; t.seuraava = Math.max(1, t.pysakit.findIndex(p => (p.m - m) * t.suunta > 0)); matkustajat.alusta(); maisema.paivita(m, t.suunta); } };
   }
   requestAnimationFrame(function ruutu(nyt) {
+    requestAnimationFrame(ruutu);   // heti alussa: yksittäinen virhe ei pysäytä peliä
     const rakennettiin = maisema.rakenteet.tyo(), dt = aloitus.open ? 0 : Math.min(Math.max(0, nyt - aika) / 1000, .08) * kerroin;
     if (likainen || rakennettiin || vakiLiikkuu || t.nopeus > 0 || t.vipu > 0 || t.auto || t.seis > 0) {
       jaannos += dt;
@@ -306,10 +308,12 @@ async function kaynnista() {
     }
     if (!aloitus.open) {
       mittaaNopeus(nyt - aika);
-      aanet.paivita({ kamera, nakyma, pisteet: leikkaus.value, dt });
+      if (aanetToimii) try { aanet.paivita({ kamera, nakyma, pisteet: leikkaus.value, dt }); } catch (virhe) { // äänivika ei saa pysäyttää ajoa
+        console.error(virhe);
+        aanetToimii = false;
+      }
     }
     aika = nyt;
-    requestAnimationFrame(ruutu);
   });
 }
 
