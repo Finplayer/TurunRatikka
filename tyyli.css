@@ -46,7 +46,7 @@ legend { padding: 0; }
 .valinta button:hover:not(:disabled) { background: #ffffff1c; }
 .valinta button[aria-pressed="true"], .valinta button[aria-pressed="true"]:hover:not(:disabled) { background: var(--kilpi); color: var(--muste); }
 #lahto { width: 100%; min-height: 44px; font-size: 1rem; font-weight: 600; background: var(--tumma); }
-.napit { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: auto; position: sticky; bottom: 0; z-index: 1; background: var(--sini); padding: 10px 0 max(14px, env(safe-area-inset-bottom)); }
+.napit { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; position: sticky; bottom: calc(46px + max(12px, env(safe-area-inset-bottom))); z-index: 1; background: var(--sini); padding: 10px 0; }
 .napit button { min-height: 48px; font-size: 1rem; font-weight: 650; border-radius: 8px; padding: 0 8px; }
 .napit .iso { grid-column: 1 / -1; min-height: 58px; font-size: 1.25rem; font-weight: 750; background: var(--accent); color: var(--muste); border: 0; }
 .napit .iso:hover:not(:disabled) { background: #ffd84f; }
@@ -55,7 +55,6 @@ legend { padding: 0; }
 #ohjeet { display: grid; grid-template-columns: auto 1fr; gap: 7px 14px; align-items: center; font-size: .94rem; color: #d5deea; }
 #ohjeet kbd { background: none; color: inherit; border: 1px solid currentColor; border-radius: 4px; margin: 0; font: 600 13px/1 Archivo, Arial; padding: 4px 6px; opacity: .8; }
 .pieni { font-size: .82rem; color: #b9c7da; }
-#valikko > .pieni:last-child { padding-bottom: 24px; }
 .pieni a { color: inherit; }
 .huomautus { color: var(--muted); font-size: .86rem; line-height: 1.45; text-wrap: pretty; }
 .huomautus strong { color: #fff; }
@@ -67,9 +66,9 @@ legend { padding: 0; }
 #paivitys.uusi { order: -1; background: var(--accent); color: var(--muste); border-radius: 8px; padding: 10px 10px 10px 14px; font-size: 1rem; font-weight: 650; }
 #paivitys.uusi button { background: var(--muste); border-color: var(--muste); }
 #paivitys.uusi button:hover:not(:disabled) { background: #2b3239; }
-#palaute:not([hidden]) { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 14px; color: #d5deea; }
-#palaute a { flex: none; padding: 9px 12px; border: 1px solid #8fa6c6; border-radius: 6px; color: #fff; font-weight: 600; text-decoration: none; }
-#palaute a:hover, #palaute a:focus-visible { background: #2f60a6; }
+.alarivi { margin-top: auto; position: sticky; bottom: 0; z-index: 1; flex: none; box-sizing: border-box; height: calc(46px + max(12px, env(safe-area-inset-bottom))); padding-top: 8px; background: var(--sini); } /* palaute aina vasemmassa alakulmassa */
+#palaute { display: inline-block; box-sizing: border-box; height: 38px; line-height: 35px; padding: 0 14px; border: 1.5px solid #ffffff80; border-radius: 6px; color: #fff; font-size: .88rem; font-weight: 650; text-decoration: none; }
+#palaute:hover, #palaute:focus-visible { background: #ffffff1a; }
 /* latausruutu */
 #lataus { position: fixed; inset: 0; z-index: 9; background: var(--sini); display: grid; place-content: center; gap: 16px; padding: 24px; transition: opacity .6s; }
 #lataus.pois { opacity: 0; pointer-events: none; }
@@ -137,7 +136,6 @@ kbd { display: inline-block; min-width: 1.65em; margin-left: .3em; padding: .08e
 @media (max-width: 760px) and (min-height: 481px) {
   #valikko { width: 100%; inset: auto 0 0; max-height: 72%; padding: 20px 20px 0; gap: 14px; }
   #valikko h1 { font-size: 38px; }
-  .napit { margin-top: 0; }
   .napit .iso { min-height: 50px; }
   .kamerat { top: 60px; right: 12px; flex-direction: column; }
 }
