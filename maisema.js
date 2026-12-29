@@ -188,7 +188,7 @@ export async function teeMaisema(renderer, scene, d, rata, s, suunta, paivittyi)
       const u = (x - cx + 250) / VALI + 1, v = (y - cy + 250) / VALI + 1, i = Math.floor(u), j = Math.floor(v), a = u - i, b = v - j, h = (p, q) => osat.maa[q * N + p] / 100;
       return (h(i, j) * (1 - a) + h(i + 1, j) * a) * (1 - b) + (h(i, j + 1) * (1 - a) + h(i + 1, j + 1) * a) * b;
     };
-    kohteet.lisaa(r.nimi, ryhma, r.korkeus);
+    await kohteet.lisaa(r.nimi, ryhma, r.korkeus);
     ryhma.traverse(o => { o.updateMatrixWorld(); o.matrixAutoUpdate = false; });
     r.ryhma = ryhma;
     scene.add(ryhma);

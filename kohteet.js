@@ -2,6 +2,7 @@
 // Kaupunkimalli antaa talojen muodon; nämä osat on mitattu valokuvista tai ne ovat yleisiä malleja ilman merkkejä.
 import * as THREE from 'three';
 import { arpa, Kasa, PINTA } from './aineet.js';
+import { MERKKITALOT } from './merkkitalot/luettelo.js';
 
 const K = (x, y, z) => [x, z, -y];                 // kartan itä, pohjoinen, korkeus -> pelin akselit
 const TIILI = '#7a5648', MUSTA = '#1d2022', KUPARI = '#7fa593';
@@ -192,5 +193,5 @@ export function teeKohteet(d, rata, aineet) {
     },
     [nimi(-2262, -1943)]: (ryhma) => laiva(ryhma, aineet, d.vesi),
   };
-  return { lisaa(ruutu, ryhma, korkeus) { paikat[ruutu]?.(ryhma, korkeus); } };
+  return { lisaa(ruutu, ryhma, korkeus) { paikat[ruutu]?.(ryhma, korkeus); return Promise.all(MERKKITALOT.filter(t => nimi(...t.keski) === ruutu).map(t => t.rakenna(ryhma, aineet, korkeus))); } };
 }

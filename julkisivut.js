@@ -136,20 +136,27 @@ export function taloaine(pinnat) {
   const nro = n => TALOTYYPIT.indexOf(n);
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, { uPinnat: { value: pinnat }, uKuva: { value: kuva }, uTieto: { value: tieto }, uLeikkaus: leikkaus });
-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 tieto; attribute vec3 vari; attribute vec2 ruutu; flat varying ivec4 vT; varying vec3 vS, vP; varying vec2 vR; varying vec3 vN0; varying vec3 vMaa;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\n vT = ivec4(tieto + .5); vS = vari; vR = ruutu; vP = position; vN0 = normal; vMaa = (modelMatrix * vec4(position, 1.)).xyz;');
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 tieto; attribute vec4 vari; attribute vec2 ruutu; flat varying ivec4 vT; flat varying int vM; varying vec3 vS, vP; varying vec2 vR; varying vec3 vN0; varying vec3 vMaa;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\n vT = ivec4(tieto + .5); vS = vari.rgb; vM = int(vari.a * 255. + .5); vR = ruutu; vP = position; vN0 = normal; vMaa = (modelMatrix * vec4(position, 1.)).xyz;');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
-      flat varying ivec4 vT; varying vec3 vS, vP; varying vec2 vR; varying vec3 vN0; uniform mediump sampler2DArray uKuva, uTieto; ${PINTA_GLSL} ${LEIKKAUS_GLSL}
-      vec3 lin(vec3 c) { return pow(c, vec3(2.2)); }`)
+      flat varying ivec4 vT; flat varying int vM; varying vec3 vS, vP; varying vec2 vR; varying vec3 vN0; uniform mediump sampler2DArray uKuva, uTieto; ${PINTA_GLSL} ${LEIKKAUS_GLSL}
+      vec3 lin(vec3 c) { return pow(c, vec3(2.2)); }
+      // levyjen sauma: 1 saumassa, häipyy kaukana
+      float sauma(vec2 m, vec2 koko, float leveys) { vec2 d = (.5 - abs(fract(m / koko) - .5)) * koko, w = fwidth(m); vec2 s = (1. - smoothstep(vec2(leveys), leveys + w, d)) * smoothstep(vec2(.3), vec2(.04), w); return max(s.x, s.y); }`)
       .replace('#include <color_fragment>', `
         leikkaa();
         vec3 seina = lin(vS); float lasi = 0., karheus = .92, kork = 0.; int tyyppi = vT.x; float siemen = float(vT.z);
         vec2 mitta = vec2(dot(vP.xz, normalize(vec2(-vN0.z, vN0.x) + 1e-5)), vP.y);
         if (vT.w == 0 || vT.w == 3) {
-          int laji = tyyppi == ${nro('puu')} ? ${PINTA.lauta} : tyyppi == ${nro('halli')} ? ${PINTA.pelti} : tyyppi == ${nro('tiili')} ? ${PINTA.tiili} : tyyppi == ${nro('linna')} ? ${PINTA.kivimuuri} : (vS.r > vS.b * 1.38 && tyyppi != ${nro('kivi')}) ? ${PINTA.tiili} : ${PINTA.rappaus};
+          int laji = tyyppi == ${nro('puu')} ? ${PINTA.lauta} : tyyppi == ${nro('halli')} ? ${PINTA.pelti} : tyyppi == ${nro('tiili')} ? ${PINTA.tiili} : tyyppi == ${nro('linna')} ? ${PINTA.kivimuuri} : (vS.r > vS.b * 1.38 && tyyppi != ${nro('kivi')} && vM == 255) ? ${PINTA.tiili} : ${PINTA.rappaus};
+          // rekisterin tai kartan materiaali (koe/talovarit.py): 1 tiili, 2 betoni tai rappaus, 3 metallilevy, 4 puu, 5 kivi, 6 lasi, 255 ei tietoa
+          if (vM < 7 && tyyppi != ${nro('tiili')} && tyyppi != ${nro('linna')}) laji = vM == 1 ? ${PINTA.tiili} : vM == 4 ? ${PINTA.lauta} : vM == 3 && tyyppi == ${nro('halli')} ? ${PINTA.pelti} : ${PINTA.rappaus};
           vec4 d = pinta(mitta, vT.w == 3 ? ${PINTA.rappaus} : laji); seina *= d.rgb; kork = d.a * (laji == ${PINTA.kivimuuri} ? .05 : laji == ${PINTA.tiili} ? .008 : laji == ${PINTA.lauta} ? .015 : .002);
-          if (laji == ${PINTA.tiili}) seina = mix(vec3(dot(seina, vec3(.34))), seina, .72);
+          if (laji == ${PINTA.tiili} || vM < 7) seina = mix(vec3(dot(seina, vec3(.34))), seina, vM < 7 ? .66 : .72);   // sävynsäätö kirkastaa värejä, joten maalit haaleammiksi
           seina *= .93 + .14 * kohina(mitta * .11 + siemen);
+          if (vM == 3) { karheus = .5; if (laji != ${PINTA.pelti}) { float u = sauma(mitta, vec2(2.4, .6), .008); seina *= (.95 + .1 * hajo(floor(mitta / vec2(2.4, .6)))) * (1. - .45 * u); } }
+          if (vM == 5) { float u = sauma(mitta, vec2(.9, .6), .005); seina *= (.9 + .2 * hajo(floor(mitta / vec2(.9, .6)))) * (1. - .4 * u); karheus = .7; }
+          if (vM == 6 && vT.w == 0) { float u = sauma(mitta, vec2(1.5, 1.7), .02); seina = mix(seina * .22, vec3(.09), u); karheus = mix(.08, .5, u); }
           vec3 c = seina;
           if (vT.w == 0 && vR.y >= 0. && vR.y < float(vT.y)) {
             vec2 r = floor(vR), q = fract(vR); float h = hajo(vec2(r.x + siemen * 3.7, siemen)), w = hajo(r + siemen * 1.31);
@@ -160,7 +167,7 @@ export function taloaine(pinnat) {
             // jokaisella ikkunalla oma sisus: tumma huone, verho tai säleet
             vec3 huone = w < .5 ? vec3(.016, .02, .025) : w < .72 ? vec3(.17, .155, .13) * (.75 + .25 * sin(q.x * 90.)) : w < .84 ? vec3(.12, .125, .125) * (.8 + .2 * step(.5, fract(q.y * 26.))) : vec3(.045, .04, .032);
             c = mix(c, mix(huone, vec3(.02, .027, .034), smoothstep(.35, .9, q.y) * .5), lasi);
-            karheus = mix(karheus, .06, lasi); kork *= 1. - lasi;
+            karheus = mix(karheus, .06, lasi); kork *= (1. - lasi) * f.a;
           }
           diffuseColor.rgb = c;
         } else { // katot: 1 tasakatto, 2 lape
