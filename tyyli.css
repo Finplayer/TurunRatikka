@@ -67,6 +67,9 @@ legend { padding: 0; }
 #paivitys.uusi { order: -1; background: var(--accent); color: var(--muste); border-radius: 8px; padding: 10px 10px 10px 14px; font-size: 1rem; font-weight: 650; }
 #paivitys.uusi button { background: var(--muste); border-color: var(--muste); }
 #paivitys.uusi button:hover:not(:disabled) { background: #2b3239; }
+#palaute:not([hidden]) { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 14px; color: #d5deea; }
+#palaute a { flex: none; padding: 9px 12px; border: 1px solid #8fa6c6; border-radius: 6px; color: #fff; font-weight: 600; text-decoration: none; }
+#palaute a:hover, #palaute a:focus-visible { background: #2f60a6; }
 /* latausruutu */
 #lataus { position: fixed; inset: 0; z-index: 9; background: var(--sini); display: grid; place-content: center; gap: 16px; padding: 24px; transition: opacity .6s; }
 #lataus.pois { opacity: 0; pointer-events: none; }
