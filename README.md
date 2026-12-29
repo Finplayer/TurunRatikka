@@ -25,6 +25,8 @@ Avaa sitten selaimessa http://localhost:8139/. Asennuksia tai kääntämistä ei
 | `C` | vaihda kameraa: ohjaamo, matkustamo, ulkoa, ylhäältä, vapaa |
 | `K` | soita ratikan kelloa |
 | `M` | äänet päälle ja pois |
+| `T` | vuorokaudenaika: aamu, päivä, ilta, yö |
+| `Esc` | etusivun valikko; ajo jää odottamaan |
 | `R` | aloita ajo alusta |
 | hiiri tai sormi | vedä: käännä kameraa. Rulla tai kaksi sormea: lähennä ja loitonna. Kaksoisnapsautus: palauta |
 
@@ -32,14 +34,22 @@ Pysäytä enintään 3 m:n päähän pysäkin merkistä. Ovet aukeavat, matkusta
 
 Selain sallii äänet vasta, kun olet napsauttanut jotain. Pysäkkikuulutus puhutaan, jos laitteessa on oma suomenkielinen ääni; muuten kuuluu pelkkä merkkiääni. Puhelin aloittaa kevyellä grafiikalla, ja peli vaihtaa siihen myös, jos kuva nykii.
 
-Osoitteeseen voi lisätä `?lahto=Kauppatori`, `?suunta=-1` (Varissuolta Satamaan), `?auto=1` ja `?grafiikka=kevyt`.
+Etusivulla valitaan suunta, lähtöpysäkki, kellonaika ja grafiikka. Illalla ja yöllä syttyvät katuvalot, ikkunat, pysäkit ja ratikan valot. Kellonaika ja grafiikka jäävät selaimen muistiin.
+
+Osoitteeseen voi lisätä `?lahto=Kauppatori`, `?suunta=-1` (Varissuolta Satamaan), `?aika=yo` (tai `aamu`, `paiva`, `ilta`), `?auto=1` ja `?grafiikka=kevyt`.
+
+## Versio
+
+Etusivulla lukee version numero. Peli tarkistaa kymmenen minuutin välein, onko uudempi julkaistu, ja "Lataa uusin versio" hakee tiedostot palvelimelta uudelleen. Julkaistaessa sama numero ja päivä kirjoitetaan tiedostoon `versio.json` ja `index.html`:ään (`data-versio` ja versiorivi).
 
 ## Tiedostot
 
 | Tiedosto | Tehtävä |
 |---|---|
 | `index.html`, `tyyli.css`, `lahteet.html` | sivu, ulkoasu ja aineistojen tiedot |
-| `peli.js` | pääohjelma, napit ja kamerat |
+| `versio.js`, `versio.json` | version numero ja uusimman version lataus |
+| `peli.js` | pääohjelma, etusivu, napit ja kamerat |
+| `valot.js` | yövalot: katuvalot, pysäkit, ajovalot ja valaistut rakennukset |
 | `ajo.js` | radan käyrä, ajaminen, pysähdykset, automaatti |
 | `hiiri.js` | kameran ohjaus hiirellä ja sormilla |
 | `aanet.js`, `aanilahteet.js` | äänet: ratikka, ovet, matkustajat ja kaupunki, kaikki koodilla laskettuja |
@@ -55,6 +65,6 @@ Osoitteeseen voi lisätä `?lahto=Kauppatori`, `?suunta=-1` (Varissuolta Satamaa
 
 Avoimista aineistoista: linjaus, pysäkkien paikat, talojen paikat, korkeudet ja kattomuodot, kadut, maanpinta, joki ja kaupungin puut.
 
-Arvioita: kiskojen korkeus, laiturit, ajojohto, radan pinta, nopeusrajoitukset, julkisivut, metsien puut, matkustajat ja äänet. Ratikka on oma malli, koska Turun vaunua ei ole vielä valittu.
+Arvioita: kiskojen korkeus, laiturit, ajojohto, radan pinta, nopeusrajoitukset, julkisivut, metsien puut, matkustajat, äänet ja yövalaistus (katuvalojen paikat ovat kaupungin aineistosta, ikkunat ja Kauppatorin valo arvioita). Ratikka on oma malli, koska Turun vaunua ei ole vielä valittu.
 
 Aineistot ja lisenssit: [lahteet.html](lahteet.html). Kaupungin ja Maanmittauslaitoksen aineistot ovat [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.fi), Three.js MIT ja Archivo-kirjasin SIL OFL 1.1.

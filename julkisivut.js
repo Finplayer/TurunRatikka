@@ -1,6 +1,7 @@
 // Talojen julkisivut: yhdeksän talotyyppiä, joista jokaisella on oma maantasokerros ja kaksi erilaista ylempää ruutua.
 import * as THREE from 'three';
 import { arpa, leikkaus, LEIKKAUS_GLSL, PINTA, PINTA_GLSL } from './aineet.js';
+import { valaise } from './valot.js';
 
 const K = 256, RUUTUJA = 4;   // ruudut: 0 maantaso, 1 maantason ovi tai portti, 2 ja 3 ylemmät kerrokset
 
@@ -167,6 +168,12 @@ export function taloaine(pinnat) {
             // jokaisella ikkunalla oma sisus: tumma huone, verho tai säleet
             vec3 huone = w < .5 ? vec3(.016, .02, .025) : w < .72 ? vec3(.17, .155, .13) * (.75 + .25 * sin(q.x * 90.)) : w < .84 ? vec3(.12, .125, .125) * (.8 + .2 * step(.5, fract(q.y * 26.))) : vec3(.045, .04, .032);
             c = mix(c, mix(huone, vec3(.02, .027, .034), smoothstep(.35, .9, q.y) * .5), lasi);
+            if (uYo > .01) { // yöllä osa ikkunoista palaa; kaukana arpa häivytetään keskiarvoksi, jottei julkisivu välky
+              float osuus = r.y < .5 && (tyyppi == ${nro('kivi')} || tyyppi == ${nro('toimisto')}) ? .75 : tyyppi == ${nro('toimisto')} ? .22 : tyyppi == ${nro('halli')} || tyyppi == ${nro('linna')} ? .12 : tyyppi == ${nro('tiili')} ? .8 : .42;
+              float v = hajo(r * 1.7 + siemen * .77 + 3.1), l = mix(step(v, osuus), osuus * .8, smoothstep(.35, 1.1, max(fwidth(vR.x), fwidth(vR.y))));
+              vec3 sisus = w < .5 ? vec3(.62) * (.55 + .45 * q.y) : huone * 5.2;
+              totalEmissiveRadiance += sisus * mix(vec3(1., .56, .24), vec3(1., .8, .55), h) * lasi * l * uYo * (.45 + .75 * fract(v * 37.));
+            }
             karheus = mix(karheus, .06, lasi); kork *= (1. - lasi) * f.a;
           }
           diffuseColor.rgb = c;
@@ -181,5 +188,5 @@ export function taloaine(pinnat) {
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = karheus;')
       .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n normal = kohota(normal, -vViewPosition, kork * smoothstep(70., 10., length(vViewPosition)), 1.);');
   };
-  return m;
+  return valaise(m);
 }

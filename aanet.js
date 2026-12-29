@@ -1,6 +1,7 @@
 // Pelin äänet: ratikka, ovet, matkustajat ja kaupunki. Ainekset lasketaan tiedostossa aanilahteet.js.
 import * as THREE from 'three';
 import { LINTUSAKEET, teeAinekset } from './aanilahteet.js';
+import { VALO } from './valot.js';
 
 const rajaa = (v, a, b) => Math.max(a, Math.min(b, v));
 const liuku = (a, b, v) => { const t = rajaa((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
@@ -110,9 +111,9 @@ export function teeAanet({ rata, d, ajo, ratikka, matkustajat, puita, vedet, pai
     }
     // linnut, lokit ja tuomiokirkon kello
     const pan = () => Math.random() * 1.6 - .8;
-    if ((lintu -= dt * (.15 + puut)) < 0) { lintu = 3.5 + Math.random() * 8; const l = LINTUSAKEET.filter(q => q !== edellinen); edellinen = l[Math.random() * l.length | 0]; if (puut > .08) soita(edellinen, (.02 + .07 * Math.random()) * (.4 + .6 * puut), [N.ulko, N.kaiku], { nopeus: .94 + Math.random() * .12, pan: pan() }); }
+    if ((lintu -= dt * (.15 + puut)) < 0) { lintu = 3.5 + Math.random() * 8; const l = LINTUSAKEET.filter(q => q !== edellinen); edellinen = l[Math.random() * l.length | 0]; if (puut > .08 && Math.random() > .92 * VALO.uYo.value) soita(edellinen, (.02 + .07 * Math.random()) * (.4 + .6 * puut), [N.ulko, N.kaiku], { nopeus: .94 + Math.random() * .12, pan: pan() }); }
     const tori = liuku(220, 60, Math.hypot(kamera.position.x - paikat.tori[0], kamera.position.z - paikat.tori[2]));
-    if ((lokki -= dt * Math.max(vesi, tori * .6)) < 0) { lokki = 4 + Math.random() * 12; soita(`lokki${1 + (Math.random() * 3 | 0)}`, .04 + .1 * Math.random(), [N.ulko, N.kaiku], { nopeus: .93 + Math.random() * .14, pan: pan() }); }
+    if ((lokki -= dt * Math.max(vesi, tori * .6)) < 0) { lokki = 4 + Math.random() * 12; if (Math.random() > .92 * VALO.uYo.value) soita(`lokki${1 + (Math.random() * 3 | 0)}`, .04 + .1 * Math.random(), [N.ulko, N.kaiku], { nopeus: .93 + Math.random() * .14, pan: pan() }); }
     const kirkko = V.fromArray(TUOMIOKIRKKO).distanceTo(kamera.position);
     if (kirkko < 480 && (lyonti -= dt) < 0) {
       soita('kirkonkello', .5 / (1 + (kirkko / 90) ** 1.4), [N.ulko, N.kaiku], { pan: rajaa(V.applyMatrix4(kamera.matrixWorldInverse).x / kirkko, -1, 1) * .7 });

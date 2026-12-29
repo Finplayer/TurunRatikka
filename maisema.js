@@ -5,8 +5,11 @@ import { taloaine } from './julkisivut.js';
 import { teeKohteet } from './kohteet.js';
 import { teePuut } from './puut.js';
 import { teeRakenteet } from './rakenteet.js';
+import { piirraKartta, VALO, valaise, valokehat } from './valot.js';
 
 const N = 128, VALI = 4;            // maaston ruudukko: 126 x 126 pistettä ja yksi rivi yli joka reunalla
+const JULKISIVUVALOT = [[18, -217, 34, .85], [-208, -417, 38, .85], [669, -226, 46, .6]];   // ortodoksinen kirkko, taidemuseo, tuomiokirkko: x, z, säde, voima
+const TORIVALOT = [-1, 0, 1].flatMap(u => [-1, 0, 1].map(v => { const a = u * 34, b = v * 30, c = Math.cos(.62), s = Math.sin(.62); return [80 + a * c - b * s, 5, -(144 + a * s + b * c), .55, 30]; }));   // Kauppatorin yleisvalo, arvio
 const NAKYVA = 700, LATAUS = 760;   // m, ruudut tätä lähempänä näkyvät ja ladataan
 
 async function lataaRuutu(juuri) {
@@ -72,7 +75,7 @@ function maa_aine(pinnat, vari, maski, vesi) {
         diffuseColor.rgb = c;`)
       .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n normal = kohota(normal, -vViewPosition, kork * .028 * smoothstep(55., 6., et), 1.);');
   };
-  return m;
+  return valaise(m);
 }
 
 function maasto(maa, aine) {
@@ -153,7 +156,13 @@ export async function teeMaisema(renderer, scene, d, rata, s, suunta, paivittyi)
   const puut = teePuut(renderer, scene), kohteet = teeKohteet(d, rata, aineet), rakenteet = teeRakenteet(renderer, scene, d, rata, aineet);
   const koko = d.ruudun_koko, ruudut = d.ruudut.map(([i, j]) => ({ i, j, nimi: `${i}_${j}`, ryhma: null, yritetty: 0, viimeksi: 0 }));
   const vesitaso = new THREE.PlaneGeometry(koko, koko).rotateX(-Math.PI / 2);
-  let aktiivisia = 0, jonossa = [], jarjestys = 0;
+  let aktiivisia = 0, jonossa = [], jarjestys = 0, yopaikka = null;
+  // yövalojen kartta ratikan edestä ja ympäriltä; piirretään uudelleen 50 m:n välein ja kun uusi ruutu latautuu
+  function yovalot(m, dir) {
+    if (!VALO.uYo.value || (yopaikka !== null && Math.abs(m - yopaikka) < 50)) return;
+    yopaikka = m; const [x, , z] = rata.kohta(m + 120 * dir);
+    piirraKartta(x, z, [...rakenteet.valopisteet, ...TORIVALOT, ...ruudut.flatMap(r => r.ryhma ? r.valot : [])], JULKISIVUVALOT);
+  }
 
   async function rakenna(r) {
     const juuri = `./kaupunki/${r.nimi}`, ryhma = new THREE.Group();
@@ -182,7 +191,12 @@ export async function teeMaisema(renderer, scene, d, rata, s, suunta, paivittyi)
       }
       ryhma.add(k.verkko(aineet.rakenne));
     }
-    if (osat.valot?.length) ryhma.add(lamput(osat.valot, aineet.rakenne));
+    r.valot = [];
+    if (osat.valot?.length) {
+      const v = osat.valot, paat = [];
+      for (let i = 0; i < v.length; i += 4) { const x = v[i] + 1.85 * Math.cos(v[i + 3]), z = v[i + 2] - 1.85 * Math.sin(v[i + 3]); r.valot.push([x, v[i + 1], z, 1.25, 19]); paat.push(x, v[i + 1] + 7.86, z); }
+      ryhma.add(lamput(v, aineet.rakenne), valokehat(paat));
+    }
     if (osat.puut?.length) r.puut = puut.lisaa(ryhma, osat.puut);
     r.korkeus = (x, y) => { // maan korkeus ruudun sisällä
       const u = (x - cx + 250) / VALI + 1, v = (y - cy + 250) / VALI + 1, i = Math.floor(u), j = Math.floor(v), a = u - i, b = v - j, h = (p, q) => osat.maa[q * N + p] / 100;
@@ -192,6 +206,7 @@ export async function teeMaisema(renderer, scene, d, rata, s, suunta, paivittyi)
     ryhma.traverse(o => { o.updateMatrixWorld(); o.matrixAutoUpdate = false; });
     r.ryhma = ryhma;
     scene.add(ryhma);
+    yopaikka = null;
   }
   async function lataa(r) {
     r.lataus = true; aktiivisia++;
@@ -228,7 +243,8 @@ export async function teeMaisema(renderer, scene, d, rata, s, suunta, paivittyi)
   if (!eka.ryhma) throw new Error(`Maisemaruutu ${eka.nimi} puuttuu lähtöpaikalta`);
   paivita(s, suunta);
   return {
-    paivita, puut, rakenteet, aineet,
+    paivita, puut, rakenteet, aineet, yovalot,
+    yo(y) { rakenteet.yo(y); yopaikka = null; },
     korkeus(x, y) { return ruudut.find(r => r.ryhma && r.i === Math.floor(x / koko) && r.j === Math.floor(y / koko))?.korkeus(x, y); },
     aika(t) { aika.value = t; },
     valmis: () => aktiivisia === 0 && !jonossa.length && rakenteet.valmis(),

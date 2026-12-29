@@ -129,9 +129,9 @@ q1.setFromUnitVectors(k0.sub(u0).normalize(), c.copy(jp).sub(u0).normalize()); v
     if (auki[puoli] === k) return; auki[puoli] = k; const u = Math.min(1, k / .18), l = Math.max(0, (k - .14) / .86), p = t => t * t * (3 - 2 * t);
     for (const v of [etu, taka]) for (const o of v.ovet) if (o.puoli === puoli) o.g.position.set(o.suunta * o.liuku * p(l), 0, o.sivu * o.ulos * p(u)); N.paivita({ ovet: Math.max(auki[1], auki[-1]) });
   }
-  function valot({ yo = 0, jarru = false, sisa = true, vilkku = false } = {}) {
+  function valot({ yo = 0, jarru = false, sisa = true, vilkku = false, ohjaamossa = false } = {}) { // ohjaamossa: yöllä kuljettajan tila on pimeä, jotta ulos näkee
     const p = 1 - .92 * yo; etu.valot.ajovalot.emissiveIntensity = yo > .3 ? 6 : 1.6; etu.valot.paivavalot.emissiveIntensity = 1.7; taka.valot.ajovalot.emissiveIntensity = taka.valot.paivavalot.emissiveIntensity = 0; etu.valot.takavalot.emissiveIntensity = etu.valot.jarruvalot.emissiveIntensity = 0; taka.valot.takavalot.emissiveIntensity = .75; taka.valot.jarruvalot.emissiveIntensity = jarru ? 1.15 : .06;
-    for (const v of [etu, taka]) v.valot.vilkut.emissiveIntensity = vilkku ? 2.5 : 0; sisavalo.emissiveIntensity = sisa ? (yo > .3 ? 1.5 : 1.15) : 0; A.U.uSisavalo.value.set('#fff6ea').multiplyScalar(sisa ? .34 : 0); A.U.uPaiva.value = p; N.paivita({ jarru });
+    for (const v of [etu, taka]) v.valot.vilkut.emissiveIntensity = vilkku ? 2.5 : 0; sisavalo.emissiveIntensity = sisa ? (yo > .3 ? 1.5 : 1.15) : 0; A.U.uSisavalo.value.set('#fff6ea').multiplyScalar(sisa ? (ohjaamossa ? .34 - .29 * yo : .34 + .26 * yo) : 0); A.U.uPaiva.value = p; N.paivita({ jarru });
   }
   // kamerat ratikan mukana: kuljettajan silmät ja matkustamo, josta näkyy seuraavan pysäkin näyttö
   const KAMERAT = { ohjaamo: { v: etu, p: [5.26, 1.74, 0], k: [15.2, -.45, 0], fov: 64 }, matkustamo: { v: etu, p: [-1.62, 1.98, .06], k: [1.2, 2.0, -.02], fov: 58 }, perala: { v: taka, p: [-1.62, 1.98, .06], k: [1.2, 2.0, -.02], fov: 58 } };

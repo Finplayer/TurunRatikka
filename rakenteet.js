@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { RAIDELEVEYS, RAIDEVALI } from './ajo.js';
 import { Kasa, PINTA, vapauta } from './aineet.js';
+import { valaise } from './valot.js';
 
 const LOHKO = 160, NAKYVA = 900, PUOLI = RAIDEVALI / 2, SISA = RAIDELEVEYS / 2;
 const REUNA = 3.02;                    // radan pinnan reuna radan keskeltä
@@ -207,8 +208,8 @@ export function teeRakenteet(renderer, scene, d, rata, aineet) {
       const { kulma } = kanta(s), o = P(s, puoli * x, h);
       for (const e of [0, 1]) { const v = new THREE.Mesh(new THREE.PlaneGeometry(lev, kork), kuva); v.position.fromArray(o); v.rotation.y = kulma + kaanto + e * Math.PI; v.translateZ(.045); kyltit.push(v); }
     };
-    const levy = (kuva, lisa = {}) => { const aine = new THREE.MeshStandardMaterial({ map: kuva, roughness: .5, ...lisa }); aine.userData.oma = [kuva]; return aine; };
-    const nimet = levy(nimikyltti(nimi)), ajat = levy(aikanaytto(maaranpaa), { emissiveMap: null });
+    const levy = (kuva, lisa = {}, oma = '0.') => { const aine = valaise(new THREE.MeshStandardMaterial({ map: kuva, roughness: .5, ...lisa }), { oma: `diffuseColor.rgb * ${oma}` }); aine.userData.oma = [kuva]; return aine; };
+    const nimet = levy(nimikyltti(nimi), {}, '1.1'), ajat = levy(aikanaytto(maaranpaa), { emissiveMap: null });
     ajat.emissive.set('#ffffff'); ajat.emissiveMap = ajat.map; ajat.emissiveIntensity = 1.1;
     // nimi katoksen otsassa ja pysäkkitolppa laiturin etupäässä
     { const s = m, { T, R, Y } = kanta(s); k.laatikko(P(s, puoli * (etu - .22), H + .02), T(1.3), Y(.15), R(.04), VARI.pylvas); taulu(s, etu - .22, H + .02, 2.4, .27, nimet, 0); }
@@ -285,7 +286,14 @@ export function teeRakenteet(renderer, scene, d, rata, aineet) {
   }
   let jono = [];
   const koko = new THREE.Vector2();
+  // katosten ja alikulun valot yökarttaan: x, maan korkeus, z, voima, säde
+  const valopisteet = [
+    ...d.pysakit.flatMap(({ m }) => [-1, 1].flatMap(p => [-3, 3].map(s => [...P(m + s, p * (LR + LL - 1.25), LH), 1.5, 9]))),
+    ...d.tunnelit.flatMap(([a, b]) => Array.from({ length: Math.floor((b - a) / 8) }, (_, i) => [...P(a + 7 + i * 8, 0, 0), 1.3, 13])),
+  ];
   return {
+    valopisteet,
+    yo(y) { langat.uniforms.uVari.value.set('#2c3133').lerp(new THREE.Color('#090c11'), y).convertLinearToSRGB(); },
     lanka_aine: langat,
     paivita(s) {
       const matka = o => Math.max(o.a - s, s - o.b, 0);

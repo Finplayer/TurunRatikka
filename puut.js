@@ -1,6 +1,7 @@
 // Puut: radan vieressä kolmiulotteiset mallit, kauempana samasta mallista otettu kuva ristikkäisillä pinnoilla.
 import * as THREE from 'three';
 import { arpa, leikkaus, LEIKKAUS_GLSL } from './aineet.js';
+import { valaise } from './valot.js';
 
 const LAJIT = [
   { nimi: 'lehtipuu', korkeus: 14, runko: .2, kuori: [92, 84, 74], lehti: [66, 90, 40], latva: 8.6 },
@@ -150,9 +151,9 @@ function lehtiaine(asetukset, kuvana, keski) {
     s.fragmentShader = s.fragmentShader.replace('#include <alphatest_fragment>', `vec2 pks = fwidth(vMapUv) * ${kuvana ? '256.' : '1024.'}; diffuseColor.a *= 1. + .35 * clamp(log2(max(pks.x, pks.y)), 0., 4.);\n#include <alphatest_fragment>`)
       .replace('#include <normal_fragment_begin>', 'vec3 normal = normalize(vNormal); vec3 nonPerturbedNormal = normal; float faceDirection = 1.;')
       .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\n material.specularColor = vec3(0.); material.specularF90 = 0.;')
-      .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += diffuseColor.rgb * vec3(.12, .13, .07);');
+      .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += diffuseColor.rgb * vec3(.12, .13, .07) * uPaivanvalo;');
   };
-  return m;
+  return valaise(m, { kerroin: '.6' });
 }
 
 export function teePuut(renderer, scene) {

@@ -2,6 +2,7 @@
 // Kaupunkimalli antaa talojen muodon; nämä osat on mitattu valokuvista tai ne ovat yleisiä malleja ilman merkkejä.
 import * as THREE from 'three';
 import { arpa, Kasa, PINTA } from './aineet.js';
+import { valaise } from './valot.js';
 import { MERKKITALOT } from './merkkitalot/luettelo.js';
 
 const K = (x, y, z) => [x, z, -y];                 // kartan itä, pohjoinen, korkeus -> pelin akselit
@@ -75,7 +76,7 @@ function tuomiokirkko(ryhma, aineet) {
     g.setAttribute('position', new THREE.Float32BufferAttribute([...K(...A, z0), ...K(...B, z0), ...K(...B, z1), ...K(...A, z1)], 3));
     g.setAttribute('normal', new THREE.Float32BufferAttribute([0, 1, 2, 3].flatMap(() => K(nx, ny, 0)), 3));
     g.setAttribute('uv', new THREE.Float32BufferAttribute([0, 0, 1, 0, 1, 1, 0, 1], 2)); g.setIndex([0, 1, 2, 0, 2, 3]);
-    const t = tornikuva(w, z1 - z0, sivu), m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ map: t, roughness: .93, envMapIntensity: .8, side: THREE.DoubleSide }));
+    const t = tornikuva(w, z1 - z0, sivu), m = new THREE.Mesh(g, valaise(new THREE.MeshStandardMaterial({ map: t, roughness: .93, envMapIntensity: .8, side: THREE.DoubleSide })));
     m.material.userData.oma = [t]; m.castShadow = m.receiveShadow = true; ryhma.add(m);
   });
   const k = new Kasa(), kulma = Math.atan2(N[2][1] - N[1][1], N[2][0] - N[1][0]), co = Math.cos(kulma), si = Math.sin(kulma);

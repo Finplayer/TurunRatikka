@@ -1,5 +1,6 @@
 // Pinnat ja aineet: kaikki kuviot piirretään ohjelmassa, joten peli ei lataa valokuvatekstuureja.
 import * as THREE from 'three';
+import { valaise } from './valot.js';
 
 export const PINTA = { silea: 0, asfaltti: 1, nupukivi: 2, nurmi: 3, betoni: 4, laatta: 5, teras: 6, graniitti: 7, ohjaus: 8, tiili: 9, lauta: 10, pelti: 11, kivimuuri: 12, rappaus: 13, puu: 14, sepeli: 15 };
 // kuvion koko metreinä ja kiilto; sama järjestys kuin yllä
@@ -144,7 +145,7 @@ export function rakenneaine(pinnat) {
         float syv = (vLaji == ${PINTA.nupukivi} ? .016 : vLaji == ${PINTA.laatta} || vLaji == ${PINTA.ohjaus} ? .005 : vLaji == ${PINTA.nurmi} ? .03 : vLaji == ${PINTA.kivimuuri} ? .03 : .003) * smoothstep(60., 8., length(vViewPosition));
         normal = kohota(normal, -vViewPosition, pk.a * syv, faceDirection);`);
   };
-  return m;
+  return valaise(m);
 }
 
 // Kiinteiden osien kasaaja: yksi verkko ja yksi aine koko lohkolle
