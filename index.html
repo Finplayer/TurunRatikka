@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="fi" data-versio="10">
+<html lang="fi" data-versio="11">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -17,13 +17,13 @@
   <main id="valikko" hidden>
     <h1>Turun raitiotie</h1>
     <p>Aja Turun raitiovaunua selaimessa Satamasta Varissuolle. Reitillä on 11,7 km rataa ja 20 pysäkkiä. Aja itse tai istu kyytiin ja anna automaatin ajaa.</p>
-    <div id="paivitys"><span id="ptila" role="status">Versio 10, 29.12.2026</span><button type="button" id="bpaivita" title="Sama kuin Ctrl + Shift + R">Lataa uusin versio</button></div>
+    <div id="paivitys"><span id="ptila" role="status">Versio 11, 29.12.2026</span><button type="button" id="bpaivita" title="Sama kuin Ctrl + Shift + R">Lataa uusin versio</button></div>
     <fieldset class="rivi"><legend>Suunta</legend><div class="valinta" id="vsuunta"><button type="button" data-suunta="1" aria-pressed="true">Varissuolle</button><button type="button" data-suunta="-1" aria-pressed="false">Satamaan</button></div></fieldset>
     <div class="rivi"><label for="lahto">Lähtöpysäkki</label><select id="lahto"></select></div>
     <fieldset class="rivi"><legend>Kellonaika</legend><div class="valinta" id="vaika"></div></fieldset>
     <fieldset class="rivi"><legend>Grafiikka</legend><div class="valinta" id="vlaatu"><button type="button" data-laatu="tarkka">Tarkka</button><button type="button" data-laatu="kevyt">Kevyt</button></div><p class="pieni">Kevyt sopii puhelimeen ja hitaalle koneelle.</p></fieldset>
     <p class="huomautus">Tämä simulaattori on Turun kaupungista, Turun Raitiotie Oy:stä ja Fölistä riippumaton, <strong>epävirallinen</strong> harrasteprojekti. Simulaattorin reitti, pysäkit, kalusto ja ympäristö voivat poiketa toteutuvasta raitiotiestä. Ajantasaiset tiedot hankkeesta löydät <a href="https://turunraitiotie.fi/">Turun raitiotien virallisilta verkkosivuilta</a>.</p>
-    <div id="palaute"><span>Palautetta tai terveisiä?</span><a href="https://docs.google.com/forms/d/e/1FAIpQLSfVCzx_-rm7W0TtpqRe347MjsonUiCuLqItsOiI8p7e7c7MBQ/viewform" target="_blank" rel="noopener">Kirjoita minulle</a></div>
+    <div id="palaute"><span>Palautetta tai terveisiä?</span><a href="https://docs.google.com/forms/d/e/1FAIpQLSfVCzx_-rm7W0TtpqRe347MjsonUiCuLqItsOiI8p7e7c7MBQ/viewform" target="_blank" rel="noopener">Palaute</a></div>
     <div class="napit"><button class="iso" id="aloita" type="button">Aja itse</button><button class="toinen" id="aloitaauto" type="button">Automaattiajo</button><button class="toinen" id="katsele" type="button">Katsele ratikkaa</button></div>
     <div id="ohjeet" class="hiirelle"><span><kbd>W</kbd> <kbd>S</kbd></span><span>vetoa lisää, jarrua lisää</span><span><kbd>X</kbd> <kbd>A</kbd></span><span>rullaa, automaattiajo</span><span><kbd>C</kbd> <kbd>K</kbd></span><span>vaihda kameraa, soita kelloa</span><span><kbd>T</kbd> <kbd>M</kbd></span><span>vuorokaudenaika, äänet</span><span><kbd>Esc</kbd></span><span>takaisin tähän valikkoon</span></div>
     <p class="pieni">Kuvaa voi kääntää <span class="hiirelle">hiirellä vetämällä ja zoomata rullalla.</span><span class="sormelle">sormella vetämällä ja zoomata kahdella sormella.</span> Reitti, talot ja puut on tehty avoimista aineistoista: <a href="lahteet.html">aineistot ja lisenssit</a>. Ratikka: Jalfrez Factory, oma malli.</p>
