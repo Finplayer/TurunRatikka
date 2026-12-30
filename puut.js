@@ -210,7 +210,8 @@ export function teePuut(renderer, scene) {
       const m = new THREE.InstancedMesh(kortit[i], korttiaine, l.length); l.forEach((q, j) => aseta(m, j, q.p, q.siemen)); m.computeBoundingSphere(); m.receiveShadow = false; ryhma.add(m);
     });
     const joukko = { puut, poista() { joukot.delete(joukko); mx = 1e9; } };
-    joukot.add(joukko); mx = 1e9;
+    joukot.add(joukko);
+    if (mx < 1e9) { const x = mx, z = mz; mx = 1e9; paivita(x, z); }   // ruutu latautui kameran ympärille: lähipuut heti näkyviin, ei vasta ratikan liikkuessa
     return joukko;
   }
   function paivita(x, z) {
