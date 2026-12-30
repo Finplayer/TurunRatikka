@@ -1,4 +1,5 @@
-// Tuomiokirkkosillan päässä rotta juoksee joskus ratikan eteen ja jähmettyy kiskoille. Soittokello tai jarrutus pelastaa sen.
+// Tuomiokirkkosillan päässä rotta juoksee joskus radan yli. Useimmiten se ehtii, joskus se kääntyy takaisin ja joskus jähmettyy kiskoille:
+// silloin soittokello tai jarrutus pelastaa sen.
 // Jos rotta jää alle, paikalle lentää lokkeja ja naakkoja riitelemään saaliista. Verta ei näytetä.
 import { teeLintu } from './linnut.js';
 import { VALO } from './valot.js';
@@ -14,18 +15,21 @@ export function teeRottakohtaus({ scene, satu, aina, aine, aani, rata, pituus },
 
   function aloita(suunta, s) {
     if (kuollut || (M - s) * suunta < luoti + 30) return false;   // ratikka on jo liian lähellä tai menossa poispäin
-    rotta = Object.assign(teeElain('rotta', aine), { suunta, sivu: ODOTUS * suunta, e: 0, tila: 'odottaa', v: 0, vaihe: 0, kulma: null, aika: 0, tauko: 0, rohkea: !aina && satu() < .2, kohta: (RAIDE + (satu() - .5) * .5) * suunta });
+    const arpa = satu(), tapa = arpa < .5 ? 'yli' : arpa < .67 ? 'takaisin' : 'jaa';
+    rotta = Object.assign(teeElain('rotta', aine), { suunta, sivu: ODOTUS * suunta, e: 0, tila: 'odottaa', v: 0, vaihe: 0, kulma: null, aika: 0, tauko: 0, tapa, kaanto: 0, lahto: tapa === 'yli' ? 3 + satu() * 2.5 : tapa === 'takaisin' ? 3.4 + satu() : 3, kohta: (tapa === 'yli' ? -ODOTUS : tapa === 'takaisin' ? 2.45 : RAIDE + (satu() - .5) * .5) * suunta });
     scene.add(rotta.ryhma); return true;
   }
   function rottaAskel(dt, k, v) { // k = ratikan keulan matka rottaan
     const r = rotta, d = r.suunta; r.aika += dt; let kohde = null;
-    if (r.tila === 'odottaa') { if (v > 2.5 && k < v * 3 + 3 && k > v * 1.2) r.tila = 'juoksee'; } // rotta lähtee noin kolme sekuntia ennen ratikkaa
-    if (r.tila === 'juoksee') { kohde = r.rohkea ? -ODOTUS * d : r.kohta; if (abs(r.sivu - kohde) < .05) r.tila = r.rohkea ? 'poissa' : 'jähmettyi'; }
+    if (r.tila === 'odottaa') { if (v > 2.5 && k < v * r.lahto + 3 && k > v * (r.lahto - 1)) r.tila = 'juoksee'; } // rotta lähtee 3–5 sekuntia ennen ratikkaa
+    if (r.tila === 'juoksee') { kohde = r.kohta; if (abs(r.sivu - kohde) < .05) r.tila = { yli: 'poissa', takaisin: 'epäröi', jaa: 'jähmettyi' }[r.tapa]; }
+    if (r.tila === 'epäröi' && (r.tauko += dt) > .45) r.tila = 'palaa';
+    if (r.tila === 'palaa') { kohde = ODOTUS * d; r.kaanto = min(PI, r.kaanto + dt * 11); if (abs(r.sivu - kohde) < .05) r.tila = 'poissa'; }
     if (r.tila === 'jähmettyi' && v < 1 && k > 0 && (r.tauko += dt) > 1.6) r.tila = 'pakenee';
     if (r.tila === 'pakenee') { kohde = -ODOTUS * d; if (abs(r.sivu - kohde) < .05) r.tila = 'poissa'; }
-    const haluttu = kohde === null ? 0 : r.tila === 'pakenee' ? 3.4 : 2.7; r.v += (haluttu - r.v) * min(1, dt * 14); if (kohde !== null) { const m = r.v * dt, e = kohde - r.sivu; r.sivu += abs(e) < m ? e : sign(e) * m; }
+    const haluttu = kohde === null ? 0 : r.tila === 'pakenee' || r.tila === 'palaa' ? 3.4 : 2.7; r.v += (haluttu - r.v) * min(1, dt * 14); if (kohde !== null) { const m = r.v * dt, e = kohde - r.sivu; r.sivu += abs(e) < m ? e : sign(e) * m; }
     const l = min(1, r.v / 1.6); r.vaihe = (r.vaihe + r.v * dt / (r.askel * 1.7)) % 1; const [x, z] = P(r.e, r.sivu), poikki = atan2(-(sx * -d), -sz * -d);   // katse ajosuunnasta katsoen radan yli
-    const katse = r.tila === 'jähmettyi' ? 1.0 * d * -1 : 0; r.ryhma.position.set(x, ry, z); r.ryhma.rotation.y = poikki; r.asento(r.vaihe, l, r.tila === 'jähmettyi' ? 1 : 0, katse, r.tila === 'jähmettyi' ? 0 : r.aika);
+    const katse = r.tila === 'jähmettyi' ? 1.0 * d * -1 : 0; r.ryhma.position.set(x, ry, z); r.ryhma.rotation.y = poikki + r.kaanto; r.asento(r.vaihe, l, r.tila === 'jähmettyi' ? 1 : 0, katse, r.tila === 'jähmettyi' ? 0 : r.aika);
     if (k <= 0 && r.edellinen > 0 && abs(r.sivu - RAIDE * d) < 1.2) { // jäi alle: jäljelle jää pieni litteä mytty
       r.asento(.2, .5, 0, .5, 0); r.keho.scale.set(1.12, .4, 1.3); r.keho.rotation.x = .25; r.ryhma.rotation.y += .7; kuollut = { ryhma: r.ryhma, x, z, aika: 0, tuli: false }; rotta = null; ohi = 0; return;
     }
@@ -66,9 +70,9 @@ export function teeRottakohtaus({ scene, satu, aina, aine, aani, rata, pituus },
     });
   }
   return {
-    aloita, get kesken() { return !!(rotta || kuollut); }, get tila() { return { rotta: rotta?.tila ?? null, sivu: rotta?.sivu, kuollut: !!kuollut, linnut }; },
+    aloita, get kesken() { return !!(rotta || kuollut); }, get tila() { return { rotta: rotta?.tila ?? null, tapa: rotta?.tapa ?? null, sivu: rotta?.sivu, kuollut: !!kuollut, linnut }; },
     alusta() { if (rotta) { scene.remove(rotta.ryhma); rotta = null; } },   // alle jäänyt rotta ja linnut jäävät paikoilleen
-    kello(s, suunta) { const k = (M - s) * suunta - luoti; if (rotta && k > 0 && k < 90 && ['odottaa', 'juoksee', 'jähmettyi'].includes(rotta.tila)) rotta.tila = rotta.tila === 'odottaa' ? 'varuillaan' : 'pakenee'; },
+    kello(s, suunta) { const k = (M - s) * suunta - luoti; if (rotta && k > 0 && k < 90 && ['odottaa', 'juoksee', 'jähmettyi'].includes(rotta.tila)) rotta.tila = rotta.tila === 'odottaa' ? 'varuillaan' : rotta.tapa === 'takaisin' ? 'palaa' : 'pakenee'; },
     askel(dt, s, v, suunta) {
       if (!rotta && !kuollut) return false;
       const e = abs(s - M), k = (M - s) * suunta - luoti;
