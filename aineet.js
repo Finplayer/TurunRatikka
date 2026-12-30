@@ -2,10 +2,10 @@
 import * as THREE from 'three';
 import { valaise } from './valot.js';
 
-export const PINTA = { silea: 0, asfaltti: 1, nupukivi: 2, nurmi: 3, betoni: 4, laatta: 5, teras: 6, graniitti: 7, ohjaus: 8, tiili: 9, lauta: 10, pelti: 11, kivimuuri: 12, rappaus: 13, puu: 14, sepeli: 15 };
+export const PINTA = { silea: 0, asfaltti: 1, nupukivi: 2, nurmi: 3, betoni: 4, laatta: 5, teras: 6, graniitti: 7, ohjaus: 8, tiili: 9, lauta: 10, pelti: 11, kivimuuri: 12, rappaus: 13, puu: 14, sepeli: 15, junarata: 16 };
 // kuvion koko metreinä ja kiilto; sama järjestys kuin yllä
-const KOKO = [2, 4, 2, 2.5, 4, 2, 1, 2, .6, 1.25, 1, 1, 4, 4, 1, 2];
-const KARHEUS = [.72, .95, .9, 1, .92, .88, .3, .8, .85, .92, .85, .62, .95, .95, .8, .98];
+const KOKO = [2, 4, 2, 2.5, 4, 2, 1, 2, .6, 1.25, 1, 1, 4, 4, 1, 2, 2.4];
+const KARHEUS = [.72, .95, .9, 1, .92, .88, .3, .8, .85, .92, .85, .62, .95, .95, .8, .98, .97];
 const P = 512;
 
 export function arpa(siemen) {
@@ -71,6 +71,10 @@ function kuviot() {
     (x, y) => harmaa(.95 + .07 * (hieno(x, y) - .5) + .1 * (iso(x, y) - .5) + .05 * (keski(x, y) - .5), .5 + .12 * rae(x, y)),
     (x, y) => { const v = .8 + .22 * keski(x * .1, y) + .12 * (hieno(x * .06, y) - .5); return [v, v * .97, v * .92, .5]; },
     (x, y) => { const h = hieno(x, y), r = rae(x, y); return harmaa(.5 + .6 * h * r + .28 * r, h * r); },
+    (x, y) => { // sepeli ja neljä betonista ratapölkkyä 60 cm:n välein; x poikki radan, y pitkin rataa
+      const h = hieno(x, y), r = rae(x, y), v = Math.abs((y * 4) % 1 - .5) * .6, k = vali(.15, .125, v) * vali(.13, .15, x) * vali(.87, .85, x), s = .5 + .6 * h * r + .28 * r;
+      return [s * (1 - k) + k * 1.2, s * .95 * (1 - k) + k * 1.17, s * .9 * (1 - k) + k * 1.1, .3 * h * r + k * .7];
+    },
   ];
 }
 

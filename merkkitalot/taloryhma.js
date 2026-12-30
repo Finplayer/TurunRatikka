@@ -1,22 +1,19 @@
-// Kauppatorin ja Eerikinkadun talot: Hansakortteli, Antintalo, teatteri, Wiklund, Börs ja naapurit.
-// Muodot kaupunkimallista, julkisivut piirretty koe/tee_merkkitalot.py:llä. Yksi verkko ja yksi kuva-arkki.
+// Tunnistettavien talojen ryhmä: yksi verkko ja yksi kuva-arkki (muodot kaupunkimallista, julkisivut piirretty koe/tee_*.py:llä).
 import * as THREE from 'three';
 import { valaise } from '../valot.js';
 
-export const keski = [20, 100];
 const lataa = async nimi => { const f = await fetch(new URL(nimi, import.meta.url)); if (!f.ok) throw new Error(`${f.status} ${nimi}`); return f; };
-let valmis = null;
 
-async function teeGeometria() {
-  let b = await (await lataa('keskusta.bin.gz')).arrayBuffer(); const a = new Uint8Array(b, 0, 2);
+async function teeGeometria(ryhma) {
+  let b = await (await lataa(`${ryhma}.bin.gz`)).arrayBuffer(); const a = new Uint8Array(b, 0, 2);
   if (a[0] === 0x1f && a[1] === 0x8b) b = await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
   const n = new DataView(b).getUint32(0, true), p = new Int16Array(b, 4, n * 3), u = new Uint16Array(b, 4 + n * 6, n * 2), g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.BufferAttribute(Float32Array.from(p, q => q / 100), 3)); g.setAttribute('uv', new THREE.BufferAttribute(u, 2, true)); g.computeVertexNormals();
   return g;
 }
 
-async function teeAine() {
-  const l = new THREE.TextureLoader(), [map, karheus, valot] = await Promise.all(['keskusta.webp', 'keskusta_k.webp', 'keskusta_v.webp'].map(n => l.loadAsync(new URL(n, import.meta.url).href)));
+async function teeAine(ryhma) {
+  const l = new THREE.TextureLoader(), [map, karheus, valot] = await Promise.all(['', '_k', '_v'].map(o => `${ryhma}${o}.webp`).map(n => l.loadAsync(new URL(n, import.meta.url).href)));
   map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 8; karheus.anisotropy = 4;
   const m = new THREE.MeshStandardMaterial({ map, roughnessMap: karheus, roughness: 1, metalness: 0, envMapIntensity: .9 }); m.userData.yhteinen = true;
   // valokartta: r = ikkunan valo yöllä, g = valokyltti, b = valon sävy; lasi tunnetaan kiillosta
@@ -29,9 +26,13 @@ async function teeAine() {
   return valaise(m);
 }
 
-export function rakenna(ryhma, aineet, korkeus) { // palauttaa lupauksen: ruutu tulee näkyviin vasta, kun talot ovat mukana
-  valmis ??= Promise.all([teeGeometria(), teeAine()]);
-  return valmis.then(([g, m]) => {
-    const v = new THREE.Mesh(g.clone(), m); v.position.set(keski[0], 0, -keski[1]).sub(ryhma.position); v.castShadow = v.receiveShadow = true; v.name = 'merkkitalot'; ryhma.add(v);
-  }).catch(e => { valmis = null; console.warn('merkkitalot', e); });
+export function taloryhma(nimi, keski) {
+  let valmis = null;
+  function rakenna(ryhma) { // palauttaa lupauksen: ruutu tulee näkyviin vasta, kun talot ovat mukana
+    valmis ??= Promise.all([teeGeometria(nimi), teeAine(nimi)]);
+    return valmis.then(([g, m]) => {
+      const v = new THREE.Mesh(g.clone(), m); v.position.set(keski[0], 0, -keski[1]).sub(ryhma.position); v.castShadow = v.receiveShadow = true; v.name = `merkkitalot ${nimi}`; ryhma.add(v);
+    }).catch(e => { valmis = null; console.warn('merkkitalot', nimi, e); });
+  }
+  return { keski, rakenna };
 }

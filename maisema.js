@@ -151,6 +151,31 @@ function lamput(data, aine) { // x, y, z, varren suunta
   return m;
 }
 
+// Junarata: sepeli pölkkyineen yhtenä nauhana ja kaksi kiskoa; matkustajalaiturit
+function junarata(d, laituri = []) {
+  const k = new Kasa();
+  for (let i = 0; i < d.length; i += 6) {
+    const a = [d[i], d[i + 1], d[i + 2]], b = [d[i + 3], d[i + 4], d[i + 5]], L = Math.hypot(b[0] - a[0], b[2] - a[2]), nx = (b[2] - a[2]) / L, nz = -(b[0] - a[0]) / L;
+    const P = (q, s, h) => [q[0] + nx * s, q[1] + h, q[2] + nz * s];   // s > 0 vasemmalle
+    k.nelio(P(a, -1.75, 0), P(b, -1.75, 0), P(b, 1.75, 0), P(a, 1.75, 0), '#8f867b', PINTA.junarata, [[0, 0], [0, L], [2.4, L], [2.4, 0]]);
+    for (const m of [-1, 1]) k.nelio(P(a, m * 2.7, -.45), P(b, m * 2.7, -.45), P(b, m * 1.75, 0), P(a, m * 1.75, 0), '#857c71', PINTA.sepeli, null, [0, 0, 0, 0].map(() => [0, 1, 0]));
+    for (const s of [-.76, .76]) {
+      k.nelio(P(a, s - .036, .15), P(b, s - .036, .15), P(b, s + .036, .15), P(a, s + .036, .15), '#c9c9c6', PINTA.teras);
+      k.nelio(P(a, s - .036, 0), P(b, s - .036, 0), P(b, s - .036, .15), P(a, s - .036, .15), '#5e4636'); k.nelio(P(b, s + .036, 0), P(a, s + .036, 0), P(a, s + .036, .15), P(b, s + .036, .15), '#5e4636');
+    }
+  }
+  for (let i = 0; i < laituri.length; i += 12) {
+    const [a, b, c, e] = [0, 3, 6, 9].map(o => [laituri[i + o], laituri[i + o + 1], laituri[i + o + 2]]), alas = q => [q[0], q[1] - .9, q[2]], v = (p, q, t) => p.map((w, n) => w + (q[n] - w) * t);
+    const kaksin = (p, q, r, s, vari, laji) => { k.nelio(p, q, r, s, vari, laji); k.nelio(q, p, s, r, vari, laji); };
+    const nurin = (c[0] - a[0]) * (b[2] - a[2]) - (c[2] - a[2]) * (b[0] - a[0]) > 0, taso = (p, q, r, s, vari, laji) => nurin ? k.nelio(q, p, s, r, vari, laji) : k.nelio(p, q, r, s, vari, laji);
+    const w = Math.hypot(b[0] - a[0], b[2] - a[2]), r = [.6 / w, .75 / w];
+    for (const [t0, t1, vari, laji] of [[0, r[0], '#a9a59d', PINTA.laatta], [r[0], r[1], '#e6e3da', PINTA.silea], [r[1], 1 - r[1], '#77777a', PINTA.asfaltti], [1 - r[1], 1 - r[0], '#e6e3da', PINTA.silea], [1 - r[0], 1, '#a9a59d', PINTA.laatta]])
+      taso(v(a, b, t0), v(c, e, t0), v(c, e, t1), v(a, b, t1), vari, laji);
+    kaksin(alas(a), alas(c), c, a, '#a39f97', PINTA.betoni); kaksin(alas(b), alas(e), e, b, '#a39f97', PINTA.betoni);
+  }
+  return k;
+}
+
 export async function teeMaisema(renderer, scene, d, rata, s, suunta, paivittyi) {
   const pinnat = teePinnat(), aika = { value: 0 }, aineet = { rakenne: rakenneaine(pinnat), talo: taloaine(pinnat), vesi: vesiaine(aika) };
   const puut = teePuut(renderer, scene), kohteet = teeKohteet(d, rata, aineet), rakenteet = teeRakenteet(renderer, scene, d, rata, aineet);
@@ -191,6 +216,7 @@ export async function teeMaisema(renderer, scene, d, rata, s, suunta, paivittyi)
       }
       ryhma.add(k.verkko(aineet.rakenne));
     }
+    if (osat.juna?.length || osat.junalaituri?.length) { const m = junarata(osat.juna ?? [], osat.junalaituri).verkko(aineet.rakenne); m.castShadow = false; ryhma.add(m); }
     r.valot = [];
     if (osat.valot?.length) {
       const v = osat.valot, paat = [];
