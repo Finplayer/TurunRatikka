@@ -177,7 +177,7 @@ function junarata(d, laituri = []) {
 }
 
 export async function teeMaisema(renderer, scene, d, rata, s, suunta, paivittyi) {
-  const pinnat = teePinnat(), aika = { value: 0 }, aineet = { rakenne: rakenneaine(pinnat), talo: taloaine(pinnat), vesi: vesiaine(aika) };
+  const pinnat = teePinnat(), aika = { value: 0 }, aineet = { rakenne: rakenneaine(pinnat), merkki: Object.assign(rakenneaine(pinnat), { polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -8 }), talo: taloaine(pinnat), vesi: vesiaine(aika) };
   const puut = teePuut(renderer, scene), kohteet = teeKohteet(d, rata, aineet), rakenteet = teeRakenteet(renderer, scene, d, rata, aineet);
   const koko = d.ruudun_koko, ruudut = d.ruudut.map(([i, j]) => ({ i, j, nimi: `${i}_${j}`, ryhma: null, yritetty: 0, viimeksi: 0 }));
   const vesitaso = new THREE.PlaneGeometry(koko, koko).rotateX(-Math.PI / 2);

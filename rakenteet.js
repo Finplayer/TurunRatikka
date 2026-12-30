@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { RAIDELEVEYS, RAIDEVALI } from './ajo.js';
 import { Kasa, PINTA, vapauta } from './aineet.js';
+import { teeKadut } from './kadut.js';
 import { valaise } from './valot.js';
 
 const LOHKO = 160, NAKYVA = 900, PUOLI = RAIDEVALI / 2, SISA = RAIDELEVEYS / 2;
@@ -92,7 +93,7 @@ export function teeRakenteet(renderer, scene, d, rata, aineet) {
   const lasi = new THREE.MeshStandardMaterial({ color: '#a9bcc0', transparent: true, opacity: .26, roughness: .04, side: THREE.DoubleSide, depthWrite: false, envMapIntensity: 1.3 });
   const valo = new THREE.MeshBasicMaterial({ color: '#fff4dd', toneMapped: false });
   const P = (s, sivu, h) => { const q = rata.kohta(s, sivu); q[1] += h; return q; };
-  const suojatiet = d.pysakit.flatMap(({ m }) => [[m - 28.5, m - 25], [m + 25, m + 28.5]]).filter(([a, b]) => a > 2 && b < rata.pituus - 2);
+  const suojatiet = [...d.pysakit.flatMap(({ m }) => [[m - 28.5, m - 25], [m + 25, m + 28.5]]).filter(([a, b]) => a > 2 && b < rata.pituus - 2), ...(d.katu?.suojatiet ?? [])];
   const rajat = [...new Set([0, rata.pituus, ...d.pinnat.flat().filter((v, i) => i % 3 < 2), ...suojatiet.flat()])].sort((a, b) => a - b);
   const lajissa = s => suojatiet.some(([a, b]) => s > a && s < b) ? 3 : d.pinnat.find(([a, b]) => s >= a && s < b)?.[2] ?? 0;
   const kaarre = s => { const a = rata.suunta(s - 4), b = rata.suunta(s + 4); return Math.abs(a[0] * b[1] - a[1] * b[0]) / 8; };
@@ -101,6 +102,7 @@ export function teeRakenteet(renderer, scene, d, rata, aineet) {
     for (let s = a; s < b - .01;) { s = Math.min(b, s + (kaarre(s + 1) > 1 / 350 ? 1 : 3)); if (b - s < .6) s = b; l.push(s); }
     return l;
   }
+  const kadut = teeKadut(d, rata, askeleet);
   // nauha radan suuntaan: poikkileikkauksen jana [d0, h0] -> [d1, h1], normaali vasemmalle janan suunnasta eli ylös, kun d kasvaa
   function nauha(k, l, a0, [d0, h0, d1, h1, vari, laji], korkeus = () => 0) {
     const dd = d1 - d0, dh = h1 - h0, n = Math.hypot(dd, dh) || 1, pysty = Math.abs(dh) > Math.abs(dd);
@@ -123,7 +125,7 @@ export function teeRakenteet(renderer, scene, d, rata, aineet) {
     const w = leveys / 2, l = askeleet(a, b), paksu = alus === 'katu' ? .8 : 1.35, syvyys = { katu: 6, joki: 9, rata: 13 }[alus];
     for (const m of [-1, 1]) {
       const r = (d0, h0, d1, h1, ...q) => m > 0 ? [d0, h0, d1, h1, ...q] : [-d1, h1, -d0, h0, ...q];
-      nauha(k, l, a, r(REUNA, -.02, w - .3, -.02, VARI.betoni, PINTA.laatta));
+      nauha(k, l, a, r(REUNA, w > 10 ? -.12 : -.02, w - .3, w > 10 ? -.12 : -.02, VARI.betoni, PINTA.laatta));   // leveällä sillalla katu tulee kannen päälle
       nauha(k, l, a, r(w - .3, .12, w, .12, VARI.graniitti, PINTA.betoni));
       nauha(k, l, a, m > 0 ? [w - .3, -.02, w - .3, .12, VARI.graniitti, PINTA.betoni] : [-w + .3, .12, -w + .3, -.02, VARI.graniitti, PINTA.betoni]);
       nauha(k, l, a, r(w, .12, w, -paksu, VARI.betoni, PINTA.betoni));
@@ -270,7 +272,7 @@ export function teeRakenteet(renderer, scene, d, rata, aineet) {
   const n = Math.ceil(rata.pituus / LOHKO), lohkot = Array.from({ length: n }, (_, i) => ({ a: i * LOHKO, b: Math.min(rata.pituus, (i + 1) * LOHKO), ryhma: null }));
   const paat = [d.pysakit[0].nimi, d.pysakit.at(-1).nimi];
   function rakenna(o) {
-    const { a, b } = o, r = new THREE.Group(), keski = rata.kohta((a + b) / 2), k = new Kasa(), lasit = new Kasa(), valot = new Kasa(), l = new Langat(), sisalla = s => s >= a && s < b;
+    const { a, b } = o, r = new THREE.Group(), keski = rata.kohta((a + b) / 2), k = new Kasa(), katu = new Kasa(), merkit = new Kasa(), lasit = new Kasa(), valot = new Kasa(), l = new Langat(), sisalla = s => s >= a && s < b;
     pinta(k, a, b);
     for (const q of d.sillat) if (sisalla(q[0])) silta(k, q);
     for (const q of d.pilarit) if (sisalla(q[0])) pilari(k, q);
@@ -279,6 +281,8 @@ export function teeRakenteet(renderer, scene, d, rata, aineet) {
     d.pylvaat.forEach((q, i) => { if (sisalla(q[0])) pylvas(k, l, q, q[2] ? [d.pylvaat[i - 1], d.pylvaat[i + 1]].find(e => e && e[0] === q[0]) : null); });
     ajolangat(l, a, b);
     r.add(k.verkko(aineet.rakenne, keski), l.verkko(langat));
+    kadut.piirra(katu, merkit, a, b);
+    for (const [q, aine] of [[katu, aineet.rakenne], [merkit, aineet.merkki]]) if (q.i.length) { const m = q.verkko(aine, keski); m.castShadow = false; r.add(m); }
     if (lasit.i.length) { const m = lasit.verkko(lasi, keski); m.castShadow = false; m.renderOrder = 1; r.add(m); }
     if (valot.i.length) { const m = valot.verkko(valo, keski); m.castShadow = false; r.add(m); }
     r.traverse(q => { q.updateMatrixWorld(); q.matrixAutoUpdate = false; });

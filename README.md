@@ -38,7 +38,7 @@ Ajon aikana pysäkkiä voi vaihtaa kartan alta valikosta tai napsauttamalla kart
 
 Etusivulla valitaan suunta, lähtöpysäkki, kellonaika ja grafiikka. Illalla ja yöllä syttyvät katuvalot, ikkunat, pysäkit ja ratikan valot. Kellonaika ja grafiikka jäävät selaimen muistiin.
 
-Osoitteeseen voi lisätä `?lahto=Kauppatori`, `?suunta=-1` (Varissuolta Satamaan), `?aika=yo` (tai `aamu`, `paiva`, `ilta`), `?auto=1` ja `?grafiikka=kevyt`.
+Osoitteeseen voi lisätä `?lahto=Kauppatori`, `?suunta=-1` (Varissuolta Satamaan), `?aika=yo` (tai `aamu`, `paiva`, `ilta`), `?auto=1`, `?grafiikka=kevyt` ja `?elaimet=1` (kaikki eläimet näkyvät aina).
 
 ## Versio
 
@@ -55,6 +55,7 @@ Etusivulla lukee version numero. Peli tarkistaa kymmenen minuutin välein, onko 
 | `ajo.js` | radan käyrä, ajaminen, pysähdykset, automaatti |
 | `hiiri.js` | kameran ohjaus hiirellä ja sormilla |
 | `aanet.js`, `aanilahteet.js` | äänet: ratikka, ovet, matkustajat ja kaupunki, kaikki koodilla laskettuja |
+| `elaimet.js`, `elainmallit.js`, `elainpolut.js` | kettu, rusakko ja rotta: käytös, mallit ja kulkureitit |
 | `matkustajat.js` | matkustajat laitureilla, ovilla ja kyydissä |
 | `maisema.js` | kaupunki 500 m:n ruutuina ajon aikana |
 | `rakenteet.js` | kiskot, laiturit, sillat, pylväät ja ajolanka |

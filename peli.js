@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { RAIDEVALI, teeAjo, teeRata } from './ajo.js';
 import { teeAanet } from './aanet.js';
 import { leikkaus } from './aineet.js';
+import { teeElaimet } from './elaimet.js';
 import { teeHiiri } from './hiiri.js';
 import { VENEET } from './kohteet.js';
 import { teeMaisema } from './maisema.js';
@@ -118,6 +119,7 @@ async function kaynnista() {
   let nakyma = document.body.dataset.nakyma = 'vapaa', aikaNyt = 'paiva';
   const matkustajat = teeMatkustajat(scene, d, rata, ratikka, ajo, haku.has('koe') ? 7 : Date.now() % 1e6);
   matkustajat.nakyma(nakyma);
+  const elaimet = teeElaimet(scene, d, haku.has('koe') ? 7 : Date.now() % 1e6, haku.has('elaimet'));
   ajo.pidossa(matkustajat.pida);
   const satama = rata.kohta(0), aanet = teeAanet({
     rata, d, ajo, ratikka, matkustajat, puita: maisema.puut.maara, vedet: [...VENEET.map(([x, y]) => [x, -y, 80]), [satama[0], satama[2], 260]],
@@ -250,7 +252,7 @@ async function kaynnista() {
     kesken = tila === 'ajo'; nimeaAloitus();
     maisema.paivita(t.s, t.suunta);
     asento();
-    matkustajat.alusta(); matkustajat.piirra();
+    matkustajat.alusta(); matkustajat.piirra(); elaimet.alusta();
     likainen = true;
   }
 
@@ -350,7 +352,7 @@ async function kaynnista() {
   let aika = performance.now(), jaannos = 0, viimeRuutu = t.s, vakiLiikkuu = true;
   document.addEventListener('visibilitychange', () => { aika = performance.now(); jaannos = 0; aanet.tauko(document.hidden); });
   if (haku.has('koe')) { // testien kahva
-    window.koe = { vaihdaAika, vaihdaTila, VALO, THREE, ajo, ratikka, kamera, scene, renderer, rata, maisema, taivas, d, ohjain, matkustajat, aanet, asento, leikkaus, vaihdaKamera, grafiikka, askel(s) { for (let i = 0; i < s * 50; i++) ajo.askel(.02); maisema.paivita(t.s, t.suunta); }, siirra(m) { t.s = m; t.seis = 0; t.seuraava = Math.max(1, t.pysakit.findIndex(p => (p.m - m) * t.suunta > 0)); matkustajat.alusta(); maisema.paivita(m, t.suunta); } };
+    window.koe = { vaihdaAika, vaihdaTila, VALO, THREE, ajo, ratikka, kamera, scene, renderer, rata, maisema, taivas, d, ohjain, matkustajat, elaimet, aanet, asento, leikkaus, vaihdaKamera, grafiikka, askel(s) { for (let i = 0; i < s * 50; i++) ajo.askel(.02); maisema.paivita(t.s, t.suunta); }, siirra(m) { t.s = m; t.seis = 0; t.seuraava = Math.max(1, t.pysakit.findIndex(p => (p.m - m) * t.suunta > 0)); matkustajat.alusta(); maisema.paivita(m, t.suunta); } };
   }
   requestAnimationFrame(function ruutu(nyt) {
     requestAnimationFrame(ruutu);   // heti alussa: yksittäinen virhe ei pysäytä peliä
@@ -368,7 +370,7 @@ async function kaynnista() {
       }
       likainen = false;
       asento();
-      vakiLiikkuu = matkustajat.askel(dt) && !valikossa();
+      { const a = matkustajat.askel(dt), b = elaimet.askel(dt, t.s, rata.kohta(t.s), t.nopeus); vakiLiikkuu = (a || b) && !valikossa(); }
       taivas.paivita(nyt / 1000, asema, kamera);
       maisema.aika(nyt / 1000);
       window.koe?.ennen?.();
