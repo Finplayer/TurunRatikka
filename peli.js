@@ -274,6 +274,11 @@ async function kaynnista() {
     if (pysakki === paate) alusta(-t.suunta, pysakki); else alusta(t.suunta, pysakki);   // päätepysäkiltä pääsee vain takaisin päin
     if (auto && !t.auto) ajo.automaatti();
   }
+  let katuNyt = '';
+  function naytaKatu() { // kyltti ylhäällä keskellä: katu, jolla ratikka kulkee (koe/kadunnimet.py)
+    const nimi = d.kadut?.findLast(k => k[0] <= t.s)?.[1] ?? '';
+    if (nimi !== katuNyt) { hae('katu').textContent = katuNyt = nimi; }
+  }
   function naytaPysakki() { // valikko näyttää, millä pysäkillä ollaan tai mikä ohitettiin viimeksi
     const v = hae('pysakki'), nimi = t.pysakit[t.seis > 0 || t.paate ? t.seuraava : Math.max(0, t.seuraava - 1)].nimi;
     if (document.activeElement !== v && v.value !== nimi) v.value = nimi;
@@ -368,7 +373,7 @@ async function kaynnista() {
       maisema.aika(nyt / 1000);
       window.koe?.ennen?.();
       mittarit(ajo);
-      kartta.piirra(t.s); naytaPysakki();
+      kartta.piirra(t.s); naytaPysakki(); naytaKatu();
       renderer.render(scene, kamera);
     }
     if (!valikossa()) {

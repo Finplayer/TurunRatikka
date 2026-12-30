@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { arpa, leikkaus, LEIKKAUS_GLSL, PINTA, PINTA_GLSL } from './aineet.js';
 import { valaise } from './valot.js';
 
-const K = 256, RUUTUJA = 4;   // ruudut: 0 maantaso, 1 maantason ovi tai portti, 2 ja 3 ylemmät kerrokset
+const K = 256, RUUTUJA = 5;   // ruudut: 0 maantaso, 1 maantason ovi tai portti, 2 ja 3 ylemmät kerrokset, 4 ulkonevan parvekkeen takaseinä
 
 // Yksi ruutu = yksi ikkunaväli kertaa yksi kerros. Värikuvan alfa kertoo, kuinka paljon seinän väri näkyy, lasikuva missä on lasia.
 function piirturi() {
@@ -51,12 +51,14 @@ const TYYPIT = {
     t => { t.seina(0, 0, K, 5, .68); t.seina(0, 0, 4, K, .72); t.suorakaide(0, 226, K, 30, '#8b8780'); t.suorakaide(54, 40, 150, 14, '#6d6f70'); t.ikkuna(66, 60, 124, 196, { karmi: '#4d5558', paksu: 9, pysty: [.42], vaaka: [.72], pelti: false }); },
     t => { t.seina(0, 0, K, 4, .7); t.seina(0, 0, 4, K, .74); t.ikkuna(54, 66, 148, 112, { pysty: [.33], paksu: 7 }); },
     t => { t.seina(0, 0, K, 4, .7); t.seina(0, 0, 4, K, .74); t.suorakaide(18, 26, 220, 130, '#4d4c4a'); t.ikkuna(40, 48, 70, 108, { pelti: false }); t.ikkuna(122, 48, 96, 108, { pysty: [.5], pelti: false }); t.v.fillStyle = 'rgba(0,0,0,.35)'; t.v.fillRect(18, 26, 220, 34); t.seina(10, 154, 236, 84, 1.12); t.seina(10, 150, 236, 6, .8); t.seina(10, 238, 236, 7, .6); },
+    t => { t.seina(0, 0, K, 4, .7); t.seina(0, 0, 4, K, .74); t.ikkuna(34, 40, 62, 212, { vaaka: [.62], pelti: false }); t.ikkuna(110, 40, 112, 128, { pysty: [.5] }); },
   ],
   uusi: [ // 2000-luvun kerrostalo: korkeat ikkunat ja lasiparvekkeet
     t => { t.ikkuna(24, 44, 208, 180, { karmi: '#3d4144', pysty: [.34, .67], vaaka: [.2], pelti: false }); t.suorakaide(0, 236, K, 20, '#6b6a67'); },
     t => { t.suorakaide(0, 236, K, 20, '#6b6a67'); t.suorakaide(70, 40, 120, 216, '#5a5f61'); t.ikkuna(80, 52, 100, 204, { karmi: '#33373a', paksu: 8, pysty: [.5], vaaka: [.76], pelti: false }); },
     t => { t.seina(0, 0, K, 3, .8); t.ikkuna(70, 46, 116, 160, { karmi: '#4a4e51', pysty: [.36], vaaka: [.74] }); },
     t => { t.seina(0, 0, K, 3, .8); t.suorakaide(14, 14, 228, 224, '#5d6062'); t.suorakaide(20, 20, 216, 132, '#5e6f7a', 0, .8); for (let x = 20; x < 240; x += 54) t.suorakaide(x, 20, 3, 132, '#c9cccc'); t.suorakaide(20, 156, 216, 64, '#8b989c', 0, .55); t.suorakaide(14, 150, 228, 6, '#d9dbd8'); t.suorakaide(14, 222, 228, 16, '#c9c6bf'); },
+    t => { t.seina(0, 0, K, 3, .8); t.ikkuna(26, 34, 204, 218, { karmi: '#4a4e51', paksu: 7, pysty: [.34, .67], pelti: false }); },
   ],
   toimisto: [ // nauhaikkunat ja lasinen maantaso
     t => { t.suorakaide(0, 26, K, 6, '#55595b'); t.ikkuna(0, 32, K, 196, { karmi: '#4b5154', paksu: 5, pysty: [.5], vaaka: [.24], pelti: false }); t.suorakaide(0, 230, K, 26, '#77746f'); },
@@ -148,7 +150,7 @@ export function taloaine(pinnat) {
         leikkaa();
         vec3 seina = lin(vS); float lasi = 0., karheus = .92, kork = 0.; int tyyppi = vT.x; float siemen = float(vT.z);
         vec2 mitta = vec2(dot(vP.xz, normalize(vec2(-vN0.z, vN0.x) + 1e-5)), vP.y);
-        if (vT.w == 0 || vT.w == 3) {
+        if (vT.w == 0 || vT.w >= 3) {   // 3 pelkkä pinta, 4 seinä, jossa parvekkeet ovat omia osiaan
           int laji = tyyppi == ${nro('puu')} ? ${PINTA.lauta} : tyyppi == ${nro('halli')} ? ${PINTA.pelti} : tyyppi == ${nro('tiili')} ? ${PINTA.tiili} : tyyppi == ${nro('linna')} ? ${PINTA.kivimuuri} : (vS.r > vS.b * 1.38 && tyyppi != ${nro('kivi')} && vM == 255) ? ${PINTA.tiili} : ${PINTA.rappaus};
           // rekisterin tai kartan materiaali (koe/talovarit.py): 1 tiili, 2 betoni tai rappaus, 3 metallilevy, 4 puu, 5 kivi, 6 lasi, 255 ei tietoa
           if (vM < 7 && tyyppi != ${nro('tiili')} && tyyppi != ${nro('linna')}) laji = vM == 1 ? ${PINTA.tiili} : vM == 4 ? ${PINTA.lauta} : vM == 3 && tyyppi == ${nro('halli')} ? ${PINTA.pelti} : ${PINTA.rappaus};
@@ -159,9 +161,9 @@ export function taloaine(pinnat) {
           if (vM == 5) { float u = sauma(mitta, vec2(.9, .6), .005); seina *= (.9 + .2 * hajo(floor(mitta / vec2(.9, .6)))) * (1. - .4 * u); karheus = .7; }
           if (vM == 6 && vT.w == 0) { float u = sauma(mitta, vec2(1.5, 1.7), .02); seina = mix(seina * .22, vec3(.09), u); karheus = mix(.08, .5, u); }
           vec3 c = seina;
-          if (vT.w == 0 && vR.y >= 0. && vR.y < float(vT.y)) {
+          if ((vT.w == 0 || vT.w == 4) && vR.y >= 0. && vR.y < float(vT.y)) {
             vec2 r = floor(vR), q = fract(vR); float h = hajo(vec2(r.x + siemen * 3.7, siemen)), w = hajo(r + siemen * 1.31);
-            int k = r.y < .5 ? (h > .82 ? 1 : 0) : (h > .55 ? 3 : 2);
+            int k = r.y < .5 ? (h > .82 ? 1 : 0) : vT.w == 4 ? ((int(r.x) + vT.z) % 3 == 1 ? 4 : 2) : (h > .55 ? 3 : 2);   // sama sääntö: koe/julkisivuosat.py
             vec2 gx = dFdx(vR), gy = dFdy(vR); vec3 u = vec3(q, float(tyyppi * ${RUUTUJA} + k));
             vec4 f = textureGrad(uKuva, u, gx, gy); lasi = textureGrad(uTieto, u, gx, gy).r;
             c = mix(lin(f.rgb), seina * f.rgb * 1.275, f.a);

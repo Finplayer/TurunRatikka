@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="fi" data-versio="14">
+<html lang="fi" data-versio="15">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -7,6 +7,16 @@
   <title>Turun ratikka – raitiovaunusimulaattori | Jalfrez Factory</title>
   <meta name="description" content="Turun raitiovaunu selaimessa. Aja itse tai matkusta automaatin kyydissä Satamasta Varissuolle. Epävirallisessa simulaattorissa on 11,7 km rataa ja 20 pysäkkiä.">
   <link rel="canonical" href="https://finplayer.github.io/TurunRatikka/">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="fi_FI">
+  <meta property="og:url" content="https://finplayer.github.io/TurunRatikka/">
+  <meta property="og:title" content="Turun ratikka – aja raitiovaunua selaimessa">
+  <meta property="og:description" content="Aja itse tai matkusta kyydissä Satamasta Varissuolle: 11,7 km ja 20 pysäkkiä. Ilmainen, epävirallinen simulaattori.">
+  <meta property="og:image" content="https://finplayer.github.io/TurunRatikka/jakokuva.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Keltamusta raitiovaunu sillalla Turun keskustassa">
+  <meta name="twitter:card" content="summary_large_image">
   <link rel="stylesheet" href="tyyli.css">
   <script type="importmap">{"imports":{"three":"./lib/three.module.min.js"}}</script>
 </head>
@@ -17,7 +27,7 @@
   <main id="valikko" hidden>
     <h1>Turun raitiotie</h1>
     <p>Aja Turun raitiovaunua selaimessa Satamasta Varissuolle. Reitillä on 11,7 km rataa ja 20 pysäkkiä. Aja itse tai istu kyytiin ja anna automaatin ajaa.</p>
-    <div id="paivitys"><span id="ptila" role="status">Versio 14, 30.12.2026</span><button type="button" id="bpaivita" title="Sama kuin Ctrl + Shift + R">Lataa uusin versio</button></div>
+    <div id="paivitys"><span id="ptila" role="status">Versio 15, 30.12.2026</span><button type="button" id="bpaivita" title="Sama kuin Ctrl + Shift + R">Lataa uusin versio</button></div>
     <fieldset class="rivi"><legend>Suunta</legend><div class="valinta" id="vsuunta"><button type="button" data-suunta="1" aria-pressed="true">Varissuolle</button><button type="button" data-suunta="-1" aria-pressed="false">Satamaan</button></div></fieldset>
     <div class="rivi"><label for="lahto">Lähtöpysäkki</label><select id="lahto"></select></div>
     <fieldset class="rivi"><legend>Kellonaika</legend><div class="valinta" id="vaika"></div></fieldset>
@@ -30,6 +40,7 @@
   </main>
 
   <nav class="ylanapit"><button id="bvalikko" type="button">Valikko</button><button id="aika" type="button">Päivä</button><button id="aanet" type="button">Äänet: päällä</button></nav>
+  <div id="katu" title="Katu, jolla ratikka kulkee"></div>
   <div id="hud">
     <section class="reitti" aria-label="Ajon reitti">
       <div class="reittiotsikko">

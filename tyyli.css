@@ -78,7 +78,7 @@ legend { padding: 0; }
 #lpalkki i { display: block; height: 100%; width: 0; background: var(--accent); }
 #lpaivita { justify-self: start; }
 /* valikossa ja katselussa ajon paneelit ovat piilossa */
-body:not([data-tila="ajo"]) .reitti, body:not([data-tila="ajo"]) .kojelauta, body:not([data-tila="ajo"], [data-tila="katselu"]) :is(.kamerat, .ylanapit, #ilmoitus) { display: none; }
+body:not([data-tila="ajo"]) .reitti, body:not([data-tila="ajo"]) .kojelauta, body:not([data-tila="ajo"], [data-tila="katselu"]) :is(.kamerat, .ylanapit, #ilmoitus, #katu) { display: none; }
 @media (min-width: 761px) and (max-height: 860px) { #valikko { gap: 12px; padding-top: 22px; } #valikko h1 { font-size: 46px; } .valinta button { min-height: 36px; } #lahto { min-height: 40px; } .napit .iso { min-height: 50px; } .napit button { min-height: 42px; } }
 .teksti { max-width: 46rem; margin: auto; padding: 2rem 1.25rem 3rem; line-height: 1.55; }
 .teksti h1 { margin: 1.5rem 0 .8rem; }
@@ -103,6 +103,10 @@ button:disabled { opacity: .48; cursor: default; }
 .kamerat { position: fixed; top: 20px; right: 24px; display: flex; gap: 4px; padding: 4px; }
 .hiiriohje { display: none; position: absolute; top: calc(100% + 5px); right: 0; padding: 3px 9px; white-space: nowrap; border-radius: 7px; background: var(--panel); color: var(--muted); font-size: .75rem; }
 body[data-nakyma=vapaa] .hiiriohje { display: block; }
+/* kadunnimikyltti: leveällä ruudulla nappien välissä, muuten niiden alla */
+#katu { position: fixed; top: 74px; left: 50%; transform: translateX(-50%); padding: .28em .9em .32em; border-radius: 6px; background: var(--sini); border: 2px solid #fff; box-shadow: 0 2px 8px #0006; font-size: 1.15rem; font-weight: 700; font-stretch: 88%; line-height: 1.25; white-space: nowrap; pointer-events: none; }
+#katu:empty { display: none; }
+@media (min-width: 1300px) { #katu { top: 20px; } }
 #ilmoitus { position: fixed; top: 130px; left: 50%; transform: translateX(-50%); max-width: min(92vw, 30rem); padding: .6em 1em; border-radius: 8px; background: var(--panel); border: 1px solid var(--line); font-size: .9rem; }
 #ilmoitus:empty { display: none; }
 .sormelle { display: none; }
@@ -137,7 +141,10 @@ kbd { display: inline-block; min-width: 1.65em; margin-left: .3em; padding: .08e
   #valikko { width: 100%; inset: auto 0 0; max-height: 72%; padding: 20px 20px 0; gap: 14px; }
   #valikko h1 { font-size: 38px; }
   .napit .iso { min-height: 50px; }
-  .kamerat { top: 60px; right: 12px; flex-direction: column; }
+  .kamerat { top: 98px; right: 12px; flex-direction: column; }
+  .reitti { top: 98px; }
+  #katu { top: 56px; font-size: 1rem; }
+  #ilmoitus { top: 320px; }
 }
 @media (max-height: 480px) { /* puhelin vaakasuunnassa: paneelit eivät saa mennä päällekkäin */
   #valikko { width: min(400px, 56%); padding: 14px 18px 0; gap: 11px; }
@@ -145,6 +152,8 @@ kbd { display: inline-block; min-width: 1.65em; margin-left: .3em; padding: .08e
   .napit { grid-template-columns: 1fr 1fr; gap: 6px; }
   .napit .iso, .napit button { min-height: 42px; }
   .kamerat { top: 10px; right: 12px; }
+  #katu { top: 58px; font-size: .95rem; }
+  #ilmoitus { top: 100px; }
   .kamerat button { padding-inline: .6em; }
   .reitti { width: 162px; }
   #kartta, .reitti label { display: none; }
