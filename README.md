@@ -56,6 +56,8 @@ Etusivulla lukee version numero. Peli tarkistaa kymmenen minuutin välein, onko 
 | `hiiri.js` | kameran ohjaus hiirellä ja sormilla |
 | `aanet.js`, `aanilahteet.js` | äänet: ratikka, ovet, matkustajat ja kaupunki, kaikki koodilla laskettuja |
 | `elaimet.js`, `elainmallit.js`, `elainpolut.js` | kettu, rusakko ja rotta: käytös, mallit ja kulkureitit |
+| `linnut.js`, `rottakohtaus.js` | Kauppatorin lokit sekä rotta raiteella ja siitä riitelevät lokit ja naakat |
+| `merkkitalot/` | käsin tehdyt tunnistettavat rakennukset, myös grillikioski ja thairuokakioski |
 | `matkustajat.js` | matkustajat laitureilla, ovilla ja kyydissä |
 | `maisema.js` | kaupunki 500 m:n ruutuina ajon aikana |
 | `rakenteet.js` | kiskot, laiturit, sillat, pylväät ja ajolanka |

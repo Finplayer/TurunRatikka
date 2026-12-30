@@ -1,4 +1,4 @@
-// Kettu, rusakko ja rotta koodilla: pehmeästi yhdistetyt muodot (etäisyysfunktio) verkotetaan sileaksi pinnaksi. Mitat metrejä.
+// Kettu, rusakko, rotta, lokki ja naakka koodilla: pehmeästi yhdistetyt muodot (etäisyysfunktio) verkotetaan sileaksi pinnaksi. Mitat metrejä.
 // +X eteenpäin, +Y ylös, maa y = 0. Osat ovat omien niveltensä ympärillä, jotta jalat, pää ja häntä voivat liikkua.
 import * as THREE from 'three';
 
@@ -49,7 +49,7 @@ function varita(g, v) {
 const pallo = (r, x, y, z, v) => varita(new THREE.SphereGeometry(r, 9, 7).translate(x, y, z), v);
 // korva: litteä suippo tai pyöreä lehti, kallistus taakse (t) ja sivulle (s)
 function korva(m, x, y, z, k, w, t, s, v, suippo = false) { const g = new THREE.SphereGeometry(1, 10, 9), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const q = p.getY(i); p.setX(i, p.getX(i) * w * .42); p.setZ(i, suippo ? p.getZ(i) / Math.max(.05, Math.sqrt(1 - q * q)) * w * ((1 - q) / 2) ** .8 : p.getZ(i) * w * (1 - .55 * Math.max(0, q))); p.setY(i, (q + 1) * k / 2); } g.computeVertexNormals(); varita(g, (c, a, b, d) => v(c, b / k, a, Math.abs(d) / w)); return g.rotateZ(t).rotateX(m * s).translate(x, y, m * z); }
-const V = Object.fromEntries(Object.entries({ kettu: '#8f4a22', kettu2: '#b0683a', valko: '#e6ddd0', musta: '#1b1512', rusakko: '#66502f', rusakko2: '#9a825c', vatsa: '#d3c6ae', rotta: '#655646', rotta2: '#97897a', iho: '#b58878' }).map(([k, v]) => [k, new THREE.Color(v)]));
+const V = Object.fromEntries(Object.entries({ kettu: '#8f4a22', kettu2: '#b0683a', valko: '#e6ddd0', musta: '#1b1512', rusakko: '#66502f', rusakko2: '#9a825c', vatsa: '#d3c6ae', rotta: '#655646', rotta2: '#97897a', iho: '#b58878', lokkiH: '#8f989f', lokkiV: '#e9e9e6', nokka: '#d9ab35', piste: '#b03a22', naakka: '#17181c', naakka2: '#2b2e37', niska: '#6d7075' }).map(([k, v]) => [k, new THREE.Color(v)]));
 const siirra = (g, n) => g.translate(-n[0], -n[1], -(n[2] ?? 0));
 
 function kettu() {
@@ -110,5 +110,54 @@ function rotta() { // 24 cm + häntä
     takaAla: siirra(jalka(-.08, .012, .0062, -.05, .005, .0045)([-.095, -.004, -.012], [-.035, .028, .012]), n.takaPolvi),
   };
 }
-const TEE = { kettu, rusakko, rotta }, valmiit = {};
+
+// ---------- linnut: runko, siiven sisä- ja ulko-osa (z ulospäin oikealle) ja jalka; siivet näkyvät vain lentäessä ja levitettyinä ----------
+function siipi(asemat, vari) { // asemat: [z, etureuna x, takareuna x]
+  const P = [], C = [], F = [], c = new THREE.Color(), n = 5;
+  asemat.forEach(([z, a, b], i) => { for (let k = 0; k <= n; k++) { const t = k / n, x = vali(a, b, t); P.push(x, .16 * (a - b) * Math.sin(Math.PI * Math.sqrt(t)), z); vari(c, i / (asemat.length - 1), t); C.push(c.r, c.g, c.b); if (i && k) { const q = i * (n + 1) + k; F.push(q, q - 1, q - n - 1, q - 1, q - n - 2, q - n - 1); } } });
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.setIndex(F); g.computeVertexNormals(); return g;
+}
+function lokki() { // harmaalokki, pituus noin 60 cm
+  const runko = yhd(.05, kaps(-.13, .235, 0, .062, .06, .25, 0, .085, .86), kaps(.06, .26, 0, .078, .135, .34, 0, .048), kaps(.135, .34, 0, .046, .17, .395, 0, .044, .92), kaps(-.14, .24, 0, .05, -.27, .235, 0, .022, .8));
+  const siivet = yhd(.03, ...pari(.05, .275, .052, .045, -.16, .262, .05, .03, .5), ...pari(-.16, .262, .046, .026, -.34, .255, .014, .008, .6));
+  const h = V.lokkiH, w = V.lokkiV;
+  const vari = (c, x, y, z, ny) => { c.copy(w); if (siivet(x, y, z) < .012 && y > .235) c.copy(h).lerp(V.musta, silea(-.2, -.23, x)); };
+  return {
+    kork: .44, hartia: [.055, .285, .05], ranne: [.0, .275], jalkaPaikka: [.0, .175, .034], nopeus: 8, taajuus: 2.9, kavely: .42,
+    runko: yhteen(verkota((x, y, z) => Math.min(runko(x, y, z), siivet(x, y, z)), [-.37, .14, -.13], [.24, .46, .13], .0125, vari),
+      verkota(kaps(.2, .392, 0, .013, .262, .384, 0, .008, .7), [.18, .365, -.02], [.28, .415, .02], .006, (c, x, y) => c.copy(V.nokka).lerp(V.piste, x > .24 && y < .384 ? .8 : 0)), ...[1, -1].map(m => pallo(.0075, .19, .407, m * .036, '#15110a'))),
+    sisa: siipi([[0, .07, -.115], [.1, .085, -.105], [.2, .095, -.085], [.29, .09, -.075]], (c, u, t) => c.copy(h).lerp(w, silea(.72, .9, t))),
+    ulko: siipi([[0, .09, -.075], [.12, .06, -.085], [.24, .0, -.09], [.33, -.06, -.1], [.38, -.115, -.125]], (c, u, t) => c.copy(h).lerp(w, silea(.72, .9, t) * .8).lerp(V.musta, silea(.62, .74, u))),
+    jalka: yhteen(verkota(kaps(0, 0, 0, .0085, 0, -.165, 0, .0065), [-.02, -.185, -.02], [.02, .02, .02], .0055, c => c.copy(V.iho)), verkota(kaps(-.005, -.17, 0, .006, .052, -.171, 0, .013), [-.02, -.19, -.02], [.075, -.15, .02], .006, c => c.copy(V.iho))),
+  };
+}
+function naakka() { // pituus noin 33 cm
+  const runko = yhd(.03, kaps(-.07, .15, 0, .04, .035, .162, 0, .05, .88), kaps(.035, .168, 0, .046, .085, .212, 0, .034), kaps(.085, .215, 0, .034, .1, .232, 0, .0325, .94), kaps(-.08, .152, 0, .032, -.18, .14, 0, .014, .8));
+  const siivet = yhd(.02, ...pari(.03, .18, .03, .027, -.1, .165, .028, .017, .5), ...pari(-.1, .165, .026, .015, -.19, .15, .01, .006, .6));
+  const kiilto = (c, k) => c.copy(V.naakka).lerp(V.naakka2, k);
+  return {
+    kork: .27, hartia: [.03, .185, .028], ranne: [0, .142], jalkaPaikka: [-.005, .115, .02], nopeus: 9, taajuus: 5.2, kavely: .5,
+    runko: yhteen(verkota((x, y, z) => Math.min(runko(x, y, z), siivet(x, y, z)), [-.21, .09, -.08], [.15, .28, .08], .0082, (c, x, y, z, ny) => { kiilto(c, silea(.2, .9, ny) * .7); c.lerp(V.niska, silea(.085, .06, x) * silea(.045, .06, x) * silea(.19, .205, y) + silea(.098, .082, x) * silea(.2, .215, y) * .85); }),
+      verkota(kaps(.125, .23, 0, .0105, .162, .222, 0, .004, .8), [.11, .205, -.016], [.175, .245, .016], .0042, c => c.copy(V.musta)), ...[1, -1].map(m => pallo(.0055, .114, .24, m * .0275, '#d9dcd6'))),
+    sisa: siipi([[0, .035, -.075], [.05, .045, -.075], [.1, .05, -.07], [.147, .045, -.065]], (c, u, t) => kiilto(c, .4 * (1 - t))),
+    ulko: siipi([[0, .045, -.065], [.06, .035, -.07], [.12, .012, -.07], [.17, -.02, -.068], [.195, -.045, -.062]], (c, u, t) => kiilto(c, .3 * (1 - t))),
+    jalka: yhteen(verkota(kaps(0, 0, 0, .0065, 0, -.108, 0, .0042), [-.014, -.122, -.014], [.014, .014, .014], .0038, c => c.copy(V.musta)), verkota(kaps(-.012, -.111, 0, .0035, .03, -.111, 0, .0045), [-.022, -.122, -.012], [.042, -.1, .012], .0036, c => c.copy(V.musta))),
+  };
+}
+
+// pehmeä varjo jalkojen alla: auringon varjokartta on näin pienelle liian karkea
+const varjotaso = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
+let varjo = null;
+export function maavarjo(pituus, leveys, y = .015) {
+  if (!varjo) {
+    const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'), g = x.createRadialGradient(32, 32, 2, 32, 32, 32);
+    g.addColorStop(0, 'rgba(0,0,0,.62)'); g.addColorStop(.45, 'rgba(0,0,0,.36)'); g.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64);
+    varjo = new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -8 });
+  }
+  const m = new THREE.Mesh(varjotaso, varjo); m.scale.set(pituus, 1, leveys); m.position.y = y; m.renderOrder = 1; return m;
+}
+
+// linnun vartalo alemmas ja jalat lyhyemmiksi: d metriä
+const matalaksi = (f, d) => () => { const M = f(), k = (M.jalkaPaikka[1] - d) / M.jalkaPaikka[1]; M.runko.translate(0, -d, 0); M.jalka.scale(1, k, 1); M.hartia[1] -= d; M.jalkaPaikka[1] -= d; M.kork -= d; return M; };
+const TEE = { kettu, rusakko, rotta, lokki: matalaksi(lokki, .065), naakka: matalaksi(naakka, .035) }, valmiit = {};
 export const elainmalli = laji => valmiit[laji] ??= TEE[laji]();

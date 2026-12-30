@@ -119,7 +119,7 @@ async function kaynnista() {
   let nakyma = document.body.dataset.nakyma = 'vapaa', aikaNyt = 'paiva';
   const matkustajat = teeMatkustajat(scene, d, rata, ratikka, ajo, haku.has('koe') ? 7 : Date.now() % 1e6);
   matkustajat.nakyma(nakyma);
-  const elaimet = teeElaimet(scene, d, haku.has('koe') ? 7 : Date.now() % 1e6, haku.has('elaimet'));
+  const elaimet = teeElaimet(scene, d, haku.has('koe') ? 7 : Date.now() % 1e6, haku.has('elaimet'), { rata, korkeus: maisema.korkeus, pituus: ratikka.mitat.pituus });
   ajo.pidossa(matkustajat.pida);
   const satama = rata.kohta(0), aanet = teeAanet({
     rata, d, ajo, ratikka, matkustajat, puita: maisema.puut.maara, vedet: [...VENEET.map(([x, y]) => [x, -y, 80]), [satama[0], satama[2], 260]],
@@ -317,7 +317,8 @@ async function kaynnista() {
     muisti.kirjoita('aanet', paalla ? '1' : '0');
   }
   hae('aanet').onclick = () => { aanet.kaynnista(); kytkeAanet(!aanet.paalla); };
-  hae('kello').onclick = () => { aanet.kaynnista(); aanet.kello(); };
+  hae('kello').onclick = () => { aanet.kaynnista(); aanet.kello(); elaimet.kello(t.s, t.suunta); };
+  elaimet.aaneksi((nimi, voima, paikka) => aanet.elain(nimi, voima, paikka, kamera));
   for (const b of kamerat) b.onclick = () => vaihdaKamera(b.dataset.kamera);
   const toimet = {
     KeyW: hae('veto').onclick, ArrowUp: hae('veto').onclick,
@@ -370,7 +371,7 @@ async function kaynnista() {
       }
       likainen = false;
       asento();
-      { const a = matkustajat.askel(dt), b = elaimet.askel(dt, t.s, rata.kohta(t.s), t.nopeus); vakiLiikkuu = (a || b) && !valikossa(); }
+      { const a = matkustajat.askel(dt), b = elaimet.askel(dt, t.s, rata.kohta(t.s), t.nopeus, t.suunta); vakiLiikkuu = (a || b) && !valikossa(); }
       taivas.paivita(nyt / 1000, asema, kamera);
       maisema.aika(nyt / 1000);
       window.koe?.ennen?.();

@@ -1,9 +1,12 @@
 // Eläimet radan varrella: rotta jokirannassa, kettu Varissuon lähellä ja rusakko Herttuankulman ja aseman välissä.
-// Ne tulevat näkyviin vain joskus: jokainen reitti arvotaan erikseen, kun ratikka lähestyy sitä. Eläin ei koskaan mene kiskoille.
+// Ne tulevat näkyviin vain joskus: jokainen reitti arvotaan erikseen, kun ratikka lähestyy sitä. Vain rotta voi juosta kiskoille (rottakohtaus.js).
+// Kauppatorilla käy lokkeja (linnut.js).
 import * as THREE from 'three';
 import { arpa } from './aineet.js';
 import { POLUT } from './elainpolut.js';
-import { elainmalli } from './elainmallit.js';
+import { elainmalli, maavarjo } from './elainmallit.js';
+import { teeTorilokit } from './linnut.js';
+import { teeRottakohtaus } from './rottakohtaus.js';
 import { VALO, valaise } from './valot.js';
 
 const NAKYY = 170, POIS = 230;   // m radan suunnassa
@@ -16,20 +19,12 @@ const TAVAT = {
 const { sin, cos, max, min, abs, PI } = Math, kohti = (a, b, k) => a + (b - a) * min(1, k), valissa = (a, b, t) => a + (b - a) * t;
 
 const KOKO = { kettu: 1.05, rusakko: 1.15, rotta: 1.35 };   // isoja yksilöitä, jotta ne erottuvat ratikasta
-// pehmeä varjo jalkojen alla: auringon varjokartta on näin pienelle liian karkea
-const VARJO = { kettu: [.95, .42], rusakko: [.72, .4], rotta: [.32, .13] }, varjotaso = new THREE.PlaneGeometry(1, 1).rotateX(-PI / 2);
-let varjo = null;
-function varjoaine() {
-  if (varjo) return varjo;
-  const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'), g = x.createRadialGradient(32, 32, 2, 32, 32, 32);
-  g.addColorStop(0, 'rgba(0,0,0,.62)'); g.addColorStop(.45, 'rgba(0,0,0,.36)'); g.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64);
-  return varjo = new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -8 });
-}
+const VARJO = { kettu: [.95, .42], rusakko: [.72, .4], rotta: [.32, .13] };
 
-function teeElain(laji, aine) {
+export function teeElain(laji, aine) {
   const M = elainmalli(laji), ryhma = new THREE.Group(), keho = new THREE.Group(); ryhma.add(keho); ryhma.scale.setScalar(KOKO[laji]);
   const osa = (isa, geo, x, y, z = 0) => { const m = new THREE.Mesh(geo, aine); m.position.set(x, y, z); m.castShadow = m.receiveShadow = true; isa.add(m); return m; };
-  { const [p, l] = VARJO[laji], m = new THREE.Mesh(varjotaso, varjoaine()); m.scale.set(p, 1, l); m.position.y = laji === 'rotta' ? .006 : .015; m.renderOrder = 1; ryhma.add(m); }
+  ryhma.add(maavarjo(...VARJO[laji], laji === 'rotta' ? .006 : .015));
   osa(keho, M.runko, 0, 0);
   const paa = osa(keho, M.paa, ...M.n.paa), hanta = osa(keho, M.hanta, ...M.n.hanta);
   const jalka = (k, puoli) => { const [x, y, z] = M.n[k], [px, py] = M.n[`${k}Polvi`], yla = osa(keho, M[`${k}Yla`], x, y, puoli * z); return { yla, ala: osa(yla, M[`${k}Ala`], px - x, py - y) }; };
@@ -58,15 +53,18 @@ function teeElain(laji, aine) {
     }
     hanta.rotation.set(0, laji === 'rusakko' ? 0 : (.1 + .1 * l) * sin(laji === 'rotta' ? w * .5 + aika : w), laji === 'kettu' ? -.12 * l + .35 * (1 - l) : 0);
   }
-  return { ryhma, asento, askel: M.askel * KOKO[laji] };
+  return { ryhma, keho, asento, askel: M.askel * KOKO[laji] };
 }
 
-export function teeElaimet(scene, d, siemen = 1, aina = false) {
+// maailma: { rata, korkeus(x, y), pituus = ratikan pituus }
+export function teeElaimet(scene, d, siemen, aina, maailma) {
   const satu = arpa(siemen), aine = valaise(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .92, envMapIntensity: .7 }));
   const polut = POLUT.map(p => {
     const u = [0]; for (let i = 1; i < p.pisteet.length; i++) u.push(u[i - 1] + Math.hypot(p.pisteet[i][0] - p.pisteet[i - 1][0], p.pisteet[i][1] - p.pisteet[i - 1][1]));
     return { ...p, u, pituus: u.at(-1), arvottu: false, e: null };
   });
+  const osat = { scene, satu, aina, aine, aani: (...a) => aani?.(...a), ...maailma }, kohtaus = teeRottakohtaus(osat, teeElain), torilokit = teeTorilokit(osat);
+  let aani = null;
   const arvo = ([a, b]) => valissa(a, b, satu());
   function paikka(p, s) { // [x, korkeus, z] ja ylämäki
     const u = max(0, min(p.pituus - .001, s)); let i = 0; while (p.u[i + 1] <= u) i++;
@@ -99,21 +97,23 @@ export function teeElaimet(scene, d, siemen = 1, aina = false) {
     e.katse = kohti(e.katse, l > .5 ? 0 : e.katsoo ? max(-1.15, min(1.15, k)) : .5 * sin(e.aika * .8), dt * 5);
     e.ryhma.position.set(x, y, z); e.ryhma.rotation.set(0, e.kulma, e.maki, 'YZX'); e.asento(e.vaihe, l, e.istuu, e.katse, e.aika);
   }
-  Object.keys(TAVAT).forEach((laji, i) => setTimeout(() => elainmalli(laji), 2500 + i * 900));   // mallit valmiiksi jo valikossa, jotta ajo ei nyi
+  [...Object.keys(TAVAT), 'lokki', 'naakka'].forEach((laji, i) => setTimeout(() => elainmalli(laji), 2000 + i * 700));   // mallit valmiiksi jo valikossa, jotta ajo ei nyi
   return {
     polut,
     // palauttaa true, kun jokin eläin on näkyvissä ja kuva pitää piirtää
-    askel(dt, s, ratikka, nopeus) {
-      let nakyvissa = false;
+    askel(dt, s, ratikka, nopeus, suunta = 1) {
+      let nakyvissa = kohtaus.askel(dt, s, nopeus, suunta); if (torilokit.askel(dt, s)) nakyvissa = true;
       for (const p of polut) {
         const e = abs(p.m - s);
         if (e > POIS) { if (p.e) piilota(p); p.arvottu = false; continue; }
-        if (e < NAKYY && !p.arvottu) { p.arvottu = true; const [a, b] = TAVAT[p.laji].mahdollisuus; if (aina || satu() < valissa(a, b, VALO.uYo.value)) ilmesty(p); }
+        if (e < NAKYY && !p.arvottu) { p.arvottu = true; const [a, b] = TAVAT[p.laji].mahdollisuus; if (aina || satu() < valissa(a, b, VALO.uYo.value)) { if (p.laji === 'rotta' && (kohtaus.kesken || (aina || satu() < .65) && kohtaus.aloita(suunta, s))) continue; ilmesty(p); } }
         if (p.e) { nakyvissa = true; liiku(p, dt, ratikka, nopeus); }
       }
       return nakyvissa;
     },
-    alusta() { for (const p of polut) { piilota(p); p.arvottu = false; } },
+    alusta() { for (const p of polut) { piilota(p); p.arvottu = false; } kohtaus.alusta(); torilokit.alusta(); },
+    kello(s, suunta) { kohtaus.kello(s, suunta); },   // soittokello säikäyttää rotan pois kiskoilta
+    aaneksi(f) { aani = f; }, kohtaus, torilokit,
     tuo(p) { p.arvottu = true; return p.e ?? ilmesty(p); }, // testejä varten
   };
 }

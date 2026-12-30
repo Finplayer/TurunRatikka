@@ -104,6 +104,13 @@ const LINNUT = {
   varpunen: r => { let t = 0; const l = []; for (let i = 0; i < 3 + r() * 4; i++) { const a = 3000 + 700 * r(), b = 900 + 900 * r(); l.push([t, .07 + .05 * r(), u => a + b * Math.sin(Math.PI * u) + 260 * Math.sin(40 * u + i), kaari]); t += .2 + .3 * r(); } return liuku(t + .2, l, [1, .25]); },
   mustarastas: r => { let t = 0; const l = []; for (let i = 0; i < 4 + r() * 4; i++) { const a = 1700 + 900 * r(), b = (r() - .5) * 900, c = r() < .3 ? 160 : 0, d = .14 + .26 * r(); l.push([t, d, u => a + b * u + c * Math.sin(22 * u), kaari]); t += d + .03 + .08 * r(); } l.push([t, .22, u => 3600 + 900 * Math.sin(50 * u), u => .35 * kaari(u)]); return liuku(t + .3, l, [1, .12]); },
 };
+// Riitelevät lokit ja naakat: äänten kesto, väli, kaari ja yläsävelet on mitattu äänitteistä (lokit tappelevat leivästä, Wikimedia Commons)
+const RIITA = {
+  ga: (n, k) => () => liuku(n * .147 + .15, [...Array(n).keys()].map(i => [i * .147, .075, u => k * 395 * (.88 + .16 * Math.sin(Math.PI * u)), u => kaari(u) * (1 - .35 * Math.abs(i / n - .4))]), [.25, .7, 1, .9, .6, .35, .2]),
+  kjau: (n, k) => () => liuku(n * .4 + .2, [...Array(n).keys()].map(i => [i * .4 + .03 * (i % 2), .19, u => k * 480 * (.8 + .22 * Math.sin(Math.PI * u) ** .7), kaari]), [.2, 1, .6, .35, .25, .15, .1]),
+  parkaisu: k => () => liuku(.8, [[0, .58, u => k * 560 * (.8 + .5 * Math.sin(Math.PI * u ** .8)) * (1 + .012 * Math.sin(u * 210)), u => Math.min(1, u * 9) * (1 - u) ** .5]], [.25, 1, .45, .4, .3, .25, .15]),
+};
+const naakka = (n, k) => () => liuku(n * .255 + .1, [...Array(n).keys()].map(i => [i * .255, .14, u => k * (610 + 75 * Math.sin(Math.PI * Math.min(1, u * 1.5)) - 70 * u), u => Math.min(1, u * 16) * (1 - u) ** .9]), [.15, 1, .4, .9, .35, .3, .15]);   // lyhyt "kjak"
 const lokki = (n, k) => () => liuku(n * .42 + .3, [...Array(n).keys()].map(i => [i * .42, .3 + .04 * (n - i), u => k * (820 + 520 * Math.sin(Math.PI * Math.min(1, u * 1.35 + .12)) - 90 * u), u => kaari(u) * (1 - .5 * i / n)]), [.8, 1, .75, .5, .3, .18]);
 
 const KERRAT = {
@@ -119,6 +126,8 @@ const KERRAT = {
   askel() { const r = arpa(11); let a = 0; return kerta(.14, t => { a += (r() - .5 - a) * .35; return a * (H(t, .009) * 1.6 + (t > .055 ? H(t - .055, .012) * .9 : 0)) + S(155, t) * H(t, .012) * .25; }); },
   // kirkonkello: hyrinä, isku, terssi, kvintti ja oktaavi; soiva sävel on arvio
   kirkonkello: () => kerta(6.5, t => [[.5, .55, 3.2], [1, 1, 2.1], [1.19, .75, 1.7], [1.5, .4, 1.2], [2, .95, 1.1], [2.52, .35, .7], [2.99, .45, .55], [4.03, .3, .35], [5.3, .16, .2]].reduce((s, [k, a, tau]) => s + a * S(207 * k, t) * H(t, tau), 0)),
+  riita1: RIITA.ga(7, 1), riita2: RIITA.kjau(4, 1), riita3: RIITA.parkaisu(1), riita4: RIITA.ga(5, 1.1), riita5: RIITA.kjau(3, 1.12),
+  naakka1: naakka(1, 1), naakka2: naakka(2, 1.08), naakka3: naakka(3, .95),
   lokki1: lokki(3, 1), lokki2: lokki(5, 1.12), lokki3: lokki(1, .92),
   ...Object.fromEntries(Object.entries(LINNUT).flatMap(([nimi, f], i) => Array.from({ length: SAKEITA }, (_, k) => [nimi + k, () => f(arpa(100 * i + 17 * k + 3))]))),
 };

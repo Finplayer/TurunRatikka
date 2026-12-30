@@ -131,6 +131,10 @@ export function teeAanet({ rata, d, ajo, ratikka, matkustajat, puita, vedet, pai
     kytke(x) { paalla = x; if (!x) vaiti(); },
     tauko(x) { if (!c) return; if (x) { vaiti(); c.suspend(); } else c.resume().catch(() => {}); },
     kello() { if (N && paalla && (koe || c.state === 'running')) { soita('kello', .42, [N.ratikka]); soita('kello', .13, [N.sisa]); } },
+    elain(nimi, voima, paikka, kamera) { // linnun ääni omasta paikastaan
+      if (!N || !paalla || (c.state !== 'running' && !koe)) return; const m = V.fromArray(paikka).distanceTo(kamera.position); if (m > 140) return;
+      soita(nimi, voima / (1 + (m / 14) ** 1.3), [N.ulko, N.kaiku], { nopeus: .92 + Math.random() * .16, pan: rajaa(V.applyMatrix4(kamera.matrixWorldInverse).x / (m + 1), -1, 1) * .8 });
+    },
     // pisteet: ratikan keula, nivel ja perä pelin koordinaateissa
     paivita({ kamera, nakyma, pisteet, dt }) {
       if (!N || (c.state !== 'running' && !koe)) return;
