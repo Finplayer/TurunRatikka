@@ -50,7 +50,7 @@ Etusivulla lukee version numero. Peli tarkistaa kymmenen minuutin välein, onko 
 
 | Tiedosto | Tehtävä |
 |---|---|
-| `index.html`, `tyyli.css`, `lahteet.html` | sivu, ulkoasu ja aineistojen tiedot |
+| `index.html`, `tyyli.css`, `lahteet.html`, `tietoa.html` | sivu, ulkoasu, aineistojen tiedot ja tietoa pelistä |
 | `versio.js`, `versio.json` | version numero ja uusimman version lataus |
 | `peli.js` | pääohjelma, etusivu, napit ja kamerat |
 | `valot.js` | yövalot: katuvalot, pysäkit, ajovalot ja valaistut rakennukset |

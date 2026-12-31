@@ -73,7 +73,7 @@ legend { padding: 0; }
 /* latausruutu */
 #lataus { position: fixed; inset: 0; z-index: 9; background: var(--sini); display: grid; place-content: center; gap: 16px; padding: 24px; transition: opacity .6s; }
 #lataus.pois { opacity: 0; pointer-events: none; }
-#lataus h1 { font-size: clamp(48px, 10vw, 92px); }
+#lataus .nimi { max-width: none; line-height: .98; font-weight: 750; font-stretch: 82%; letter-spacing: -.01em; font-size: clamp(48px, 10vw, 92px); }
 #lataus p { max-width: 40ch; }
 #lpalkki { height: 8px; width: min(420px, 80vw); background: var(--tumma); border-radius: 4px; overflow: hidden; }
 #lpalkki i { display: block; height: 100%; width: 0; background: var(--accent); }
@@ -83,6 +83,9 @@ body:not([data-tila="ajo"]) .reitti, body:not([data-tila="ajo"]) .kojelauta, bod
 @media (min-width: 761px) and (max-height: 860px) { #valikko { gap: 12px; padding-top: 22px; } #valikko h1 { font-size: 46px; } .valinta button { min-height: 36px; } #lahto { min-height: 40px; } .napit .iso { min-height: 50px; } .napit button { min-height: 42px; } }
 .teksti { max-width: 46rem; margin: auto; padding: 2rem 1.25rem 3rem; line-height: 1.55; }
 .teksti h1 { margin: 1.5rem 0 .8rem; }
+.teksti p + p { margin-top: .7rem; }
+.teksti h3 { font-size: 1rem; margin: 1rem 0 .2rem; }
+.teksti ol { margin: .6rem 0 0; padding-left: 1.8rem; }
 .teksti h2 { font-size: 1.15rem; margin: 1.8rem 0 .5rem; }
 .teksti ul { margin: .6rem 0 0; padding-left: 1.2rem; }
 .teksti li { margin-bottom: .5rem; }
