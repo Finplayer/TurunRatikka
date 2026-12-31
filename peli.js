@@ -63,7 +63,18 @@ function teeKartta(d, rata) {
   return { piirra, osuma };
 }
 
+// Ajokahvan asento radan vieressä: täyttyy keskeltä ylös (veto) tai alas (jarru)
+const portaat = [...hae('kahva').querySelectorAll('i')], kahvateksti = hae('kahva').querySelector('b');
+function naytaKahva(ajo) {
+  const k = ajo.kahva(), n = Math.round(k), laji = n > 0 ? 'veto' : n < 0 ? 'jarru' : 'nolla';
+  if (hae('kahva').dataset.asento === `${laji}${n}${ajo.t.auto}`) return;
+  Object.assign(hae('kahva').dataset, { asento: `${laji}${n}${ajo.t.auto}`, laji, auto: String(ajo.t.auto) });
+  portaat.forEach((e, i) => { const p = 4 - i; e.dataset.paalla = String(n === 0 ? p === 0 : p !== 0 && Math.sign(p) === Math.sign(n) && Math.abs(p) <= Math.abs(n)); });
+  kahvateksti.textContent = n > 0 ? `Veto ${n}` : n < 0 ? `Jarru ${-n}` : 'Rullaus';
+}
+
 function mittarit(ajo) {
+  naytaKahva(ajo);
   const { t } = ajo;
   const kmh = Math.round(t.nopeus * 3.6), r = ajo.raja();
   const seuraava = ajo.kohde();

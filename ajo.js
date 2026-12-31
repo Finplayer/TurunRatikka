@@ -58,6 +58,8 @@ export function teeAjo(reitti) {
       seuraava: 0, seis, kiire: false, paate: false, tulokset: [],
     });
   }
+  // kahvan asento näytölle: -4 = täysi jarru, 4 = täysi veto; automaatin asento on liukuva
+  const kahva = () => t.auto ? (t.seis > 0 || t.paate ? 0 : t.kahva ?? 0) : t.vipu;
   function ohjaa(vipu) {
     if (t.paate) return;
     t.auto = false;
@@ -120,6 +122,7 @@ export function teeAjo(reitti) {
         if (matka >= 0 && matka < 250) tavoite = Math.min(tavoite, Math.sqrt(((r - 1) / 3.6) ** 2 + 2 * .55 * matka));
       }
       a = Math.min(.82, Math.max(-1.16, (tavoite - v) * 2.4));
+      t.kahva = a < 0 ? a / .29 : a / VETO[4] * 4;
     }
     if (t.auto) a -= v > 0 ? .08 + .002 * v * v : 0;   // automaatti tasaa mäet itse
     else {
@@ -141,5 +144,5 @@ export function teeAjo(reitti) {
     return Math.max(0, Math.min(1, (seis - t.seis) / .9, t.seis / .9));
   };
   alusta();
-  return { t, alusta, ohjaa, automaatti, askel, kohde, jaljella, raja, ovi, nousu, ovialueella, ovinappi, pidossa(f) { pida = f; } };
+  return { t, kahva, alusta, ohjaa, automaatti, askel, kohde, jaljella, raja, ovi, nousu, ovialueella, ovinappi, pidossa(f) { pida = f; } };
 }
