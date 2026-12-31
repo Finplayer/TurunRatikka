@@ -1,5 +1,5 @@
 // © 2026 Jalfrez Factory. Kaikki oikeudet pidätetään, ks. LICENSE.
-// Turun tunnistettavat paikat: tuomiokirkon torni, Kauppatorin kojut, sataman laiva ja Aurajoen veneet.
+// Turun tunnistettavat paikat: tuomiokirkon torni, Kauppatorin kojut ja Aurajoen veneet.
 // Kaupunkimalli antaa talojen muodon; nämä osat on mitattu valokuvista tai ne ovat yleisiä malleja ilman merkkejä.
 import * as THREE from 'three';
 import { arpa, Kasa, PINTA } from './aineet.js';
@@ -144,7 +144,7 @@ function tori(ryhma, aineet, rata, korkeus) {
   ryhma.add(k.verkko(aineet.rakenne));
 }
 
-// ---------------------------------------------------------------- laiva ja veneet
+// ---------------------------------------------------------------- veneet
 function runko(k, P, L, B, z0, z1, vari, terava = 2.2, askelia = 26, pera = .82) { // kylki kyljen perään: keula +x
   const puoli = (t, h) => { const e = Math.max(0, (t - .62) / .38), a = Math.max(0, (.12 - t) / .12); return B / 2 * (1 - Math.pow(e, terava - .7 * h)) * (1 - (1 - pera) * a * a); };
   const rivit = [0, .35, .7, 1], piste = (t, h, m) => { const nousu = h * Math.max(0, t - .7) * 3; return P((t - .5) * L + (h - .5) * Math.max(0, t - .8) * L * .16, m * puoli(t, h) * (.86 + .14 * h), z0 + (z1 - z0) * h * (1 + .12 * nousu)); };
@@ -154,25 +154,6 @@ function runko(k, P, L, B, z0, z1, vari, terava = 2.2, askelia = 26, pera = .82)
   }
   for (let j = 0; j < 3; j++) k.nelio(piste(0, rivit[j], 1), piste(0, rivit[j], -1), piste(0, rivit[j + 1], -1), piste(0, rivit[j + 1], 1), Array.isArray(vari) ? vari[j] : vari);
   for (let i = 0; i < askelia; i++) k.nelio(piste(i / askelia, 1, -1), piste((i + 1) / askelia, 1, -1), piste((i + 1) / askelia, 1, 1), piste(i / askelia, 1, 1), '#8f9a92');
-}
-
-function laiva(ryhma, aineet, vesi) {
-  const k = new Kasa(), kulma = -.03, c = Math.cos(kulma), s = Math.sin(kulma), P = (a, b, z) => K(-2262 + a * c - b * s, -1943 + a * s + b * c, vesi + z), n0 = P(0, 0, 0);
-  const v = (a, b, z) => P(a, b, z).map((q, i) => q - n0[i]), osa = (x0, x1, b, z0, z1, vari) => k.laatikko(P((x0 + x1) / 2, 0, (z0 + z1) / 2), v((x1 - x0) / 2, 0, 0), [0, (z1 - z0) / 2, 0], v(0, -b / 2, 0), vari);
-  runko(k, P, 178, 27, -1.2, 13.5, ['#2f4c63', '#e9ebe9', '#e9ebe9']);
-  const kerrokset = [[-84, 62, 26.4], [-84, 60, 26.4], [-80, 57, 26.2], [-76, 54, 26], [-70, 50, 25.6], [-40, 46, 24.6]];
-  kerrokset.forEach(([a, b, l], i) => {
-    const z = 13.5 + i * 2.85; osa(a, b, l, z, z + 2.85, i % 5 === 4 ? '#dfe3e2' : '#eceeec'); osa(a - .3, b + .5, l + .5, z + 2.72, z + 2.86, '#d4d9d8');
-    for (const m of [-1, 1]) for (let x = a + 2; x < b - 2; x += i === 1 || i === 4 ? 3.1 : 2.3) { // ikkunat kerroksittain
-      const w = i === 1 || i === 4 ? 1.25 : .55, y = m * (l / 2 + .03), q = [P(x - w, y, z + .95), P(x + w, y, z + .95), P(x + w, y, z + 1.95), P(x - w, y, z + 1.95)]; k.nelio(...(m < 0 ? q : [q[1], q[0], q[3], q[2]]), '#27333b');
-    }
-    for (let y = -l / 2 + 2; y < l / 2 - 1; y += 2.4) k.nelio(P(b + .04, y - .8, z + .95), P(b + .04, y + .8, z + .95), P(b + .04, y + .8, z + 2), P(b + .04, y - .8, z + 2), '#27333b');
-  });
-  const h = 13.5 + 6 * 2.85; osa(34, 44, 29.5, h - 2.85, h, '#eceeec'); osa(33, 44.4, 29.7, h - 1.95, h - .85, '#1c262d'); osa(-34, 32, 20, h, h + 2.4, '#e4e8e7');
-  for (const y of [-4.5, 4.5]) { const o = P(-46, y, h - 2.8); k.laatikko(o.map((q, i) => q + [0, 5.5, 0][i]), v(5, 0, 0), [0, 5.6, 0], v(0, -2.6, 0), '#2f4c63'); k.laatikko(o.map((q, i) => q + [0, 8, 0][i]), v(5.05, 0, 0), [0, 1, 0], v(0, -2.65, 0), '#eceeec'); k.laatikko(o.map((q, i) => q + [0, 11.6, 0][i]), v(4.2, 0, 0), [0, .6, 0], v(0, -2.1, 0), '#22282c'); }
-  k.putki(P(24, 0, h + 2), P(22, 0, h + 13), .45, .22, '#dfe3e2', 0, 6); osa(20.5, 25, 7, h + 8, h + 8.3, '#dfe3e2');
-  for (const m of [-1, 1]) for (let x = -60; x < 34; x += 15) { k.laatikko(P(x, m * 13.9, 19.6), v(4, 0, 0), [0, 1.15, 0], v(0, -1.2, 0), '#d9702f'); k.laatikko(P(x, m * 13.9, 20.9), v(3.6, 0, 0), [0, .3, 0], v(0, -1.1, 0), '#eceeec'); }
-  ryhma.add(k.verkko(aineet.rakenne));
 }
 
 function vene(k, x, y, kulma, vesi, r, L = 7.5) {
@@ -193,7 +174,6 @@ export function teeKohteet(d, rata, aineet) {
       tori(ryhma, aineet, rata, korkeus);
       const k = new Kasa(), r = arpa(5); for (const [x, y, a] of VENEET) vene(k, x, y, a + (r() < .5 ? Math.PI : 0), d.vesi, r, 5.5 + 3.5 * r()); ryhma.add(k.verkko(aineet.rakenne));
     },
-    [nimi(-2262, -1943)]: (ryhma) => laiva(ryhma, aineet, d.vesi),
   };
-  return { lisaa(ruutu, ryhma, korkeus) { paikat[ruutu]?.(ryhma, korkeus); return Promise.all(MERKKITALOT.filter(t => nimi(...t.keski) === ruutu).map(t => t.rakenna(ryhma, aineet, korkeus))); } };
+  return { lisaa(ruutu, ryhma, korkeus) { paikat[ruutu]?.(ryhma, korkeus); return Promise.all(MERKKITALOT.filter(t => nimi(...t.keski) === ruutu).map(t => t.rakenna(ryhma, aineet, korkeus, d.vesi))); } };
 }

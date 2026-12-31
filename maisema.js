@@ -9,7 +9,7 @@ import { teeRakenteet } from './rakenteet.js';
 import { piirraKartta, VALO, valaise, valokehat } from './valot.js';
 
 const N = 128, VALI = 4;            // maaston ruudukko: 126 x 126 pistettä ja yksi rivi yli joka reunalla
-const JULKISIVUVALOT = [[18, -217, 34, .85], [-208, -417, 38, .85], [669, -226, 46, .6]];   // ortodoksinen kirkko, taidemuseo, tuomiokirkko: x, z, säde, voima
+const JULKISIVUVALOT = [[18, -217, 34, .85], [-208, -417, 38, .85], [669, -226, 46, .6], [-2092, 1650, 48, .6], [-2028, 1646, 48, .42]];   // ortodoksinen kirkko, taidemuseo, tuomiokirkko, Turun linna ja esilinna: x, z, säde, voima
 const TORIVALOT = [-1, 0, 1].flatMap(u => [-1, 0, 1].map(v => { const a = u * 34, b = v * 30, c = Math.cos(.62), s = Math.sin(.62); return [80 + a * c - b * s, 5, -(144 + a * s + b * c), .55, 30]; }));   // Kauppatorin yleisvalo, arvio
 const NAKYVA = 700, LATAUS = 760;   // m, ruudut tätä lähempänä näkyvät ja ladataan
 
