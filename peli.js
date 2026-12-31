@@ -63,7 +63,7 @@ function teeKartta(d, rata) {
   return { piirra, osuma };
 }
 
-// Ajokahvan asento radan vieressä: täyttyy keskeltä ylös (veto) tai alas (jarru)
+// Ajokahvan asento keskellä näkökenttää: täyttyy keskeltä oikealle (veto) tai vasemmalle (jarru)
 const portaat = [...hae('kahva').querySelectorAll('i')], kahvateksti = hae('kahva').querySelector('b');
 function naytaKahva(ajo) {
   const k = ajo.kahva(), n = Math.round(k), laji = n > 0 ? 'veto' : n < 0 ? 'jarru' : 'nolla';
