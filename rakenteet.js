@@ -1,3 +1,4 @@
+// © 2026 Jalfrez Factory. Kaikki oikeudet pidätetään, ks. LICENSE.
 // Radan rakenteet 160 m:n lohkoina: kiskot ja pinta, sillat, laiturit, pylväät, ajolanka ja Varissuon alikulku.
 import * as THREE from 'three';
 import { RAIDELEVEYS, RAIDEVALI } from './ajo.js';

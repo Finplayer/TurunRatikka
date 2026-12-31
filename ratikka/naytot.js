@@ -1,3 +1,4 @@
+// © 2026 Jalfrez Factory. Kaikki oikeudet pidätetään, ks. LICENSE.
 // Ratikan digitaaliset näytöt: katon pysäkkinäyttö, linjakilvet ja ohjaamon kolme ruutua. Kuvat piirretään canvasiin vain, kun sisältö muuttuu.
 import * as THREE from 'three';
 

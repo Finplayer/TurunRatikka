@@ -1,3 +1,4 @@
+/* © 2026 Jalfrez Factory. Kaikki oikeudet pidätetään, ks. LICENSE. */
 @font-face { font-family: Archivo; src: url(ratikka/archivo.woff2) format("woff2"); font-weight: 100 900; font-stretch: 62% 125%; font-display: swap; }
 :root {
   font: 500 16px/1.4 Archivo, Arial, sans-serif;

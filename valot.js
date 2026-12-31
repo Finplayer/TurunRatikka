@@ -1,3 +1,4 @@
+// © 2026 Jalfrez Factory. Kaikki oikeudet pidätetään, ks. LICENSE.
 // Yövalot: katuvalojen, laiturien ja ratikan valo lasketaan varjostimessa yhdestä kartasta, joten satojakaan lamppuja varten ei tarvita oikeita valonlähteitä.
 import * as THREE from 'three';
 

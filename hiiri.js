@@ -1,3 +1,4 @@
+// © 2026 Jalfrez Factory. Kaikki oikeudet pidätetään, ks. LICENSE.
 // Kameran ohjaus hiirellä ja sormilla: vapaa kamera kiertää ratikkaa, sisällä käännetään katsetta.
 const ALKU = { kierto: 2.62, nousu: .24, matka: 34, katse: 0, kallistus: 0, tarkennus: 1 };
 const rajaa = (v, a, b) => Math.max(a, Math.min(b, v));

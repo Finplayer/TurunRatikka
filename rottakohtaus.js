@@ -1,3 +1,4 @@
+// © 2026 Jalfrez Factory. Kaikki oikeudet pidätetään, ks. LICENSE.
 // Tuomiokirkkosillan päässä rotta juoksee joskus radan yli. Useimmiten se ehtii, joskus se kääntyy takaisin ja joskus jähmettyy kiskoille:
 // silloin soittokello tai jarrutus pelastaa sen.
 // Jos rotta jää alle, paikalle lentää lokkeja ja naakkoja riitelemään saaliista. Verta ei näytetä.

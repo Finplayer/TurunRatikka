@@ -6,6 +6,8 @@ Aja ratikalla Satamasta Varissuon Kraatarinkadulle tai takaisin: 11,7 km ja 20 p
 
 **Pelaa selaimessa: https://finplayer.github.io/TurunRatikka/**
 
+Tekijä: **Jalfrez Factory**. © 2026, kaikki oikeudet pidätetään ([LICENSE](LICENSE)).
+
 ## Käynnistys omalla koneella
 
 ```bash
@@ -72,4 +74,8 @@ Avoimista aineistoista: linjaus, pysäkkien paikat, talojen paikat, korkeudet ja
 
 Arvioita: kiskojen korkeus, laiturit, ajojohto, radan pinta, nopeusrajoitukset, julkisivut, metsien puut, matkustajat, äänet ja yövalaistus (katuvalojen paikat ovat kaupungin aineistosta, ikkunat ja Kauppatorin valo arvioita). Ratikka on oma malli, koska Turun vaunua ei ole vielä valittu.
 
-Aineistot ja lisenssit: [lahteet.html](lahteet.html). Kaupungin ja Maanmittauslaitoksen aineistot ovat [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.fi), Three.js MIT ja Archivo-kirjasin SIL OFL 1.1.
+## Tekijä ja käyttöehdot
+
+© 2026 Jalfrez Factory. Kaikki oikeudet pidätetään. Peliä saa pelata ilmaiseksi ja siihen saa linkittää. Koodia, malleja tai peliä ei saa julkaista uudelleen eikä esittää omana työnään ilman lupaa. Koko teksti: [LICENSE](LICENSE).
+
+Muiden aineistoilla on omat lisenssinsä: [lahteet.html](lahteet.html). Kaupungin ja Maanmittauslaitoksen aineistot ovat [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.fi), Three.js MIT ja Archivo-kirjasin SIL OFL 1.1.

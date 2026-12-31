@@ -1,3 +1,4 @@
+// © 2026 Jalfrez Factory. Kaikki oikeudet pidätetään, ks. LICENSE.
 // Grillikioski Tuomiokirkkosillan ja Vanhan Suurtorin kulmassa (Uudenmaankatu 2a).
 // Paikka ja pohja: Turun kaupunkitietomalli, kohde 133621176, CC BY 4.0. Muoto ja värit on katsottu käyttäjän katukuvista (heinäkuu 2026);
 // kuvia ei ole pelissä, kylttien tekstit ja kuviot on piirretty itse ilman yrityksen nimeä.

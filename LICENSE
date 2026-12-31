@@ -1,0 +1,41 @@
+Turun ratikka – raitiovaunusimulaattori
+© 2026 Jalfrez Factory. Kaikki oikeudet pidätetään.
+https://github.com/Finplayer/TurunRatikka
+
+Peliä saa pelata ilmaiseksi, ja siihen saa linkittää:
+https://finplayer.github.io/TurunRatikka/
+
+Ilman tekijän kirjallista lupaa ei saa
+- julkaista tai levittää peliä, sen koodia tai malleja, kokonaan tai osittain
+- julkaista niistä muutettuja versioita
+- esittää niitä omana työnään
+- poistaa tai muuttaa tekijätietoja.
+
+Tämä ei rajoita oikeuksia, jotka tulevat suoraan laista tai GitHubin
+käyttöehdoista.
+
+Lupaa voi kysyä pelin etusivun palautelomakkeella.
+
+MUIDEN AINEISTOT
+
+Yllä oleva ei koske muiden tekemiä osia eikä muuta niiden lisenssejä:
+- Avoimet kaupunki-, kartta- ja korkeusaineistot, joista reitti ja kaupunki
+  on tehty: CC BY 4.0. Tekijät ja lähteet ovat tiedostossa lahteet.html.
+- kaupunki/talovarit_osm.json: © OpenStreetMapin tekijät, ODbL 1.0.
+- lib/three.module.min.js: Three.js, MIT, ks. lib/three-LICENSE.txt.
+- ratikka/archivo.woff2: Archivo, SIL Open Font License 1.1,
+  ks. ratikka/archivo-LICENSE.txt.
+
+----------------------------------------------------------------------
+
+IN ENGLISH
+
+© 2026 Jalfrez Factory. All rights reserved.
+
+You may play the game for free and link to it. Without written permission
+from the author you may not publish or distribute the game, its code or its
+models, in whole or in part, publish modified versions, present them as your
+own work, or remove or change the author notices. This does not limit rights
+you have directly by law or under the GitHub Terms of Service.
+
+Third-party material listed above keeps its own licence.

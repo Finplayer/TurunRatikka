@@ -1,3 +1,4 @@
+// © 2026 Jalfrez Factory. Kaikki oikeudet pidätetään, ks. LICENSE.
 // Tunnistettavien talojen ryhmä: yksi verkko ja yksi kuva-arkki (muodot kaupunkimallista, julkisivut piirretty koe/tee_*.py:llä).
 import * as THREE from 'three';
 import { valaise } from '../valot.js';

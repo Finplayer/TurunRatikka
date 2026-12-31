@@ -1,3 +1,4 @@
+// © 2026 Jalfrez Factory. Kaikki oikeudet pidätetään, ks. LICENSE.
 // Neutraali kaksiosainen ratikka selaimeen (Three.js r170). Oma muotoilu, ei valmistajan tai liikennöitsijän kopio.
 //   const ratikka = await lataaRatikka(scene, renderer, { edistyy: p => … });
 //   ratikka.sijoita(rata.kohta, s, suunta, sivu, matka);   // rata.kohta(s, sivu) -> [x, y, z] kiskon pinnassa, metreinä; s = ratikan keskikohta

@@ -1,3 +1,4 @@
+// © 2026 Jalfrez Factory. Kaikki oikeudet pidätetään, ks. LICENSE.
 import { Kasa, PINTA } from '../aineet.js';
 
 export const id = '97999', keski = [18, 217];

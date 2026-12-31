@@ -1,3 +1,4 @@
+# © 2026 Jalfrez Factory. Kaikki oikeudet pidätetään, ks. LICENSE.
 """Avaa pelin omalla koneella: python3 palvele.py [portti]  ->  http://localhost:8139/"""
 import sys
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer

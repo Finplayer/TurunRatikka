@@ -1,3 +1,4 @@
+// © 2026 Jalfrez Factory. Kaikki oikeudet pidätetään, ks. LICENSE.
 // Talojen julkisivut: yhdeksän talotyyppiä, joista jokaisella on oma maantasokerros ja kaksi erilaista ylempää ruutua.
 import * as THREE from 'three';
 import { arpa, leikkaus, LEIKKAUS_GLSL, PINTA, PINTA_GLSL } from './aineet.js';

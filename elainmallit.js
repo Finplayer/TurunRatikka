@@ -1,3 +1,4 @@
+// © 2026 Jalfrez Factory. Kaikki oikeudet pidätetään, ks. LICENSE.
 // Kettu, rusakko, rotta, lokki ja naakka koodilla: pehmeästi yhdistetyt muodot (etäisyysfunktio) verkotetaan sileaksi pinnaksi. Mitat metrejä.
 // +X eteenpäin, +Y ylös, maa y = 0. Osat ovat omien niveltensä ympärillä, jotta jalat, pää ja häntä voivat liikkua.
 import * as THREE from 'three';

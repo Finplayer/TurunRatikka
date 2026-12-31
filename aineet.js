@@ -1,3 +1,4 @@
+// © 2026 Jalfrez Factory. Kaikki oikeudet pidätetään, ks. LICENSE.
 // Pinnat ja aineet: kaikki kuviot piirretään ohjelmassa, joten peli ei lataa valokuvatekstuureja.
 import * as THREE from 'three';
 import { valaise } from './valot.js';

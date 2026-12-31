@@ -1,3 +1,4 @@
+// © 2026 Jalfrez Factory. Kaikki oikeudet pidätetään, ks. LICENSE.
 // Uusin versio: selain voi pitää vanhat tiedostot muistissaan. Nappi hakee ne palvelimelta uudelleen ja käynnistää sivun (sama kuin Ctrl + Shift + R).
 // Julkaistaessa: sama numero tiedostoon versio.json ja index.html:n kohtaan data-versio.
 performance.setResourceTimingBufferSize?.(3000);

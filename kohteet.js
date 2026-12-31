@@ -1,3 +1,4 @@
+// © 2026 Jalfrez Factory. Kaikki oikeudet pidätetään, ks. LICENSE.
 // Turun tunnistettavat paikat: tuomiokirkon torni, Kauppatorin kojut, sataman laiva ja Aurajoen veneet.
 // Kaupunkimalli antaa talojen muodon; nämä osat on mitattu valokuvista tai ne ovat yleisiä malleja ilman merkkejä.
 import * as THREE from 'three';

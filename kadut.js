@@ -1,3 +1,4 @@
+// © 2026 Jalfrez Factory. Kaikki oikeudet pidätetään, ks. LICENSE.
 // Radanvarren kadut oikeina pintoina: ajokaistat, reunakivet, erotuskaistat, pyörätiet, jalkakäytävät ja tiemerkinnät.
 // Leveydet tulevat reitin tiedoista (koe/katuprofiilit.json, omat profiilit metreittäin radan keskeltä ulospäin).
 import { PINTA } from './aineet.js';

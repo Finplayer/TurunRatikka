@@ -1,3 +1,4 @@
+// © 2026 Jalfrez Factory. Kaikki oikeudet pidätetään, ks. LICENSE.
 // Äänten ainekset: silmukat ja yksittäiset äänet lasketaan koodilla, äänitteitä ei ole mukana.
 // Taajuusjakaumat, moottorin sävel, kiskonsauman kolahdus ja kaarteen kirskunta on mitattu oikeiden matalalattiaratikoiden äänitteistä (Wikimedia Commons).
 import { arpa } from './aineet.js';

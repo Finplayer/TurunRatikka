@@ -1,3 +1,4 @@
+// © 2026 Jalfrez Factory. Kaikki oikeudet pidätetään, ks. LICENSE.
 // Pelin äänet: ratikka, ovet, matkustajat ja kaupunki. Ainekset lasketaan tiedostossa aanilahteet.js.
 import * as THREE from 'three';
 import { LINTUSAKEET, teeAinekset } from './aanilahteet.js';

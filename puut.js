@@ -1,3 +1,4 @@
+// © 2026 Jalfrez Factory. Kaikki oikeudet pidätetään, ks. LICENSE.
 // Puut: radan vieressä kolmiulotteiset mallit, kauempana samasta mallista otettu kuva ristikkäisillä pinnoilla.
 import * as THREE from 'three';
 import { arpa, leikkaus, LEIKKAUS_GLSL } from './aineet.js';

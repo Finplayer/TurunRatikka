@@ -1,3 +1,4 @@
+// © 2026 Jalfrez Factory. Kaikki oikeudet pidätetään, ks. LICENSE.
 // Eläimet radan varrella: rotta jokirannassa, kettu Varissuon lähellä ja rusakko Herttuankulman ja aseman välissä.
 // Ne tulevat näkyviin vain joskus: jokainen reitti arvotaan erikseen, kun ratikka lähestyy sitä. Vain rotta voi juosta kiskoille (rottakohtaus.js).
 // Kauppatorilla käy lokkeja (linnut.js).

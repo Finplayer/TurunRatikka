@@ -1,3 +1,4 @@
+// © 2026 Jalfrez Factory. Kaikki oikeudet pidätetään, ks. LICENSE.
 // Linnut: lokki ja naakka kävelevät, nokkivat, levittävät siipensä, lentävät kaarta ja laskeutuvat. Lisäksi Kauppatorin lokit.
 import * as THREE from 'three';
 import { elainmalli, maavarjo } from './elainmallit.js';

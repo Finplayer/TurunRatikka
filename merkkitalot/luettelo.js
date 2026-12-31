@@ -1,3 +1,4 @@
+// © 2026 Jalfrez Factory. Kaikki oikeudet pidätetään, ks. LICENSE.
 // Käsin mallinnetut tunnistettavat talot. Talon id on myös tiedostossa koe/merkkitalot.json, jolloin kaupunkimallin versio jää pois ruudusta.
 import * as kioski from './kioski.js';
 import * as kirkko from './kirkko.js';

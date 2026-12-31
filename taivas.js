@@ -1,3 +1,4 @@
+// © 2026 Jalfrez Factory. Kaikki oikeudet pidätetään, ks. LICENSE.
 // Taivas pilvineen, aurinko varjoineen, usva ja kaukainen metsänreuna
 import * as THREE from 'three';
 import { asetaYo } from './valot.js';

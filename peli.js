@@ -1,3 +1,4 @@
+// © 2026 Jalfrez Factory. Kaikki oikeudet pidätetään, ks. LICENSE.
 import * as THREE from 'three';
 import { RAIDEVALI, teeAjo, teeRata } from './ajo.js';
 import { teeAanet } from './aanet.js';

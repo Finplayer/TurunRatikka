@@ -1,3 +1,4 @@
+// © 2026 Jalfrez Factory. Kaikki oikeudet pidätetään, ks. LICENSE.
 // Thairuokakioski Läntisen Pitkäkadun ja Humalistonkadun kulmassa (Rautatientorin puisto).
 // Paikka, pohja ja harjan suunnat: Turun kaupunkitietomalli, kohde 344599449, CC BY 4.0. Muoto ja värit on katsottu käyttäjän katukuvista
 // (heinä- ja elokuu 2026); kuvia ei ole pelissä, kyltit on piirretty itse ilman yrityksen nimeä.

@@ -1,3 +1,4 @@
+// © 2026 Jalfrez Factory. Kaikki oikeudet pidätetään, ks. LICENSE.
 // Matkustajat: odottavat laiturilla, nousevat ovista kyytiin, istuvat tai seisovat ja jäävät pois omalla pysäkillään.
 // Kaikki hahmot ovat yhtä verkkoa. Raajat taipuvat varjostimessa, joten kävely ja istuminen eivät vaadi luurankoa.
 import * as THREE from 'three';

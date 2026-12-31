@@ -1,3 +1,4 @@
+// © 2026 Jalfrez Factory. Kaikki oikeudet pidätetään, ks. LICENSE.
 // Kaupunki 500 m:n ruutuina: maasto, vesi, talot, katusillat, puut ja katuvalot ladataan ratikan ympärille ajon aikana.
 import * as THREE from 'three';
 import { PINTA, PINTA_GLSL, Kasa, rakenneaine, teePinnat, vapauta } from './aineet.js';

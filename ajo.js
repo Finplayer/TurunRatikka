@@ -1,3 +1,4 @@
+// © 2026 Jalfrez Factory. Kaikki oikeudet pidätetään, ks. LICENSE.
 export const RAIDEVALI = 3.2;
 export const RAIDELEVEYS = 1.435;
 
