@@ -2,6 +2,7 @@
 // Linnut: lokki ja naakka kävelevät, nokkivat, levittävät siipensä, lentävät kaarta ja laskeutuvat. Lisäksi Kauppatorin lokit.
 import * as THREE from 'three';
 import { elainmalli, maavarjo } from './elainmallit.js';
+import { LINTUPAIKAT } from './elainpolut.js';
 import { VALO } from './valot.js';
 
 const { sin, cos, max, min, abs, PI, hypot, atan2 } = Math, kohti = (a, b, k) => a + (b - a) * min(1, k), rajaa = (v, a, b) => max(a, min(b, v));
@@ -60,36 +61,42 @@ export function teeLintu(laji, aine, korkeus, satu) {
   return L;
 }
 
-// Kauppatorin kulma radan vieressä: vapaita paikkoja [x, y], joiden välillä lokit kävelevät
-const TORI = { m: 3990, keski: [56, -80], paikat: [[54.1, 62.8], [60.6, 67.7], [56.3, 74.3], [51.9, 79.7], [58.4, 84], [54.1, 92.7], [60.6, 97]] };
-export function teeTorilokit({ scene, satu, aina, aine, aani, korkeus }) {
-  let lokit = [], arvottu = false; const maa = (x, z) => korkeus(x, -z) ?? 5.4, hajonta = q => q + satu() * 2.4 - 1.2, paikka = () => { const [x, y] = TORI.paikat[satu() * TORI.paikat.length | 0]; return [hajonta(x), -hajonta(y)]; };
-  const kaarra = L => { L.lenna(TORI.keski[0], TORI.keski[1], 12 + satu() * 9, 14 + satu() * 6, satu() < .5 ? 1 : -1); L.odotus = 9 + satu() * 14; };
-  function poista() { for (const L of lokit) scene.remove(L.ryhma); lokit = []; }
+// Lokkeja ja naakkoja keskustassa. Kauppatorin kulma radan vieressä on mitattu käsin, muut paikat ovat tiedostossa elainpolut.js.
+const TORI = { m: 3990, tori: true, keski: [56, 80], lajit: ['lokki', 'naakka'], paikat: [[54.1, 62.8], [60.6, 67.7], [56.3, 74.3], [51.9, 79.7], [58.4, 84], [54.1, 92.7], [60.6, 97]] };
+function teeParvi({ scene, satu, aina, aine, aani, korkeus }, T) {
+  let linnut = [], arvottu = false; const [kx, kz] = [T.keski[0], -T.keski[1]], pohja = T.paikat[0][2] ?? 5.4;
+  const maa = (x, z) => { if (T.tori) return korkeus(x, -z) ?? 5.4; let d = 1e9, h = pohja; for (const p of T.paikat) { const e = hypot(p[0] - x, p[1] + z); if (e < d) { d = e; h = p[2]; } } return h; };
+  const h = T.tori ? 1.2 : .5, hajonta = q => q + (satu() * 2 - 1) * h, paikka = () => { const [x, y] = T.paikat[satu() * T.paikat.length | 0]; return [hajonta(x), -hajonta(y)]; };
+  const kaarra = L => { L.lenna(kx, kz, T.tori ? 12 + satu() * 9 : 6 + satu() * 3, pohja + 9 + satu() * 6, satu() < .5 ? 1 : -1); L.odotus = 9 + satu() * 14; };
+  function poista() { for (const L of linnut) scene.remove(L.ryhma); linnut = []; }
   return {
-    get lokit() { return lokit; },
+    get lokit() { return linnut; },
     alusta() { poista(); arvottu = false; },
     askel(dt, s) {
-      const e = abs(s - TORI.m); if (e > 270) { if (lokit.length) poista(); arvottu = false; return false; }
-      if (e < 210 && !arvottu && korkeus(TORI.keski[0], -TORI.keski[1]) !== undefined) {
+      const e = abs(s - T.m); if (e > 270) { if (linnut.length) poista(); arvottu = false; return false; }
+      if (e < 210 && !arvottu && korkeus(kx, -kz) !== undefined) {
         arvottu = true; const yo = VALO.uYo.value > .6;
-        if (aina || satu() < (yo ? .08 : .5)) for (let i = 0, n = 2 + (satu() * 2.4 | 0); i < n; i++) {
-          const L = teeLintu('lokki', aine, maa, satu), q = paikka(); scene.add(L.ryhma); lokit.push(L);
-          if (i % 2) { L.aseta(TORI.keski[0] + 16, 16, TORI.keski[1], 0, 7); L.tila = 'lento'; kaarra(L); } else { L.maahan(...q); L.odotus = 3 + satu() * 6; }
-          L.maassa = 12 + satu() * 20;
+        if (aina || satu() < (yo ? .08 : .7)) for (let i = 0, n = 3 + (satu() * 3 | 0); i < n; i++) {
+          const laji = T.lajit[i % T.lajit.length], L = teeLintu(laji, aine, maa, satu), q = paikka(); scene.add(L.ryhma); linnut.push(L);
+          if (i === 1 || i === 4) { L.aseta(kx + (T.tori ? 16 : 7), pohja + 11, kz, 0, 7); L.tila = 'lento'; kaarra(L); } else { L.maahan(...q); L.odotus = 1 + satu() * 5; }
+          L.maassa = 14 + satu() * 26;
         }
       }
-      for (const L of lokit) {
+      for (const L of linnut) {
         L.odotus -= dt;
         if (L.tila === 'lento' && L.odotus < 0) { L.laskeudu(...paikka()); L.maassa = 14 + satu() * 26; }
         if (L.tila === 'maa') {
           L.maassa -= dt;
-          if (L.maassa < 0) { kaarra(L); if (satu() < .6) aani(`lokki${1 + (satu() * 3 | 0)}`, .3, L.p.toArray()); }
+          if (L.maassa < 0) { kaarra(L); if (satu() < .6) aani(`${L.laji}${1 + (satu() * 3 | 0)}`, .3, L.p.toArray()); }
           else if (!L.kohde && L.odotus < 0) { L.odotus = 1 + satu() * 3; if (satu() < .35) L.nokkii = .5 + satu(); else { const [x, z] = paikka(), m = min(1, 3.5 / max(.1, hypot(x - L.p.x, z - L.p.z))); L.kavele(L.p.x + (x - L.p.x) * m, L.p.z + (z - L.p.z) * m); } }
         }
         L.askel(dt);
       }
-      return lokit.length > 0;
+      return linnut.length > 0;
     },
   };
+}
+export function teeTorilokit(osat) {
+  const parvet = [TORI, ...LINTUPAIKAT].map(T => teeParvi(osat, T));
+  return { parvet, get lokit() { return parvet.flatMap(p => p.lokit); }, alusta() { for (const p of parvet) p.alusta(); }, askel(dt, s) { let n = false; for (const p of parvet) if (p.askel(dt, s)) n = true; return n; } };
 }

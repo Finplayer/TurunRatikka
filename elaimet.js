@@ -1,7 +1,8 @@
 // © 2026 Jalfrez Factory. Kaikki oikeudet pidätetään, ks. LICENSE.
-// Eläimet radan varrella: rotta jokirannassa, kettu Varissuon lähellä ja rusakko Herttuankulman ja aseman välissä.
-// Ne tulevat näkyviin vain joskus: jokainen reitti arvotaan erikseen, kun ratikka lähestyy sitä. Vain rotta voi juosta kiskoille (rottakohtaus.js).
-// Kauppatorilla käy lokkeja (linnut.js).
+// Eläimet radan varrella: rotta jokirannassa, kettu Joukahaisenkadulta Varissuolle ja rusakko Satamasta asemalle.
+// Ne tulevat näkyviin vain joskus: jokainen reitti arvotaan erikseen, kun ratikka lähestyy sitä. Laji, jota ei ole vielä nähty, tulee helpommin (ensi).
+// Kettu ja rusakko juoksevat usein radan yli kaukana ratikan edessä ja ehtivät aina. Vain rotta voi jäädä alle (rottakohtaus.js).
+// Keskustassa on lokkeja ja naakkoja (linnut.js).
 import * as THREE from 'three';
 import { arpa } from './aineet.js';
 import { POLUT } from './elainpolut.js';
@@ -13,13 +14,13 @@ import { VALO, valaise } from './valot.js';
 const NAKYY = 170, POIS = 230;   // m radan suunnassa
 // v = kulkunopeus m/s, juoksu = säikähtäneenä, matka = m ennen taukoa, tauko = s, mahdollisuus päivällä ja yöllä
 const TAVAT = {
-  kettu: { v: 1.9, juoksu: 5.5, matka: [9, 26], tauko: [1.6, 4.5], mahdollisuus: [.13, .25], arka: 0 },
-  rusakko: { v: 2.6, juoksu: 9, matka: [4, 14], tauko: [2, 6], mahdollisuus: [.13, .2], arka: .6 },
-  rotta: { v: 1.25, juoksu: 2.4, matka: [1.2, 5], tauko: [.4, 1.8], mahdollisuus: [.3, .5], arka: .3 },
+  kettu: { v: 1.9, juoksu: 5.5, matka: [9, 26], tauko: [1.6, 4.5], mahdollisuus: [.12, .25], ensi: .4, varoaika: 4.6, arka: 0 },
+  rusakko: { v: 2.6, juoksu: 9, matka: [4, 14], tauko: [2, 6], mahdollisuus: [.2, .3], ensi: .5, varoaika: 3.6, arka: .6 },
+  rotta: { v: 1.25, juoksu: 2.4, matka: [1.2, 5], tauko: [.4, 1.8], mahdollisuus: [.55, .65], ensi: .65, arka: .3 },
 };
 const { sin, cos, max, min, abs, PI } = Math, kohti = (a, b, k) => a + (b - a) * min(1, k), valissa = (a, b, t) => a + (b - a) * t;
 
-const KOKO = { kettu: 1.05, rusakko: 1.15, rotta: 1.35 };   // isoja yksilöitä, jotta ne erottuvat ratikasta
+const KOKO = { kettu: 1.2, rusakko: 1.35, rotta: 1.35 };   // isoja yksilöitä, jotta ne erottuvat ratikasta
 const VARJO = { kettu: [.95, .42], rusakko: [.72, .4], rotta: [.32, .13] };
 
 export function teeElain(laji, aine) {
@@ -64,6 +65,7 @@ export function teeElaimet(scene, d, siemen, aina, maailma) {
     const u = [0]; for (let i = 1; i < p.pisteet.length; i++) u.push(u[i - 1] + Math.hypot(p.pisteet[i][0] - p.pisteet[i - 1][0], p.pisteet[i][1] - p.pisteet[i - 1][1]));
     return { ...p, u, pituus: u.at(-1), arvottu: false, e: null };
   });
+  const nahty = new Set(), luoti = maailma.pituus / 2, YLITTAA = .7;
   const osat = { scene, satu, aina, aine, aani: (...a) => aani?.(...a), ...maailma }, kohtaus = teeRottakohtaus(osat, teeElain), torilokit = teeTorilokit(osat);
   let aani = null;
   const arvo = ([a, b]) => valissa(a, b, satu());
@@ -74,7 +76,31 @@ export function teeElaimet(scene, d, siemen, aina, maailma) {
   }
   function ilmesty(p) {
     const T = TAVAT[p.laji], e = p.e = { ...teeElain(p.laji, aine), s: p.pituus * (.15 + .7 * satu()), suunta: satu() < .5 ? -1 : 1, matka: 0, tauko: arvo(T.tauko), vaihe: 0, v: 0, istuu: 1, katse: 0, katsoo: 0, pelko: 0, maki: 0, kulma: null, aika: satu() * 9 };
-    scene.add(e.ryhma); return e;
+    scene.add(e.ryhma); nahty.add(p.laji); return e;
+  }
+  // Radan ylitys: eläin odottaa reitin kohdassa, josta matka on mitattu vapaaksi, ja lähtee, kun ratikan keulaan on vielä reilusti matkaa.
+  function valmistaYlitys(p, s, suunta) {
+    const sopivat = (p.yli ?? []).filter(([m]) => (m - s) * suunta - luoti > 75); if (!sopivat.length) return;
+    const [m, L] = sopivat[satu() * sopivat.length | 0], [ax, ay] = L[0]; let i = 0, d = 1e9;
+    p.pisteet.forEach((q, k) => { const e = Math.hypot(q[0] - ax, q[1] - ay); if (e < d) { d = e; i = k; } });
+    p.e.s = p.u[i]; p.e.yli = { m, L, u: 0, pituus: Math.hypot(L.at(-1)[0] - ax, L.at(-1)[1] - ay), tila: 'odottaa' };
+  }
+  function ylita(p, dt, s, ratikka, nopeus, suunta) { // palauttaa false, kun eläin liikkuu tavalliseen tapaan
+    const e = p.e, Y = e.yli, T = TAVAT[p.laji]; if (!Y) return false;
+    const k = (Y.m - s) * suunta - luoti; e.aika += dt;
+    if (Y.tila === 'odottaa') { if (nopeus > 2.5 && k < nopeus * T.varoaika + 12) { if (k > nopeus * (T.varoaika - 1) + 6) Y.tila = 'juoksee'; else { e.yli = null; return false; } } else if (k < 0) { e.yli = null; return false; } }
+    const juoksee = Y.tila === 'juoksee'; e.v = kohti(e.v, juoksee ? T.juoksu : 0, dt * (juoksee ? 6 : 9)); if (!juoksee && e.v < .05) e.v = 0;
+    if (juoksee) { Y.u += e.v * dt; if (Y.u >= Y.pituus) { Y.u = Y.pituus; Y.tila = 'perillä'; e.katsoo = 1; } }
+    const n = Y.L.length - 1, t = min(n - .001, Y.u / Y.pituus * n), i = t | 0, a = Y.L[i], b = Y.L[i + 1], f = t - i, A = Y.L[0], B = Y.L[n], l = min(1, e.v / T.v);
+    e.vaihe = (e.vaihe + e.v * dt / (e.askel * 1.9)) % 1; e.istuu = kohti(e.istuu, juoksee || (Y.tila === 'odottaa' && nopeus > 2.5 && k < nopeus * (T.varoaika + 1.2) + 12) ? 0 : 1, dt * 5);
+    aseta(e, valissa(a[0], b[0], f), valissa(a[2], b[2], f), -valissa(a[1], b[1], f), Math.atan2(B[1] - A[1], B[0] - A[0]), 0, l, ratikka, dt); return true;
+  }
+  function aseta(e, x, y, z, suunta, maki, l, ratikka, dt) {
+    e.kulma ??= suunta; let ero = (suunta - e.kulma) % (2 * PI); if (ero > PI) ero -= 2 * PI; if (ero < -PI) ero += 2 * PI; e.kulma += ero * min(1, dt * 6); e.maki = kohti(e.maki, maki, dt * 9);
+    // tauolla eläin kääntää päänsä ratikkaa kohti tai katselee ympärilleen
+    let k = Math.atan2(-(ratikka[2] - z), ratikka[0] - x) - e.kulma; k = Math.atan2(sin(k), cos(k));
+    e.katse = kohti(e.katse, l > .5 ? 0 : e.katsoo ? max(-1.15, min(1.15, k)) : .5 * sin(e.aika * .8), dt * 5);
+    e.ryhma.position.set(x, y, z); e.ryhma.rotation.set(0, e.kulma, e.maki, 'YZX'); e.asento(e.vaihe, l, e.istuu, e.katse, e.aika);
   }
   function piilota(p) { if (p.e) scene.remove(p.e.ryhma); p.e = null; } // verkot ovat yhteisiä, joten niitä ei vapauteta
   function liiku(p, dt, ratikka, nopeus) {
@@ -91,12 +117,7 @@ export function teeElaimet(scene, d, siemen, aina, maailma) {
     const v = e.tauko > 0 ? 0 : e.pelko ? T.juoksu : T.v; e.v = kohti(e.v, v, dt * 7); if (!v && e.v < .05) e.v = 0;
     const l = min(1, e.v / T.v), pituus = e.askel * (e.pelko ? 1.9 : 1); e.vaihe = (e.vaihe + e.v * dt / pituus) % 1; e.istuu = kohti(e.istuu, e.tauko > .5 ? 1 : 0, dt * 5);
     const [x, y, z, maki] = paikka(p, e.s), a = paikka(p, e.s - .35), b = paikka(p, e.s + .35), suunta = Math.atan2(-(b[2] - a[2]) * e.suunta, (b[0] - a[0]) * e.suunta);
-    e.kulma ??= suunta; let ero = (suunta - e.kulma) % (2 * PI); if (ero > PI) ero -= 2 * PI; if (ero < -PI) ero += 2 * PI; e.kulma += ero * min(1, dt * 6);
-    e.maki = kohti(e.maki, Math.atan(maki * e.suunta), dt * 9);
-    // tauolla eläin kääntää päänsä ratikkaa kohti tai katselee ympärilleen
-    let k = Math.atan2(-(ratikka[2] - z), ratikka[0] - x) - e.kulma; k = Math.atan2(sin(k), cos(k));
-    e.katse = kohti(e.katse, l > .5 ? 0 : e.katsoo ? max(-1.15, min(1.15, k)) : .5 * sin(e.aika * .8), dt * 5);
-    e.ryhma.position.set(x, y, z); e.ryhma.rotation.set(0, e.kulma, e.maki, 'YZX'); e.asento(e.vaihe, l, e.istuu, e.katse, e.aika);
+    aseta(e, x, y, z, suunta, Math.atan(maki * e.suunta), l, ratikka, dt);
   }
   [...Object.keys(TAVAT), 'lokki', 'naakka'].forEach((laji, i) => setTimeout(() => elainmalli(laji), 2000 + i * 700));   // mallit valmiiksi jo valikossa, jotta ajo ei nyi
   return {
@@ -107,12 +128,12 @@ export function teeElaimet(scene, d, siemen, aina, maailma) {
       for (const p of polut) {
         const e = abs(p.m - s);
         if (e > POIS) { if (p.e) piilota(p); p.arvottu = false; continue; }
-        if (e < NAKYY && !p.arvottu) { p.arvottu = true; const [a, b] = TAVAT[p.laji].mahdollisuus; if (aina || satu() < valissa(a, b, VALO.uYo.value)) { if (p.laji === 'rotta' && (kohtaus.kesken || (aina || satu() < .65) && kohtaus.aloita(suunta, s))) continue; ilmesty(p); } }
-        if (p.e) { nakyvissa = true; liiku(p, dt, ratikka, nopeus); }
+        if (e < NAKYY && !p.arvottu) { p.arvottu = true; const T = TAVAT[p.laji], [a, b] = T.mahdollisuus; if (aina || satu() < max(nahty.has(p.laji) ? 0 : T.ensi, valissa(a, b, VALO.uYo.value))) { if (p.laji === 'rotta' && (kohtaus.kesken || (aina || satu() < .65) && kohtaus.aloita(suunta, s))) { nahty.add('rotta'); continue; } ilmesty(p); if (satu() < YLITTAA) valmistaYlitys(p, s, suunta); } }
+        if (p.e) { nakyvissa = true; if (!ylita(p, dt, s, ratikka, nopeus, suunta)) liiku(p, dt, ratikka, nopeus); }
       }
       return nakyvissa;
     },
-    alusta() { for (const p of polut) { piilota(p); p.arvottu = false; } kohtaus.alusta(); torilokit.alusta(); },
+    alusta() { for (const p of polut) { piilota(p); p.arvottu = false; } nahty.clear(); kohtaus.alusta(); torilokit.alusta(); },
     kello(s, suunta) { kohtaus.kello(s, suunta); },   // soittokello säikäyttää rotan pois kiskoilta
     aaneksi(f) { aani = f; }, kohtaus, torilokit,
     tuo(p) { p.arvottu = true; return p.e ?? ilmesty(p); }, // testejä varten
