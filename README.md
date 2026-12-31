@@ -21,6 +21,7 @@ Avaa sitten selaimessa http://localhost:8139/. Asennuksia tai kääntämistä ei
 | Näppäin | Toiminto |
 |---|---|
 | `W` / `S` | veto / jarru (neljä porrasta, pohjassa pitäminen lisää). Pysäkillä `W` sulkee ovet ja ratikka lähtee |
+| `O` | ovet auki ja kiinni, kun ratikka seisoo laiturilla |
 | `X` | rullaus |
 | välilyönti | täysi jarru |
 | `A` | automaattiajo päälle ja pois |
@@ -32,7 +33,7 @@ Avaa sitten selaimessa http://localhost:8139/. Asennuksia tai kääntämistä ei
 | `R` | aloita ajo alusta |
 | hiiri tai sormi | vedä: käännä kameraa. Rulla tai kaksi sormea: lähennä ja loitonna. Kaksoisnapsautus: palauta |
 
-Pysäytä enintään 3 m:n päähän pysäkin merkistä. Ovet aukeavat, matkustajat vaihtuvat ja ovet sulkeutuvat, kun kaikki ovat päässeet kyytiin.
+Pysäytä laiturin kohdalle (enintään 8,5 m merkistä) ja avaa ovet näppäimellä `O`. Automaattiajo avaa ovet itse. Matkustajat vaihtuvat ja ovet sulkeutuvat, kun kaikki ovat päässeet kyytiin.
 
 Selain sallii äänet vasta, kun olet napsauttanut jotain. Pysäkkikuulutus puhutaan, jos laitteessa on oma suomenkielinen ääni; muuten kuuluu pelkkä merkkiääni. Puhelin aloittaa kevyellä grafiikalla, ja peli vaihtaa siihen myös, jos kuva nykii.
 

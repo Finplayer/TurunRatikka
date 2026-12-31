@@ -5,6 +5,9 @@ export const RAIDELEVEYS = 1.435;
 const LANKA = 5.65;      // ajolangan korkeus kiskosta
 const VAROITUS = 3;       // s ennen lähtöä: varoitusääni ja ovien sulkeutuminen, kun kaikki ovat päässeet ovista
 const VETO = [0, .4, .65, .9, 1.12];   // m/s², vedon portaat
+export const OVIALUE = 8.5;   // m merkistä kumpaankin suuntaan: kaikki ovet ovat laiturin tasaisella osalla ja keula ylettyy laiturin päähän
+const OHI = 16;          // m merkin ohi: pysäkki jäi väliin
+const PUOLIKAS = 13;     // m, puolet ratikasta: mäki vaikuttaa koko vaunun pituudelta
 const LANKALUISKA = 55;  // m, langan lasku matalan kohdan molemmin puolin
 
 // Rata metrin välein annetuista pisteistä: Catmull–Rom-käyrä, jolloin suunta ei nyi pisteiden kohdalla.
@@ -66,6 +69,11 @@ export function teeAjo(reitti) {
     t.vipu = 0;
     t.auto = !t.auto;
   }
+  // radan nousu ajosuuntaan (0.05 = 5 %)
+  function nousu() {
+    const P = reitti.pisteet, y = s => P[Math.max(0, Math.min(P.length - 1, Math.round(s)))][2];
+    return t.suunta * (y(t.s + PUOLIKAS) - y(t.s - PUOLIKAS)) / (2 * PUOLIKAS);
+  }
   const kohde = () => t.pysakit[t.seuraava];
   const jaljella = () => (kohde().m - t.s) * t.suunta;
   const raja = () => kaarteet.reduce((v, [a, b, r]) => t.s >= a && t.s <= b ? Math.min(v, r) : v, perusraja);
@@ -80,6 +88,16 @@ export function teeAjo(reitti) {
     } else {
       t.seuraava++;
     }
+  }
+  const ovialueella = () => !t.paate && t.seis <= 0 && Math.abs(jaljella()) <= OVIALUE;
+  // ovinappi: true = ovet aukeavat tai sulkeutuvat, muuten syy, miksi eivät
+  function ovinappi() {
+    if (t.paate) return true;
+    if (t.seis > 0) { t.kiire = true; return true; }
+    if (!ovialueella()) return 'paikka';
+    if (t.nopeus >= .055) return 'vauhti';
+    kirjaa(true);
+    return true;
   }
   function askel(dt) {
     if (t.paate) return;
@@ -103,12 +121,17 @@ export function teeAjo(reitti) {
       }
       a = Math.min(.82, Math.max(-1.16, (tavoite - v) * 2.4));
     }
-    a -= v > 0 ? .08 + .002 * v * v : 0;
+    if (t.auto) a -= v > 0 ? .08 + .002 * v * v : 0;   // automaatti tasaa mäet itse
+    else {
+      if (a > 0) a *= Math.min(1, 8 / Math.max(v, .1));   // moottorien teho rajoittaa vetoa kovassa vauhdissa
+      if (v > 0 || t.vipu > 0) a -= .025 + .0004 * v * v + 9.81 * nousu();   // paikallaan seisova vaunu pysyy jarrulla
+    }
     t.nopeus = Math.max(0, Math.min(50 / 3.6, v + dt * a));
     t.s += t.suunta * dt * (v + t.nopeus) / 2;
-    if (t.nopeus < .055 && Math.abs(jaljella()) <= 3 && (t.auto || t.vipu <= 0)) {
+    // automaatti avaa ovet itse, kuljettaja napista
+    if (t.auto && t.nopeus < .055 && jaljella() <= 3 && jaljella() >= -OVIALUE) {
       kirjaa(true);
-    } else if (jaljella() < -16) {
+    } else if (jaljella() < -(t.auto ? OVIALUE : OHI)) {
       kirjaa(false);
     }
   }
@@ -118,5 +141,5 @@ export function teeAjo(reitti) {
     return Math.max(0, Math.min(1, (seis - t.seis) / .9, t.seis / .9));
   };
   alusta();
-  return { t, alusta, ohjaa, automaatti, askel, kohde, jaljella, raja, ovi, pidossa(f) { pida = f; } };
+  return { t, alusta, ohjaa, automaatti, askel, kohde, jaljella, raja, ovi, nousu, ovialueella, ovinappi, pidossa(f) { pida = f; } };
 }

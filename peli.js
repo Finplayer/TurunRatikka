@@ -74,11 +74,15 @@ function mittarit(ajo) {
   hae('matka').textContent = t.paate ? 'Päätepysäkki' : t.seis > 0 ? `Pysäkillä · ${t.seuraava + 1}/${t.pysakit.length}` : `${Math.max(0, Math.round(ajo.jaljella()))} m · ${t.seuraava + 1}/${t.pysakit.length}`;
   hae('auto').setAttribute('aria-pressed', String(t.auto));
   let tila = t.auto ? 'Automaattiajo käynnissä. Ota ohjat: Veto tai Jarru.' : t.vipu > 0 ? `Veto ${t.vipu}/4` : t.vipu < 0 ? `Jarru ${-t.vipu}/4` : 'Rullaus';
-  if (!t.auto && !t.vipu && !t.nopeus) tila = 'Lähde liikkeelle: Veto tai W.';
+  if (!t.auto && t.vipu <= 0 && !t.nopeus) tila = 'Lähde liikkeelle: Veto tai W.';
+  if (!t.auto && t.vipu > 0 && t.nopeus < .02 && ajo.nousu() > .02) tila = `Veto ${t.vipu}/4 · ylämäki, lisää vetoa`;
+  const laiturilla = !t.auto && ajo.ovialueella();
+  if (laiturilla) tila = t.nopeus < .055 && t.vipu <= 0 ? 'Laiturilla. Avaa ovet: Ovet tai O.' : `${tila} · laiturin kohdalla`;
+  hae('ovet').dataset.valmis = String(laiturilla && t.nopeus < .055);
   if (t.seis > 0) {
     const sulkeutuu = ajo.ovi() < 1 && t.seis < 2;
     tila = sulkeutuu ? 'Ovet sulkeutuvat' : t.pidossa ? 'Ovet auki · matkustajia vielä ovella' : t.kiire ? 'Ovet auki · lähtö, kun matkustajat ovat kyydissä' : `Ovet auki · lähtö ${Math.ceil(t.seis)} s`;
-    if (!t.auto && !t.kiire && !sulkeutuu && t.seis > 3) tila += ' · Veto (W) sulkee ovet';
+    if (!t.auto && !t.kiire && !sulkeutuu && t.seis > 3) tila += ' · Ovet (O) sulkee, Veto (W) sulkee ja lähtee';
   }
   if (t.paate) {
     const ohitettu = t.tulokset.find(p => p.virhe === null);
@@ -127,8 +131,9 @@ async function kaynnista() {
     paikat: { tori: rata.kohta(d.pysakit.find(p => p.nimi === 'Kauppatori').m) },
   });
   const asema = new THREE.Vector3(), maali = new THREE.Vector3(), YLOS = new THREE.Vector3(0, 1, 0);
+  let katse = muisti.lue('katse'); if (!['hiiri', 'kuva'].includes(katse)) katse = null;   // null = hiirellä vedon suuntaan, sormella kuvaa vetäen
   const ohjain = teeHiiri(canvas, {
-    nakyma: () => nakyma, muuttui: () => { likainen = true; },
+    nakyma: () => nakyma, muuttui: () => { likainen = true; }, katsesuunta: tyyppi => katse ? (katse === 'hiiri' ? 1 : -1) : tyyppi === 'touch' ? -1 : 1,
     vapaaksi() { // ulkonäkymästä jatketaan samasta paikasta
       if (nakyma === 'vapaa') return;
       maali.copy(asema).setY(asema.y + 1.8).sub(kamera.position).negate();
@@ -272,6 +277,17 @@ async function kaynnista() {
   hae('jarru').onclick = () => ohjaa(t.vipu - 1);
   hae('rullaa').onclick = () => ohjaa(0);
   hae('alusta').onclick = () => alusta();
+  let ilmoitusaika = 0;
+  function ilmoita(teksti, ms = 3500) { hae('ilmoitus').textContent = teksti; clearTimeout(ilmoitusaika); ilmoitusaika = setTimeout(() => { hae('ilmoitus').textContent = ''; }, ms); }
+  hae('ovet').onclick = () => {
+    if (tila === 'katselu') lahde();
+    const vastaus = ajo.ovinappi(); likainen = true;
+    if (vastaus === 'vauhti') ilmoita('Pysäytä ratikka ensin, sitten ovet aukeavat.');
+    if (vastaus === 'paikka') ilmoita('Ovet aukeavat vain pysäkin laiturilla.');
+  };
+  const katseet = [...document.querySelectorAll('[data-katse]')], naytaKatse = () => paina(katseet, b => b.dataset.katse === (katse ?? (matchMedia('(pointer: coarse)').matches ? 'kuva' : 'hiiri')));
+  for (const b of katseet) b.onclick = () => { katse = b.dataset.katse; muisti.kirjoita('katse', katse); naytaKatse(); };
+  naytaKatse();
   function siirry(pysakki) { // kesken ajon: ajotapa säilyy
     const auto = t.auto, paate = t.suunta > 0 ? d.pysakit.at(-1) : d.pysakit[0];
     if (pysakki === paate) alusta(-t.suunta, pysakki); else alusta(t.suunta, pysakki);   // päätepysäkiltä pääsee vain takaisin päin
@@ -308,8 +324,7 @@ async function kaynnista() {
     mittaus.kesto = mittaus.kuvia = 0;
     if (mittaus.hitaita < 2) return;
     grafiikka('kevyt');
-    hae('ilmoitus').textContent = 'Kuva nyki, joten grafiikka vaihtui kevyeksi. Voit vaihtaa sen takaisin valikosta.';
-    setTimeout(() => { hae('ilmoitus').textContent = ''; }, 9000);
+    ilmoita('Kuva nyki, joten grafiikka vaihtui kevyeksi. Voit vaihtaa sen takaisin valikosta.', 9000);
   }
   for (const b of laadut) b.onclick = () => { valittu = b.dataset.laatu; muisti.kirjoita('grafiikka', valittu); grafiikka(valittu); };
   function kytkeAanet(paalla) {
@@ -324,7 +339,7 @@ async function kaynnista() {
   const toimet = {
     KeyW: hae('veto').onclick, ArrowUp: hae('veto').onclick,
     KeyS: hae('jarru').onclick, ArrowDown: hae('jarru').onclick,
-    KeyX: hae('rullaa').onclick, Space: () => ohjaa(-4), KeyR: hae('alusta').onclick,
+    KeyX: hae('rullaa').onclick, Space: () => ohjaa(-4), KeyO: hae('ovet').onclick, KeyR: hae('alusta').onclick,
     KeyA: hae('auto').onclick, KeyK: hae('kello').onclick, KeyM: hae('aanet').onclick, KeyT: seuraavaAika,
     Escape: () => vaihdaTila('valikko'),
     KeyC: () => vaihdaKamera(kamerat[(kamerat.findIndex(b => b.dataset.kamera === nakyma) + 1) % kamerat.length].dataset.kamera),
