@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="fi" data-versio="36">
+<html lang="fi" data-versio="37">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -73,7 +73,7 @@
   <main id="valikko" hidden>
     <header><h1>Turun raitiotie</h1><div id="kielet" role="group" aria-label="Kieli · Language"><button type="button" data-kieli="fi" aria-pressed="true" aria-label="Suomeksi" title="Suomeksi" lang="fi"><svg viewBox="0 0 36 22" aria-hidden="true"><path fill="#fff" d="M0 0h36v22H0z"/><path fill="#002f6c" d="M10 0h6v22h-6zM0 8h36v6H0z"/></svg></button><button type="button" data-kieli="en" aria-pressed="false" aria-label="In English" title="In English" lang="en"><svg viewBox="0 0 60 36" preserveAspectRatio="none" aria-hidden="true"><path fill="#012169" d="M0 0h60v36H0z"/><path stroke="#fff" stroke-width="7" d="M0 0l60 36M60 0L0 36"/><path stroke="#c8102e" stroke-width="2.600" d="M0 0l60 36M60 0L0 36"/><path fill="#fff" d="M24 0h12v36H24zM0 12h60v12H0z"/><path fill="#c8102e" d="M26.400 0h7.200v36h-7.200zM0 14.400h60v7.200H0z"/></svg></button></div></header>
     <p>Aja Turun raitiovaunua selaimessa Satamasta Varissuolle. Reitillä on 11,7 km rataa ja 20 pysäkkiä. Aja itse tai istu kyytiin ja anna automaatin ajaa.</p>
-    <div id="paivitys"><span id="ptila" role="status">Versio 36, 1.1.2027</span><button type="button" id="bpaivita" title="Sama kuin Ctrl + Shift + R">Lataa uusin versio</button></div>
+    <div id="paivitys"><span id="ptila" role="status">Versio 37, 1.1.2027</span><button type="button" id="bpaivita" title="Sama kuin Ctrl + Shift + R">Lataa uusin versio</button></div>
     <fieldset class="rivi"><legend>Suunta</legend><div class="valinta" id="vsuunta"><button type="button" data-suunta="1" aria-pressed="true">Varissuolle</button><button type="button" data-suunta="-1" aria-pressed="false">Satamaan</button></div></fieldset>
     <div class="rivi"><label for="lahto">Lähtöpysäkki</label><select id="lahto"></select></div>
     <fieldset class="rivi"><legend>Kellonaika</legend><div class="valinta" id="vaika"></div></fieldset>
@@ -91,6 +91,7 @@
     <fieldset class="rivi"><legend>Grafiikka</legend><div class="valinta" id="vlaatu"><button type="button" data-laatu="tarkka">Tarkka</button><button type="button" data-laatu="kevyt">Kevyt</button></div><p class="pieni">Kevyt sopii puhelimeen ja hitaalle koneelle.</p></fieldset>
     <fieldset class="rivi"><legend>Katse</legend><div class="valinta" id="vkatse"><button type="button" data-katse="hiiri">Vedä katsetta</button><button type="button" data-katse="kuva">Vedä kuvaa</button></div><p class="pieni">Näin katse kääntyy ohjaamossa ja matkustamossa.</p></fieldset>
     <fieldset class="rivi"><legend>Liikennevalot</legend><div class="valinta" id="vvalot"><button type="button" data-valot="1">Päällä</button><button type="button" data-valot="0">Pois</button></div></fieldset>
+    <fieldset class="rivi"><legend>Muu liikenne</legend><div class="valinta" id="vliikenne"><button type="button" data-liikenne="1">Päällä</button><button type="button" data-liikenne="0">Pois</button></div></fieldset>
     <button id="asvalmis" type="button">Valmis</button>
   </dialog>
 

@@ -20,7 +20,7 @@ const EN = {
   // asetukset
   'Äänenvoimakkuus': 'Volume', Grafiikka: 'Graphics', Tarkka: 'High', Kevyt: 'Light', 'Kevyt sopii puhelimeen ja hitaalle koneelle.': 'Light suits phones and slow computers.',
   Katse: 'Looking around', 'Vedä katsetta': 'Drag to look', 'Vedä kuvaa': 'Drag the view', 'Näin katse kääntyy ohjaamossa ja matkustamossa.': 'How dragging turns your view in the cab and on board.',
-  Liikennevalot: 'Tram signals', 'Päällä': 'On', Pois: 'Off', Valmis: 'Done',
+  Liikennevalot: 'Tram signals', 'Muu liikenne': 'Other traffic', 'Päällä': 'On', Pois: 'Off', Valmis: 'Done',
   // ajonäkymä
   Valikko: 'Menu', Piilota: 'Hide', valikot: 'menus', 'Näytä valikot': 'Show menus', 'Piilota tai näytä valikot (H)': 'Hide or show menus (H)', 'Katu, jolla ratikka kulkee': 'The street the tram is on', 'Oma rata': 'Tram-only track',
   'Pysäkki': 'Stop', 'Napsauta pysäkkiä, niin siirryt sinne': 'Click a stop to go there', 'Valitse pysäkki, niin siirryt sinne': 'Choose a stop to go there', 'Vaihda ajosuunta': 'Change direction', '{0} (pääte)': '{0} (terminus)',

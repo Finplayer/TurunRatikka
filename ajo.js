@@ -65,11 +65,12 @@ export function teeRata(pisteet, langat = []) {
 
 // Liikennevalot: opastin lepää S-asennossa, ratikka ilmoittautuu PYYNTO metriä ennen ja saa nuolen
 const KEULA = 13.4;      // m ratikan keskeltä keulaan
+const AUTOT_SEIS = 100;    // m: autojen valo vaihtuu vasta tässä, jotta risteävä liikenne näkyy ohjaamosta
 const PYYNTO = 200, VIIVE = 1.2;          // m, s nuoleen, kun ei tarvitse odottaa
 const ODOTUS = [5, 12], ODOTTAA = 1 / 3;  // s seisontaa ja kuinka usein valo pysäyttää
 const LAHELLA = 15;      // m, tästä odotus alkaa kulua; pysäkillä tai jonossa seisova odottaa kauempanakin
 function teeValot(risteykset, t, ajo) {
-  const v = { paalla: true, arpa: Math.random, ohi: 0, viimeksi: null, risteykset };
+  const v = { paalla: true, arpa: Math.random, ohi: 0, viimeksi: null, risteykset, vapaa: () => true };   // vapaa(i): muu liikenne on pysähtynyt ja risteys tyhjä
   let tilat, odotti;
   v.kaanna = () => { const { ohi, viimeksi } = v; v.alusta(); Object.assign(v, { ohi, viimeksi }); };
   v.alusta = () => { tilat = risteykset.map(() => ({ tila: 'seis', aika: 0, jono: null, ohitettu: false })); odotti = false; v.ohi = 0; v.viimeksi = null; };
@@ -81,6 +82,12 @@ function teeValot(risteykset, t, ajo) {
     let paras = null;
     for (let i = 0; i < risteykset.length; i++) { const e = matka(i); if (!tilat[i].ohitettu && e > -1 && (!paras || e < paras.matka)) paras = { i, tila: tilat[i].tila, matka: e }; }
     return paras;
+  };
+  // autojen valo on punainen lähestymisestä siihen asti, kun ratikan perä on ohi; odotuksen alussa autoilla on vielä vihreä
+  v.pyytaa = i => {
+    const q = tilat[i]; if (t.paate || matka(i) > AUTOT_SEIS) return false;
+    if (q.ohitettu) return (t.s - (t.suunta > 0 ? risteykset[i].b : risteykset[i].a)) * t.suunta - KEULA < 0;
+    return q.tila !== 'seis' || (q.jono !== null && q.jono < 4);
   };
   v.tila = (i, suunta) => suunta === t.suunta ? tilat[i].tila : 'seis';
   // pysäkki ennen opastinta: nuolta pyydetään vasta, kun ovet sulkeutuvat tai pysäkki ajetaan ohi
@@ -114,7 +121,7 @@ function teeValot(risteykset, t, ajo) {
         const odottaa = !odotti && v.arpa() < ODOTTAA; odotti = odottaa;
         q.odottaa = odottaa; q.jono = odottaa ? ODOTUS[0] + v.arpa() * (ODOTUS[1] - ODOTUS[0]) : VIIVE;
       } else if (!q.odottaa || e < LAHELLA || (t.nopeus < .5 && t.seis <= 0 && e < 60)) {
-        if ((q.jono -= dt) <= 0) { q.tila = 'nuoli'; q.aika = 0; }
+        if ((q.jono -= dt) <= 0 && v.vapaa(i)) { q.tila = 'nuoli'; q.aika = 0; }
       }
     }
   };

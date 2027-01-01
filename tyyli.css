@@ -88,11 +88,12 @@ legend { padding: 0; }
 .liuku { display: grid; grid-template-columns: 1fr 3.2em; gap: 12px; align-items: center; }
 .liuku input { width: 100%; height: 40px; margin: 0; accent-color: var(--accent); cursor: pointer; }
 .liuku output { text-align: right; font-variant-numeric: tabular-nums; }
-#asvalmis { min-height: 48px; font-size: 1rem; font-weight: 750; background: var(--accent); color: var(--muste); border: 0; border-radius: 8px; }
+#asvalmis { min-height: 48px; font-size: 1rem; font-weight: 750; background: var(--accent); color: var(--muste); border: 0; border-radius: 8px; position: sticky; bottom: 0; }
 #asvalmis:hover { background: #ffd84f; }
 @media (max-width: 360px) { #valikko h1 { font-size: 32px !important; } #valikko .rivi { grid-template-columns: 92px 1fr; gap: 0 8px; } .valinta button { font-size: .84rem; padding: 0 2px; } #vaika:lang(en) button { font-size: .78rem; padding: 0; } }
 @media (max-width: 440px) { #asetukset { padding: 18px 16px; } #asetukset .rivi { grid-template-columns: 1fr; gap: 6px; } #asetukset .rivi legend { float: none; margin-bottom: 6px; } #asetukset .rivi > :not(legend, label) { grid-column: 1; grid-row: auto; } }
 @media (max-height: 480px) { #asetukset { padding: 14px 20px; } #asetukset[open] { gap: 10px; } #asetukset .pieni { display: none; } }
+@media (max-height: 480px) and (min-width: 600px) { #asetukset { width: min(700px, calc(100vw - 24px)); } #asetukset[open] { grid-template-columns: 1fr 1fr; gap: 7px 24px; padding: 10px 20px; } #asetukset h2, #asvalmis { grid-column: 1 / -1; } #asvalmis { min-height: 42px; } #asetukset h2 { font-size: 1.2rem; } #asetukset .rivi { grid-template-columns: 1fr; gap: 4px; align-content: start; } #asetukset .rivi legend { float: none; margin-bottom: 4px; } #asetukset .rivi > :not(legend, label) { grid-column: 1; grid-row: auto; } }
 /* latausruutu */
 #lataus { position: fixed; inset: 0; z-index: 9; background: var(--sini); display: grid; place-content: center; gap: 16px; padding: 24px; transition: opacity .6s; }
 #lataus.pois { opacity: 0; pointer-events: none; }

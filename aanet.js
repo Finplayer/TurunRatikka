@@ -50,6 +50,7 @@ export function teeAanet({ rata, d, ajo, ratikka, matkustajat, puita, vedet, pai
     n.hurina = { u: vahvistin(0, n.ratikka), s: vahvistin(0, n.sisa) }; for (const [f, g] of [[100, .5], [290, .55], [580, .14]]) { const o = c.createOscillator(); o.frequency.value = f; liita(o, vahvistin(g, n.hurina.u, n.hurina.s)); o.start(); }
     // ympäristö
     n.kaupunki = vahvistin(0, n.ulko); silmukka('kaupunki', n.kaupunki); n.lehdet = vahvistin(0, n.ulko); silmukka('lehdet', n.lehdet); n.vesi = vahvistin(0, n.ulko); silmukka('vesi', n.vesi);
+    n.autot = vahvistin(0, n.autosuunta = c.createStereoPanner ? c.createStereoPanner() : c.createGain()); liita(n.autosuunta, n.ulko); silmukka('auto', n.autot);
     n.sorinaU = vahvistin(0, n.ulko); silmukka('sorina', n.sorinaU); n.sorinaS = vahvistin(0, n.sisa); silmukka('sorina', n.sorinaS);
     N = n;   // vasta kun kaikki on valmista
   }
@@ -151,7 +152,7 @@ export function teeAanet({ rata, d, ajo, ratikka, matkustajat, puita, vedet, pai
       soita(nimi, voima / (1 + (m / 14) ** 1.3), [N.ulko, N.kaiku], { nopeus: .92 + Math.random() * .16, pan: rajaa(V.applyMatrix4(kamera.matrixWorldInverse).x / (m + 1), -1, 1) * .8 });
     },
     // pisteet: ratikan keula, nivel ja perä pelin koordinaateissa
-    paivita({ kamera, nakyma, pisteet, dt }) {
+    paivita({ kamera, nakyma, pisteet, dt, autot = [0, 0] }) {
       if (!N || (c.state !== 'running' && !koe)) return;
       const sisalla = nakyma === 'ohjaamo' || nakyma === 'matkustamo', etu = nakyma === 'ohjaamo', v = t.nopeus;
       if (!edel || Math.abs(t.s - edel.s) > 40 || edel.nakyma !== nakyma) { edel = { s: t.s, v, ovi: edel?.s === undefined || Math.abs(t.s - edel.s) > 40 ? 0 : edel.ovi, seis: t.seis, nakyma, k: 0 }; laskuri = 0; if (!sisalla) vaiti(); }
@@ -182,6 +183,7 @@ export function teeAanet({ rata, d, ajo, ratikka, matkustajat, puita, vedet, pai
 
       const tuuli = .6 + .3 * Math.sin(aika * .23) + .22 * Math.sin(aika * .61 + 2); kohti(N.kaupunki.gain, .26 * taulukko(HILJAISUUS, t.s) * (1 + .15 * Math.sin(aika * .31)), .4);
       kohti(N.lehdet.gain, .05 * puut * tuuli, .5); kohti(N.vesi.gain, .1 * vesi * (.6 + .4 * Math.sin(aika * 1.7) * Math.sin(aika * .53)), .3);
+      kohti(N.autot.gain, 1.5 * autot[0], .08); if (N.autosuunta.pan) kohti(N.autosuunta.pan, .85 * autot[1], .08);
       kohti(N.sorinaU.gain, .09 * (1 - Math.exp(-vaki.ulkona / 3)), .4); kohti(N.sorinaS.gain, (etu ? .02 : .055) * (1 - Math.exp(-vaki.sisalla / 9)), .4);
     },
   };
