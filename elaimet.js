@@ -8,7 +8,7 @@ import { arpa } from './aineet.js';
 import { POLUT } from './elainpolut.js';
 import { elainmalli, maavarjo } from './elainmallit.js';
 import { teeTorilokit } from './linnut.js';
-import { teeRottakohtaus } from './rottakohtaus.js';
+import { ROTTAPAIKAT, teeRottakohtaus } from './rottakohtaus.js';
 import { VALO, valaise } from './valot.js';
 
 const NAKYY = 170, POIS = 230;   // m radan suunnassa
@@ -66,8 +66,9 @@ export function teeElaimet(scene, d, siemen, aina, maailma) {
     return { ...p, u, pituus: u.at(-1), arvottu: false, e: null };
   });
   const nahty = new Set(), luoti = maailma.pituus / 2, YLITTAA = .7;
-  const osat = { scene, satu, aina, aine, aani: (...a) => aani?.(...a), ...maailma }, kohtaus = teeRottakohtaus(osat, teeElain), torilokit = teeTorilokit(osat);
+  const osat = { scene, d, satu, aina, aine, aani: (...a) => aani?.(...a), ...maailma }, kohtaukset = ROTTAPAIKAT.map(M => ({ M, arvottu: false, k: teeRottakohtaus({ ...osat, M }, teeElain) })), kohtaus = kohtaukset[0].k, torilokit = teeTorilokit(osat);
   let aani = null;
+  const juoksee = oma => kohtaukset.some(q => q.k !== oma && q.k.tila.rotta);   // kiskoilla on vain yksi rotta kerrallaan
   const arvo = ([a, b]) => valissa(a, b, satu());
   function paikka(p, s) { // [x, korkeus, z] ja ylämäki
     const u = max(0, min(p.pituus - .001, s)); let i = 0; while (p.u[i + 1] <= u) i++;
@@ -124,18 +125,23 @@ export function teeElaimet(scene, d, siemen, aina, maailma) {
     polut,
     // palauttaa true, kun jokin eläin on näkyvissä ja kuva pitää piirtää
     askel(dt, s, ratikka, nopeus, suunta = 1) {
-      let nakyvissa = kohtaus.askel(dt, s, nopeus, suunta); if (torilokit.askel(dt, s)) nakyvissa = true;
+      let nakyvissa = false; for (const q of kohtaukset) if (q.k.askel(dt, s, nopeus, suunta)) nakyvissa = true;
+      for (const q of kohtaukset.slice(1)) { // sillan länsipää arvotaan erikseen; itäpään rotta arvotaan reittinsä kanssa alempana
+        const e = abs(q.M - s); if (e > POIS) q.arvottu = false;
+        else if (e < NAKYY && !q.arvottu) { q.arvottu = true; const T = TAVAT.rotta; if (!q.k.kesken && !juoksee(q.k) && (aina || satu() < valissa(...T.mahdollisuus, VALO.uYo.value)) && q.k.aloita(suunta, s)) nahty.add('rotta'); }
+      }
+      if (torilokit.askel(dt, s)) nakyvissa = true;
       for (const p of polut) {
         const e = abs(p.m - s);
         if (e > POIS) { if (p.e) piilota(p); p.arvottu = false; continue; }
-        if (e < NAKYY && !p.arvottu) { p.arvottu = true; const T = TAVAT[p.laji], [a, b] = T.mahdollisuus; if (aina || satu() < max(nahty.has(p.laji) ? 0 : T.ensi, valissa(a, b, VALO.uYo.value))) { if (p.laji === 'rotta' && (kohtaus.kesken || (aina || satu() < .65) && kohtaus.aloita(suunta, s))) { nahty.add('rotta'); continue; } ilmesty(p); if (satu() < YLITTAA) valmistaYlitys(p, s, suunta); } }
+        if (e < NAKYY && !p.arvottu) { p.arvottu = true; const T = TAVAT[p.laji], [a, b] = T.mahdollisuus; if (aina || satu() < max(nahty.has(p.laji) ? 0 : T.ensi, valissa(a, b, VALO.uYo.value))) { if (p.laji === 'rotta' && (kohtaus.kesken || !juoksee(kohtaus) && (aina || satu() < .65) && kohtaus.aloita(suunta, s))) { nahty.add('rotta'); continue; } ilmesty(p); if (satu() < YLITTAA) valmistaYlitys(p, s, suunta); } }
         if (p.e) { nakyvissa = true; if (!ylita(p, dt, s, ratikka, nopeus, suunta)) liiku(p, dt, ratikka, nopeus); }
       }
       return nakyvissa;
     },
-    alusta() { for (const p of polut) { piilota(p); p.arvottu = false; } nahty.clear(); kohtaus.alusta(); torilokit.alusta(); },
-    kello(s, suunta) { kohtaus.kello(s, suunta); },   // soittokello säikäyttää rotan pois kiskoilta
-    aaneksi(f) { aani = f; }, kohtaus, torilokit,
+    alusta() { for (const p of polut) { piilota(p); p.arvottu = false; } nahty.clear(); for (const q of kohtaukset) { q.arvottu = false; q.k.alusta(); } torilokit.alusta(); },
+    kello(s, suunta) { for (const q of kohtaukset) q.k.kello(s, suunta); },   // soittokello säikäyttää rotan pois kiskoilta
+    aaneksi(f) { aani = f; }, kohtaus, kohtaukset, torilokit,
     tuo(p) { p.arvottu = true; return p.e ?? ilmesty(p); }, // testejä varten
   };
 }

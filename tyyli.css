@@ -68,8 +68,22 @@ legend { padding: 0; }
 #paivitys.uusi button { background: var(--muste); border-color: var(--muste); }
 #paivitys.uusi button:hover:not(:disabled) { background: #2b3239; }
 .alarivi { margin-top: auto; position: sticky; bottom: 0; z-index: 1; flex: none; box-sizing: border-box; height: calc(46px + max(12px, env(safe-area-inset-bottom))); padding-top: 8px; background: var(--sini); } /* palaute aina vasemmassa alakulmassa */
-#palaute { display: inline-block; box-sizing: border-box; height: 38px; line-height: 35px; padding: 0 14px; border: 1.5px solid #ffffff80; border-radius: 6px; color: #fff; font-size: .88rem; font-weight: 650; text-decoration: none; }
-#palaute:hover, #palaute:focus-visible { background: #ffffff1a; }
+#palaute, .alarivi .asetuksiin { display: inline-block; background: none; box-sizing: border-box; height: 38px; line-height: 35px; padding: 0 14px; border: 1.5px solid #ffffff80; border-radius: 6px; color: #fff; font-size: .88rem; font-weight: 650; text-decoration: none; }
+#palaute { margin-left: 8px; }
+#palaute:hover, #palaute:focus-visible, .alarivi .asetuksiin:hover:not(:disabled) { background: #ffffff1a; }
+/* asetukset */
+#asetukset { width: min(440px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); overflow-y: auto; margin: auto; padding: 22px 24px; border: 1px solid var(--line); border-radius: 12px; background: var(--sini); color: #fff; }
+#asetukset[open] { display: grid; gap: 18px; }
+#asetukset::backdrop { background: #0d234766; }
+#asetukset h2 { outline: none; font-size: 1.5rem; font-weight: 750; font-stretch: 82%; }
+#asetukset .rivi { grid-template-columns: 136px 1fr; }
+.liuku { display: grid; grid-template-columns: 1fr 3.2em; gap: 12px; align-items: center; }
+.liuku input { width: 100%; height: 40px; margin: 0; accent-color: var(--accent); cursor: pointer; }
+.liuku output { text-align: right; font-variant-numeric: tabular-nums; }
+#asvalmis { min-height: 48px; font-size: 1rem; font-weight: 750; background: var(--accent); color: var(--muste); border: 0; border-radius: 8px; }
+#asvalmis:hover { background: #ffd84f; }
+@media (max-width: 440px) { #asetukset { padding: 18px 16px; } #asetukset .rivi { grid-template-columns: 1fr; gap: 6px; } #asetukset .rivi legend { float: none; margin-bottom: 6px; } #asetukset .rivi > :not(legend, label) { grid-column: 1; grid-row: auto; } }
+@media (max-height: 480px) { #asetukset { padding: 14px 20px; } #asetukset[open] { gap: 10px; } #asetukset .pieni { display: none; } }
 /* latausruutu */
 #lataus { position: fixed; inset: 0; z-index: 9; background: var(--sini); display: grid; place-content: center; gap: 16px; padding: 24px; transition: opacity .6s; }
 #lataus.pois { opacity: 0; pointer-events: none; }
@@ -123,7 +137,14 @@ body[data-nakyma=ohjaamo] #kahva { bottom: 33.5%; }
 #kahva[data-laji="veto"] i[data-paalla="true"] { background: #6fd08c; }
 #kahva[data-laji="jarru"] i[data-paalla="true"] { background: #ff8a66; }
 #kahva b { padding: 0 5px; border-radius: 4px; background: #0d2347b8; font-size: 12px; line-height: 1.3; font-variant-numeric: tabular-nums; }
-#kahva[data-auto="true"] { opacity: .6; }
+#kahva[data-auto="true"] :is(b, div) { opacity: .6; }
+#opaste { display: flex; align-items: center; gap: 5px; margin-bottom: 3px; padding: 2px 7px 2px 3px; border-radius: 14px; background: #0b0c0de0; color: #fffdf4; }
+#opaste[hidden] { display: none; }
+#opaste svg { width: 24px; height: 24px; }
+#opaste svg text { font: 700 19px Archivo, Arial, sans-serif; text-anchor: middle; fill: #fffdf4; }
+#opaste svg path { fill: none; stroke: #fffdf4; stroke-width: 3.2; }
+#opaste em { font-style: normal; font-size: 12px; font-variant-numeric: tabular-nums; }
+#opaste:not([data-tila="seis"]) text, #opaste:not([data-tila="viiva"]) .v, #opaste:not([data-tila="nuoli"]) .n { display: none; }
 .sormelle { display: none; }
 @media (pointer: coarse) { .hiirelle { display: none; } .sormelle { display: inline; } }
 .kojelauta { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); width: min(94vw, 760px); padding: 12px 14px; }

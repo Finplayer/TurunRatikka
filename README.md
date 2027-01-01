@@ -28,6 +28,7 @@ Avaa sitten selaimessa http://localhost:8139/. Asennuksia tai kääntämistä ei
 | `C` | vaihda kameraa: ohjaamo, matkustamo, ulkoa, ylhäältä, vapaa |
 | `K` | soita ratikan kelloa |
 | `M` | äänet päälle ja pois |
+| `H` | piilota tai näytä valikot |
 | `T` | vuorokaudenaika: aamu, päivä, ilta, yö |
 | `Esc` | etusivun valikko; ajo jää odottamaan |
 | `R` | aloita ajo alusta |
@@ -59,6 +60,7 @@ Etusivulla lukee version numero. Peli tarkistaa kymmenen minuutin välein, onko 
 | `hiiri.js` | kameran ohjaus hiirellä ja sormilla |
 | `aanet.js`, `aanilahteet.js` | äänet: ratikka, ovet, matkustajat ja kaupunki, kaikki koodilla laskettuja |
 | `elaimet.js`, `elainmallit.js`, `elainpolut.js` | kettu, rusakko ja rotta: käytös, mallit ja kulkureitit |
+| `opastimet.js` | ratikan liikennevalot 13 risteyksessä; toiminta on tiedostossa `ajo.js` |
 | `linnut.js`, `rottakohtaus.js` | Kauppatorin lokit sekä rotta raiteella ja siitä riitelevät lokit ja naakat |
 | `merkkitalot/` | käsin tehdyt tunnistettavat rakennukset, myös grillikioski ja thairuokakioski |
 | `matkustajat.js` | matkustajat laitureilla, ovilla ja kyydissä |

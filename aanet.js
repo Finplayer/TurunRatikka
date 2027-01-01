@@ -16,7 +16,7 @@ export function teeAanet({ rata, d, ajo, ratikka, matkustajat, puita, vedet, pai
   const { t } = ajo, ainekset = teeAinekset();
   const saumat = [...d.sillat.flatMap(([a, b]) => [[a, 1], [b, 1]]), ...d.pysakit.flatMap(p => [[p.m - 27, .45], [p.m + 27, .45]])];
   const akselit = ratikka.mitat.telit.flatMap(x => [x - AKSELIVALI, x + AKSELIVALI]);
-  let c = null, A = null, N = null, paalla = true, koe = false, edel = null, kiihtyvyys = 0, laskuri = 0, puut = 0, vesi = 0, vaki = { ulkona: 0, sisalla: 0, ovella: 0 };
+  let c = null, A = null, N = null, paalla = true, voima = .6, koe = false, edel = null, kiihtyvyys = 0, laskuri = 0, puut = 0, vesi = 0, vaki = { ulkona: 0, sisalla: 0, ovella: 0 };
   let kuulutettu = null, painettu = null, lintu = 2, lokki = 5, lyonti = 4, lyonteja = 3, edellinen = '', askelia = 0, puhuja = null;
   const V = new THREE.Vector3(), O = new THREE.Vector3(), P = new THREE.Vector3();
 
@@ -28,7 +28,7 @@ export function teeAanet({ rata, d, ajo, ratikka, matkustajat, puita, vedet, pai
   const aalto = l => c.createPeriodicWave(new Float32Array(l.length), new Float32Array(l));
 
   function rakenna() {
-    const n = {}, sr = c.sampleRate, puristin = c.createDynamicsCompressor(); puristin.threshold.value = -16; puristin.ratio.value = 4; puristin.connect(c.destination);
+    const n = {}, sr = c.sampleRate, puristin = c.createDynamicsCompressor(); puristin.threshold.value = -16; puristin.ratio.value = 4; n.voima = vahvistin(voima * voima, c.destination); puristin.connect(n.voima);   // pelaajan säätö vasta puristimen jälkeen, jotta se vaikuttaa koko matkalla
     n.paa = vahvistin(0, puristin);
     n.sisa = vahvistin(0, n.paa);                                        // kuuluu vain ratikan sisällä
     n.ulkosuodin = suodin('lowpass', 18000, .3, n.ulkotaso = vahvistin(1, n.paa));   // seinät vaimentavat ulkoäänet
@@ -63,7 +63,7 @@ export function teeAanet({ rata, d, ajo, ratikka, matkustajat, puita, vedet, pai
   // kuulutus puhutaan vain, jos laitteessa on oma suomenkielinen ääni; tekstiä ei lähetetä verkkoon
   function puhu(teksti) {
     const l = globalThis.speechSynthesis?.getVoices().filter(v => v.lang.toLowerCase().startsWith('fi') && v.localService) ?? []; if (!l.length) return;
-    const u = new SpeechSynthesisUtterance(teksti); u.voice = l[0]; u.lang = 'fi-FI'; u.rate = .95; u.volume = .8; clearTimeout(puhuja);
+    const u = new SpeechSynthesisUtterance(teksti); u.voice = l[0]; u.lang = 'fi-FI'; u.rate = .95; u.volume = Math.min(1, voima * 1.2); clearTimeout(puhuja);
     puhuja = setTimeout(() => speechSynthesis.speak(u), 1500);
   }
   const vaiti = () => { clearTimeout(puhuja); globalThis.speechSynthesis?.cancel(); };
@@ -129,6 +129,8 @@ export function teeAanet({ rata, d, ajo, ratikka, matkustajat, puita, vedet, pai
       const K = globalThis.AudioContext ?? globalThis.webkitAudioContext; if (!konteksti && !K) return;
       if (konteksti || !c) { c = konteksti ?? new K(); koe = !!konteksti; N = null; edel = null; c.resume?.().catch?.(() => {}); A = await ainekset; if (!N) rakenna(); } else if (c.state !== 'running') c.resume().catch(() => {});
     },
+    get voimakkuus() { return voima; },
+    saada(x) { voima = rajaa(x, 0, 1); if (N) kohti(N.voima.gain, voima * voima, .03); },   // 0..1, neliö tuntuu korvassa tasaiselta
     kytke(x) { paalla = x; if (!x) vaiti(); },
     tauko(x) { if (!c) return; if (x) { vaiti(); c.suspend(); } else c.resume().catch(() => {}); },
     kello() { if (N && paalla && (koe || c.state === 'running')) { soita('kello', .42, [N.ratikka]); soita('kello', .13, [N.sisa]); } },

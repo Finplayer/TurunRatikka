@@ -297,7 +297,7 @@ export function teeRakenteet(renderer, scene, d, rata, aineet) {
     ...d.tunnelit.flatMap(([a, b]) => Array.from({ length: Math.floor((b - a) / 8) }, (_, i) => [...P(a + 7 + i * 8, 0, 0), 1.3, 13])),
   ];
   return {
-    valopisteet,
+    kadut, valopisteet,
     yo(y) { langat.uniforms.uVari.value.set('#2c3133').lerp(new THREE.Color('#090c11'), y).convertLinearToSRGB(); },
     lanka_aine: langat,
     paivita(s) {

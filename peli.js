@@ -4,6 +4,7 @@ import { RAIDEVALI, teeAjo, teeRata } from './ajo.js';
 import { teeAanet } from './aanet.js';
 import { leikkaus } from './aineet.js';
 import { teeElaimet } from './elaimet.js';
+import { RISTEYKSET, teeOpastimet } from './opastimet.js';
 import { teeHiiri } from './hiiri.js';
 import { VENEET } from './kohteet.js';
 import { teeMaisema } from './maisema.js';
@@ -76,7 +77,8 @@ function naytaKahva(ajo) {
 let perilla = false, naytaIlmoitus = () => {};
 function mittarit(ajo) {
   naytaKahva(ajo);
-  const { t } = ajo;
+  const { t } = ajo, opaste = ajo.valot.seuraava(), lahella = opaste && opaste.matka < 200;
+  { const e = hae('opaste'), teksti = lahella ? `${Math.max(0, Math.round(opaste.matka / 5) * 5)} m` : ''; e.hidden = !lahella; if (lahella) { e.dataset.tila = opaste.tila; if (e.lastElementChild.textContent !== teksti) e.lastElementChild.textContent = teksti; } }
   const kmh = Math.round(t.nopeus * 3.6), r = ajo.raja();
   const seuraava = ajo.kohde();
   hae('nopeus').textContent = kmh;
@@ -88,6 +90,7 @@ function mittarit(ajo) {
   let tila = t.auto ? 'Automaattiajo käynnissä. Ota ohjat: Veto tai Jarru.' : t.vipu > 0 ? `Veto ${t.vipu}/4` : t.vipu < 0 ? `Jarru ${-t.vipu}/4` : 'Rullaus';
   if (!t.auto && t.vipu <= 0 && !t.nopeus) tila = 'Lähde liikkeelle: Veto tai W.';
   if (!t.auto && t.vipu > 0 && t.nopeus < .02 && ajo.nousu() > .02) tila = `Veto ${t.vipu}/4 · ylämäki, lisää vetoa`;
+  if (lahella && opaste.tila !== 'nuoli' && opaste.matka < 60) tila = t.nopeus < .055 ? 'Seis-opastin. Odota nuolta.' : t.auto ? tila : `${tila} · seis-opastin edessä`;
   const laiturilla = !t.auto && ajo.ovialueella();
   if (laiturilla) tila = t.nopeus < .055 && t.vipu <= 0 ? 'Laiturilla. Avaa ovet: Ovet tai O.' : `${tila} · laiturin kohdalla`;
   hae('ovet').dataset.valmis = String(laiturilla && t.nopeus < .055);
@@ -99,6 +102,7 @@ function mittarit(ajo) {
   if (t.paate) {
     const ohitettu = t.tulokset.find(p => p.virhe === null);
     tila = ohitettu ? `Ajo päättyi. ${ohitettu.nimi} jäi väliin.` : `Perillä · ${t.tulokset.length} onnistunutta pysähdystä.`;
+    if (ajo.valot.ohi) tila += ` Seis-opastimen ohi: ${ajo.valot.ohi}.`;
   }
   if (t.paate && !perilla && document.body.dataset.piilossa) naytaIlmoitus(tila, 8000);   // tilarivi on piilossa
   perilla = t.paate;
@@ -118,7 +122,7 @@ async function kaynnista() {
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   const scene = new THREE.Scene(), taivas = teeTaivas(renderer, scene);
   const kamera = new THREE.PerspectiveCamera(58, 1, .16, 1300);
-  const rata = teeRata(d.pisteet, d.langat), ajo = teeAjo(d);
+  const rata = teeRata(d.pisteet, d.langat), ajo = teeAjo(d, RISTEYKSET);
   const { t } = ajo;
   const suunta = haku.get('suunta') === '-1' ? -1 : 1;
   const lahto = d.pysakit.find(p => p.nimi === haku.get('lahto'));
@@ -138,8 +142,11 @@ async function kaynnista() {
   let nakyma = document.body.dataset.nakyma = 'vapaa', aikaNyt = 'paiva';
   const matkustajat = teeMatkustajat(scene, d, rata, ratikka, ajo, haku.has('koe') ? 7 : Date.now() % 1e6);
   matkustajat.nakyma(nakyma);
-  const elaimet = teeElaimet(scene, d, haku.has('koe') ? 7 : Date.now() % 1e6, haku.has('elaimet'), { rata, korkeus: maisema.korkeus, pituus: ratikka.mitat.pituus });
+  const elaimet = teeElaimet(scene, d, haku.has('koe') ? 7 : Date.now() % 1e6, haku.has('elaimet'), { rata, kadut: maisema.rakenteet.kadut, korkeus: maisema.korkeus, pituus: ratikka.mitat.pituus });
   ajo.pidossa(matkustajat.pida);
+  const opastimet = teeOpastimet(scene, rata, ajo);
+  let ohiajoja = 0;
+  if (haku.get('valot') === 'seis') ajo.valot.arpa = () => .3;   // kokeilua varten: valo pysäyttää aina, kun se on sallittu
   const satama = rata.kohta(0), aanet = teeAanet({
     rata, d, ajo, ratikka, matkustajat, puita: maisema.puut.maara, vedet: [...VENEET.map(([x, y]) => [x, -y, 80]), [satama[0], satama[2], 260]],
     paikat: { tori: rata.kohta(d.pysakit.find(p => p.nimi === 'Kauppatori').m) },
@@ -302,6 +309,10 @@ async function kaynnista() {
   const katseet = [...document.querySelectorAll('[data-katse]')], naytaKatse = () => paina(katseet, b => b.dataset.katse === (katse ?? (matchMedia('(pointer: coarse)').matches ? 'kuva' : 'hiiri')));
   for (const b of katseet) b.onclick = () => { katse = b.dataset.katse; muisti.kirjoita('katse', katse); naytaKatse(); };
   naytaKatse();
+  const valonapit = [...document.querySelectorAll('[data-valot]')];
+  function kytkeValot(paalla) { ajo.valot.paalla = paalla; paina(valonapit, b => (b.dataset.valot === '1') === paalla); likainen = true; }
+  for (const b of valonapit) b.onclick = () => { kytkeValot(b.dataset.valot === '1'); muisti.kirjoita('valot', b.dataset.valot); };
+  kytkeValot(muisti.lue('valot') !== '0');
   function siirry(pysakki) { // kesken ajon: ajotapa säilyy
     const auto = t.auto, paate = t.suunta > 0 ? d.pysakit.at(-1) : d.pysakit[0];
     if (pysakki === paate) alusta(-t.suunta, pysakki); else alusta(t.suunta, pysakki);   // päätepysäkiltä pääsee vain takaisin päin
@@ -338,15 +349,22 @@ async function kaynnista() {
     mittaus.kesto = mittaus.kuvia = 0;
     if (mittaus.hitaita < 2) return;
     grafiikka('kevyt');
-    ilmoita('Kuva nyki, joten grafiikka vaihtui kevyeksi. Voit vaihtaa sen takaisin valikosta.', 9000);
+    ilmoita('Kuva nyki, joten grafiikka vaihtui kevyeksi. Voit vaihtaa sen takaisin asetuksista.', 9000);
   }
   for (const b of laadut) b.onclick = () => { valittu = b.dataset.laatu; muisti.kirjoita('grafiikka', valittu); grafiikka(valittu); };
   function kytkeAanet(paalla) {
     aanet.kytke(paalla);
-    hae('aanet').textContent = paalla ? 'Äänet: päällä' : 'Äänet: pois';
+    const x = paalla ? Math.round(aanet.voimakkuus * 100) : 0; hae('voimakkuus').value = x; hae('voimaluku').textContent = x ? `${x} %` : 'Pois';
     muisti.kirjoita('aanet', paalla ? '1' : '0');
   }
-  hae('aanet').onclick = () => { aanet.kaynnista(); kytkeAanet(!aanet.paalla); };
+  function aanetPois() { aanet.kaynnista(); kytkeAanet(!aanet.paalla); ilmoita(aanet.paalla ? 'Äänet päällä' : 'Äänet pois'); }
+  hae('voimakkuus').oninput = e => { const x = e.target.value / 100; if (x) { aanet.saada(x); muisti.kirjoita('voima', String(x)); } kytkeAanet(x > 0); };
+  hae('voimakkuus').onchange = () => { aanet.kaynnista(); aanet.kello(); };   // näytteeksi soittokello
+  // asetukset aukeavat etusivulta ja kesken ajon; ajo seisoo sen ajan
+  const asetukset = hae('asetukset');
+  for (const b of document.querySelectorAll('.asetuksiin')) b.onclick = () => { b.blur(); asetukset.showModal(); };
+  hae('asvalmis').onclick = () => asetukset.close();
+  asetukset.onclick = e => { if (e.target === asetukset) asetukset.close(); };   // napautus ikkunan viereen sulkee
   hae('kello').onclick = () => { aanet.kaynnista(); aanet.kello(); elaimet.kello(t.s, t.suunta); };
   elaimet.aaneksi((nimi, voima, paikka) => aanet.elain(nimi, voima, paikka, kamera));
   for (const b of kamerat) b.onclick = () => vaihdaKamera(b.dataset.kamera);
@@ -360,11 +378,12 @@ async function kaynnista() {
     KeyW: hae('veto').onclick, ArrowUp: hae('veto').onclick,
     KeyS: hae('jarru').onclick, ArrowDown: hae('jarru').onclick,
     KeyX: hae('rullaa').onclick, Space: () => ohjaa(-4), KeyO: hae('ovet').onclick, KeyR: hae('alusta').onclick,
-    KeyA: hae('auto').onclick, KeyK: hae('kello').onclick, KeyM: hae('aanet').onclick, KeyT: seuraavaAika,
+    KeyA: hae('auto').onclick, KeyK: hae('kello').onclick, KeyM: aanetPois, KeyT: seuraavaAika,
     Escape: () => vaihdaTila('valikko'), KeyH: hae('piilota').onclick,
     KeyC: () => vaihdaKamera(kamerat[(kamerat.findIndex(b => b.dataset.kamera === nakyma) + 1) % kamerat.length].dataset.kamera),
   };
   window.addEventListener('keydown', e => {
+    if (asetukset.open) return;
     if ((e.target instanceof HTMLSelectElement && !e.code.startsWith('Key')) || e.altKey || e.ctrlKey || e.metaKey || !Object.hasOwn(toimet, e.code) || (valikossa() && !['KeyT', 'KeyM'].includes(e.code))) return;
     if (e.code === 'Space' && e.target instanceof HTMLButtonElement) return;
     e.preventDefault();
@@ -372,6 +391,7 @@ async function kaynnista() {
   });
   window.addEventListener('resize', koko);
   grafiikka(valittu ?? (matchMedia('(pointer: coarse)').matches ? 'kevyt' : 'tarkka'));   // puhelin ja tabletti aloittavat kevyellä
+  { const x = Number(muisti.lue('voima')); if (x > 0 && x <= 1) aanet.saada(x); }
   kytkeAanet(muisti.lue('aanet') !== '0');
   const aikaAlussa = haku.get('aika') ?? muisti.lue('aika');
   vaihdaAika(Object.hasOwn(AJAT, aikaAlussa ?? '') ? aikaAlussa : 'paiva');
@@ -389,13 +409,13 @@ async function kaynnista() {
   let aika = performance.now(), jaannos = 0, viimeRuutu = t.s, vakiLiikkuu = true;
   document.addEventListener('visibilitychange', () => { aika = performance.now(); jaannos = 0; aanet.tauko(document.hidden); });
   if (haku.has('koe')) { // testien kahva
-    window.koe = { vaihdaAika, vaihdaTila, VALO, THREE, ajo, ratikka, kamera, scene, renderer, rata, maisema, taivas, d, ohjain, matkustajat, elaimet, aanet, asento, leikkaus, vaihdaKamera, grafiikka, askel(s) { for (let i = 0; i < s * 50; i++) ajo.askel(.02); maisema.paivita(t.s, t.suunta); }, siirra(m) { t.s = m; t.seis = 0; t.seuraava = Math.max(1, t.pysakit.findIndex(p => (p.m - m) * t.suunta > 0)); matkustajat.alusta(); maisema.paivita(m, t.suunta); } };
+    window.koe = { opastimet, vaihdaAika, vaihdaTila, VALO, THREE, ajo, ratikka, kamera, scene, renderer, rata, maisema, taivas, d, ohjain, matkustajat, elaimet, aanet, asento, leikkaus, vaihdaKamera, grafiikka, askel(s) { for (let i = 0; i < s * 50; i++) ajo.askel(.02); maisema.paivita(t.s, t.suunta); }, siirra(m) { t.s = m; t.seis = 0; ajo.valot.alusta(); t.seuraava = Math.max(1, t.pysakit.findIndex(p => (p.m - m) * t.suunta > 0)); matkustajat.alusta(); maisema.paivita(m, t.suunta); } };
   }
   requestAnimationFrame(function ruutu(nyt) {
     requestAnimationFrame(ruutu);   // heti alussa: yksittäinen virhe ei pysäytä peliä
-    const rakennettiin = maisema.rakenteet.tyo(), dt = valikossa() ? 0 : Math.min(Math.max(0, nyt - aika) / 1000, .08) * kerroin;
+    const rakennettiin = maisema.rakenteet.tyo(), dt = valikossa() || asetukset.open ? 0 : Math.min(Math.max(0, nyt - aika) / 1000, .08) * kerroin;
     if (valikossa() && pyorii) { ohjain.kierto = keskikulma + .28 * keskikulma / .62 * Math.sin(nyt / 9000); likainen = true; }
-    if (likainen || rakennettiin || vakiLiikkuu || t.nopeus > 0 || t.vipu > 0 || t.auto || t.seis > 0) {
+    if (likainen || rakennettiin || vakiLiikkuu || t.nopeus > 0 || t.vipu > 0 || t.auto || t.seis > 0 || ajo.valot.seuraava()?.matka < 210) {
       jaannos += dt;
       while (jaannos >= .02) {
         ajo.askel(.02);
@@ -406,7 +426,9 @@ async function kaynnista() {
         viimeRuutu = t.s;
       }
       likainen = false;
-      asento();
+      asento(); opastimet.paivita();
+      if (ajo.valot.ohi > ohiajoja) ilmoita('Ajoit seis-opastimen ohi.', 5000);
+      ohiajoja = ajo.valot.ohi;
       { const a = matkustajat.askel(dt), b = elaimet.askel(dt, t.s, rata.kohta(t.s), t.nopeus, t.suunta); vakiLiikkuu = (a || b) && !valikossa(); }
       taivas.paivita(nyt / 1000, asema, kamera);
       maisema.aika(nyt / 1000);

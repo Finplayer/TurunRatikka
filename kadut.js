@@ -153,6 +153,8 @@ export function teeKadut(d, rata, askeleet) {
 
   return {
     suojatiet: K.suojatiet,
+    reunat,   // [ratakaista, ajorata, reunakivi, ...] radan keskeltä; m = 1 oikea, -1 vasen
+    korkeus(s, sivu) { const e = reunat(s, sivu < 0 ? -1 : 1), x = Math.abs(sivu); return maa(s, sivu) + (x < e[0] ? KIVI : x < e[2] ? AJO : AJO + nousu(s)); },   // pinnan korkeus kiskosta
     piirra(k, merkit, a, b) {
       for (const [q, w] of K.osuudet) { const x = Math.max(a, q), y = Math.min(b, w); if (y - x > .5) pinnat(k, x, y); }
       if (K.osuudet[0][0] < b && K.osuudet.at(-1)[1] > a) merkinnat(merkit, a, b);

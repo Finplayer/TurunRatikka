@@ -43,8 +43,67 @@ export function teeRata(pisteet, langat = []) {
   return { pituus, kohta, suunta, lanka };
 }
 
-export function teeAjo(reitti) {
+// Liikennevalot: opastin lepää S-asennossa, ratikka ilmoittautuu PYYNTO metriä ennen ja saa nuolen
+const KEULA = 13.4;      // m ratikan keskeltä keulaan
+const PYYNTO = 200, VIIVE = 1.2;          // m, s nuoleen, kun ei tarvitse odottaa
+const ODOTUS = [5, 12], ODOTTAA = 1 / 3;  // s seisontaa ja kuinka usein valo pysäyttää
+const LAHELLA = 15;      // m, tästä odotus alkaa kulua; pysäkillä tai jonossa seisova odottaa kauempanakin
+function teeValot(risteykset, t, ajo) {
+  const v = { paalla: true, arpa: Math.random, ohi: 0, viimeksi: null, risteykset };
+  let tilat, odotti;
+  v.alusta = () => { tilat = risteykset.map(() => ({ tila: 'seis', aika: 0, jono: null, ohitettu: false })); odotti = false; v.ohi = 0; v.viimeksi = null; };
+  const paikka = i => t.suunta > 0 ? risteykset[i].meno : risteykset[i].paluu;
+  const matka = i => (paikka(i) - t.s) * t.suunta - KEULA;   // keulasta opastimeen
+  // seuraava opastin edessä: { i, tila, matka }
+  v.seuraava = () => {
+    if (!v.paalla || t.paate) return null;
+    let paras = null;
+    for (let i = 0; i < risteykset.length; i++) { const e = matka(i); if (!tilat[i].ohitettu && e > -1 && (!paras || e < paras.matka)) paras = { i, tila: tilat[i].tila, matka: e }; }
+    return paras;
+  };
+  v.tila = (i, suunta) => suunta === t.suunta ? tilat[i].tila : 'seis';
+  // pysäkki ennen opastinta: nuolta pyydetään vasta, kun ovet sulkeutuvat tai pysäkki ajetaan ohi
+  const pysakkiEdessa = i => {
+    if ((paikka(i) - ajo.kohde().m) * t.suunta <= 0) return false;
+    return t.seis > 0 ? t.seis > VAROITUS : !(ajo.jaljella() < 0 && t.nopeus > 3) && ajo.jaljella() > -OVIALUE;
+  };
+  v.askel = (dt, s0) => {
+    if (!v.paalla || t.paate) return;
+    for (let j = 0; j < risteykset.length; j++) { // ajojärjestyksessä, jotta kahta S:ää ei arvota peräkkäin
+      const i = t.suunta > 0 ? j : risteykset.length - 1 - j, q = tilat[i], e = matka(i), ennen = e + (t.s - s0) * t.suunta;
+      if (q.ohitettu) { // risteys vapautuu, kun perä on ohi: viiva ja sitten S
+        const pera = (t.s - (t.suunta > 0 ? risteykset[i].b : risteykset[i].a)) * t.suunta - KEULA;
+        if (q.tila !== 'seis' && pera > 0) { if (q.tila === 'nuoli') { q.tila = 'viiva'; q.aika = 0; } else if ((q.aika += dt) > 2.5) q.tila = 'seis'; }
+        continue;
+      }
+      if (e < -20) { q.ohitettu = true; q.tila = 'seis'; continue; }   // siirretty suoraan ohi
+      if (ennen > 0 && e <= 0 && ennen - e < 2) { // keula ohitti opastimen
+        q.ohitettu = true;
+        if (q.tila !== 'nuoli') { v.ohi++; v.viimeksi = risteykset[i].nimi; q.tila = 'seis'; }
+        continue;
+      }
+      if (e > PYYNTO || e <= 0) continue;
+      if (q.tila === 'nuoli') { // jos ratikka jää seisomaan, vuoro menee muille
+        q.aika = t.nopeus < .5 && t.seis <= 0 ? q.aika + dt : 0;
+        if (q.aika > 25) { q.tila = 'viiva'; q.aika = 0; }
+      } else if (q.tila === 'viiva') {
+        if ((q.aika += dt) > 2.5) { q.tila = 'seis'; q.jono = 6; }
+      } else if (q.jono === null) {
+        if (pysakkiEdessa(i)) continue;
+        const odottaa = !odotti && v.arpa() < ODOTTAA; odotti = odottaa;
+        q.odottaa = odottaa; q.jono = odottaa ? ODOTUS[0] + v.arpa() * (ODOTUS[1] - ODOTUS[0]) : VIIVE;
+      } else if (!q.odottaa || e < LAHELLA || (t.nopeus < .5 && t.seis <= 0 && e < 60)) {
+        if ((q.jono -= dt) <= 0) { q.tila = 'nuoli'; q.aika = 0; }
+      }
+    }
+  };
+  v.alusta();
+  return v;
+}
+
+export function teeAjo(reitti, risteykset = []) {
   const t = {};
+  let valot = null;
   const seis = 16;        // s, pysähdys pysäkillä
   let pida = () => false; // ovet pysyvät auki, kun matkustajia on vielä ovella
   const perusraja = 40;   // km/h katuradalla (arvio)
@@ -57,6 +116,7 @@ export function teeAjo(reitti) {
       suunta, pysakit, s: pysakit[0].m, nopeus: 0, vipu: 0, auto: false,
       seuraava: 0, seis, kiire: false, paate: false, tulokset: [],
     });
+    valot?.alusta();
   }
   // kahvan asento näytölle: -4 = täysi jarru, 4 = täysi veto; automaatin asento on liukuva
   const kahva = () => t.auto ? (t.seis > 0 || t.paate ? 0 : t.kahva ?? 0) : t.vipu;
@@ -101,7 +161,8 @@ export function teeAjo(reitti) {
     kirjaa(true);
     return true;
   }
-  function askel(dt) {
+  function askel(dt) { const s0 = t.s; liiku(dt); valot.askel(dt, s0); }
+  function liiku(dt) {
     if (t.paate) return;
     if (t.seis > 0) {
       if (t.kiire && t.seis > VAROITUS && t.seis < seis - 1.6) t.seis = VAROITUS;
@@ -121,6 +182,8 @@ export function teeAjo(reitti) {
         const matka = (m - t.s) * t.suunta;
         if (matka >= 0 && matka < 250) tavoite = Math.min(tavoite, Math.sqrt(((r - 1) / 3.6) ** 2 + 2 * .55 * matka));
       }
+      const o = valot.seuraava();
+      if (o && o.tila !== 'nuoli') tavoite = Math.min(tavoite, Math.sqrt(2 * .64 * Math.max(0, o.matka - 2.3)));
       a = Math.min(.82, Math.max(-1.16, (tavoite - v) * 2.4));
       t.kahva = a < 0 ? a / .29 : a / VETO[4] * 4;
     }
@@ -144,5 +207,6 @@ export function teeAjo(reitti) {
     return Math.max(0, Math.min(1, (seis - t.seis) / .9, t.seis / .9));
   };
   alusta();
-  return { t, kahva, alusta, ohjaa, automaatti, askel, kohde, jaljella, raja, ovi, nousu, ovialueella, ovinappi, pidossa(f) { pida = f; } };
+  valot = teeValot(risteykset, t, { kohde, jaljella });
+  return { t, valot, kahva, alusta, ohjaa, automaatti, askel, kohde, jaljella, raja, ovi, nousu, ovialueella, ovinappi, pidossa(f) { pida = f; } };
 }
