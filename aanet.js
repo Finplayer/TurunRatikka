@@ -17,7 +17,7 @@ export function teeAanet({ rata, d, ajo, ratikka, matkustajat, puita, vedet, pai
   const saumat = [...d.sillat.flatMap(([a, b]) => [[a, 1], [b, 1]]), ...d.pysakit.flatMap(p => [[p.m - 27, .45], [p.m + 27, .45]])];
   const akselit = ratikka.mitat.telit.flatMap(x => [x - AKSELIVALI, x + AKSELIVALI]);
   let c = null, A = null, N = null, paalla = true, voima = .6, koe = false, edel = null, kiihtyvyys = 0, laskuri = 0, puut = 0, vesi = 0, vaki = { ulkona: 0, sisalla: 0, ovella: 0 };
-  let kuulutettu = null, painettu = null, lintu = 2, lokki = 5, lyonti = 4, lyonteja = 3, edellinen = '', askelia = 0, puhuja = null;
+  let kuulutettu = null, painettu = null, lintu = 2, lokki = 5, lyonti = 4, lyonteja = 3, edellinen = '', askelia = 0, puhuja = null, viheltaa = null, vihellyksia = 0;
   const V = new THREE.Vector3(), O = new THREE.Vector3(), P = new THREE.Vector3();
 
   const kohti = (q, v, h = .07) => q.setTargetAtTime(v, c.currentTime, h);
@@ -32,7 +32,7 @@ export function teeAanet({ rata, d, ajo, ratikka, matkustajat, puita, vedet, pai
     n.paa = vahvistin(0, puristin);
     n.sisa = vahvistin(0, n.paa);                                        // kuuluu vain ratikan sisällä
     n.ulkosuodin = suodin('lowpass', 18000, .3, n.ulkotaso = vahvistin(1, n.paa));   // seinät vaimentavat ulkoäänet
-    n.ulko = vahvistin(1, n.ulkosuodin);
+    n.ulko = vahvistin(1, n.ulkosuodin); n.lasi = suodin('lowpass', 2200, .4, n.sisa);
     // katujen kaiku; alikulussa voimakkaampi
     const L = sr * 1.3 | 0, k = new AudioBuffer({ length: L, sampleRate: sr, numberOfChannels: 2 });
     for (let m = 0; m < 2; m++) { const y = new Float32Array(L); for (let i = 0; i < L; i++) { const s = i / sr; y[i] = (Math.random() * 2 - 1) * Math.exp(-s * 5.2) * Math.min(1, s / .02) * .03; } k.copyToChannel(y, m); }
@@ -134,6 +134,17 @@ export function teeAanet({ rata, d, ajo, ratikka, matkustajat, puita, vedet, pai
     kytke(x) { paalla = x; if (!x) vaiti(); },
     tauko(x) { if (!c) return; if (x) { vaiti(); c.suspend(); } else c.resume().catch(() => {}); },
     kello() { if (N && paalla && (koe || c.state === 'running')) { soita('kello', .42, [N.ratikka]); soita('kello', .13, [N.sisa]); } },
+    huuto(nimi, voima, paikka, kamera, sisalla) { // suuttunut matkustaja laiturilla; ohjaamoon kuuluu lasin läpi
+      if (!N || !paalla || (c.state !== 'running' && !koe)) return; const m = V.fromArray(paikka).distanceTo(kamera.position); if (m > 120) return;
+      const g = voima / (1 + (m / 16) ** 1.2), o = { nopeus: .93 + Math.random() * .14, pan: rajaa(V.applyMatrix4(kamera.matrixWorldInverse).x / (m + 1), -1, 1) * .8 };
+      soita(nimi, g, [N.ulko, N.kaiku], o); if (sisalla) soita(nimi, g * .45, [N.lasi], o);
+    },
+    vihella() { // nappi aloittaa ja lopettaa; joka kerta puolisävelaskel korkeammalta. Palauttaa true, kun viheltely alkoi
+      if (!N || !paalla || (c.state !== 'running' && !koe)) return false;
+      if (viheltaa) { const q = viheltaa; viheltaa = null; q.g.gain.setTargetAtTime(0, c.currentTime, .03); q.s.stop(c.currentTime + .2); return false; }
+      const s = c.createBufferSource(), g = vahvistin(.3); s.buffer = A.vihellys; s.playbackRate.value = 2 ** (vihellyksia++ % 8 / 12); liita(g, vahvistin(1, N.sisa), vahvistin(.5, N.ratikka)); s.connect(g); s.start();
+      const q = viheltaa = { s, g }; s.onended = () => { g.disconnect(); if (viheltaa === q) viheltaa = null; }; return true;
+    },
     elain(nimi, voima, paikka, kamera) { // linnun ääni omasta paikastaan
       if (!N || !paalla || (c.state !== 'running' && !koe)) return; const m = V.fromArray(paikka).distanceTo(kamera.position); if (m > 140) return;
       soita(nimi, voima / (1 + (m / 14) ** 1.3), [N.ulko, N.kaiku], { nopeus: .92 + Math.random() * .16, pan: rajaa(V.applyMatrix4(kamera.matrixWorldInverse).x / (m + 1), -1, 1) * .8 });

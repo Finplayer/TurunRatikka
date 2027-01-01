@@ -63,7 +63,10 @@ Etusivulla lukee version numero. Peli tarkistaa kymmenen minuutin välein, onko 
 | `opastimet.js` | ratikan liikennevalot 13 risteyksessä; toiminta on tiedostossa `ajo.js` |
 | `linnut.js`, `rottakohtaus.js` | Kauppatorin lokit sekä rotta raiteella ja siitä riitelevät lokit ja naakat |
 | `merkkitalot/` | käsin tehdyt tunnistettavat rakennukset, myös grillikioski ja thairuokakioski |
-| `matkustajat.js` | matkustajat laitureilla, ovilla ja kyydissä |
+| `matkustajat.js` | matkustajat laitureilla, ovilla ja kyydissä; suuttuvat, kun pysäkki ajetaan ohi |
+| `hahmo.js` | ihmisen muoto, vaatteet, kasvot ja asennot (tarkka läheltä, kevyt kaukaa) |
+| `huudot.js` | huudot ja viheltely, koodilla laskettuja |
+| `tahdet.js` | oikeat tähdet Tycho-2-luettelosta |
 | `maisema.js` | kaupunki 500 m:n ruutuina ajon aikana |
 | `rakenteet.js` | kiskot, laiturit, sillat, pylväät ja ajolanka |
 | `julkisivut.js`, `puut.js`, `kohteet.js`, `taivas.js`, `aineet.js` | talot, puut, tunnetut paikat, taivas ja pinnat |

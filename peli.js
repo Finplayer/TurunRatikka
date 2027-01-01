@@ -16,7 +16,7 @@ import { VALO, valaise } from './valot.js';
 const hae = id => document.getElementById(id);
 const kamerat = [...document.querySelectorAll('[data-kamera]')];
 // Kevyt grafiikka hitaalle koneelle: ei varjoja eikä lähipuiden 3D-malleja, pienempi tarkkuus
-const GRAFIIKKA = { tarkka: { tarkkuus: 1.5, varjot: 4096, puut: true }, kevyt: { tarkkuus: 1, varjot: 0, puut: false } };
+const GRAFIIKKA = { tarkka: { tarkkuus: 1.5, varjot: 4096, puut: true, ihmiset: 14 }, kevyt: { tarkkuus: 1, varjot: 0, puut: false, ihmiset: 7 } };
 
 // Pieni muisti selaimessa: valinnat säilyvät käyntikerrasta toiseen (yksityisessä selauksessa eivät)
 const muisti = { lue(k) { try { return localStorage.getItem(k); } catch { return null; } }, kirjoita(k, v) { try { localStorage.setItem(k, v); } catch { /* ei tallennusta */ } } };
@@ -286,7 +286,7 @@ async function kaynnista() {
   function grafiikka(nimi) {
     const g = GRAFIIKKA[nimi];
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, g.tarkkuus));
-    taivas.varjot(g.varjot);
+    taivas.varjot(g.varjot); matkustajat.katsoja(kamera, g.ihmiset);
     maisema.puut.tarkkuus(g.puut);
     taso = nimi; paina(laadut, b => b.dataset.laatu === nimi);
     maisema.paivita(t.s, t.suunta);
@@ -367,6 +367,8 @@ async function kaynnista() {
   asetukset.onclick = e => { if (e.target === asetukset) asetukset.close(); };   // napautus ikkunan viereen sulkee
   hae('kello').onclick = () => { aanet.kaynnista(); aanet.kello(); elaimet.kello(t.s, t.suunta); };
   elaimet.aaneksi((nimi, voima, paikka) => aanet.elain(nimi, voima, paikka, kamera));
+  matkustajat.aaneksi((nimi, voima, paikka) => aanet.huuto(nimi, voima, paikka, kamera, ['ohjaamo', 'matkustamo'].includes(nakyma)));
+  hae('vihella').onclick = () => { aanet.kaynnista(); aanet.vihella(); };
   for (const b of kamerat) b.onclick = () => vaihdaKamera(b.dataset.kamera);
   // valikot piiloon: automaattiajossa ja katselussa jää vain Näytä-nappi, itse ajettaessa myös ajonapit (tyyli.css)
   const piilossa = () => document.body.dataset.piilossa === '1';
@@ -378,7 +380,7 @@ async function kaynnista() {
     KeyW: hae('veto').onclick, ArrowUp: hae('veto').onclick,
     KeyS: hae('jarru').onclick, ArrowDown: hae('jarru').onclick,
     KeyX: hae('rullaa').onclick, Space: () => ohjaa(-4), KeyO: hae('ovet').onclick, KeyR: hae('alusta').onclick,
-    KeyA: hae('auto').onclick, KeyK: hae('kello').onclick, KeyM: aanetPois, KeyT: seuraavaAika,
+    KeyA: hae('auto').onclick, KeyK: hae('kello').onclick, KeyV: hae('vihella').onclick, KeyM: aanetPois, KeyT: seuraavaAika,
     Escape: () => vaihdaTila('valikko'), KeyH: hae('piilota').onclick,
     KeyC: () => vaihdaKamera(kamerat[(kamerat.findIndex(b => b.dataset.kamera === nakyma) + 1) % kamerat.length].dataset.kamera),
   };

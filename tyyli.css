@@ -209,7 +209,7 @@ kbd { display: inline-block; min-width: 1.65em; margin-left: .3em; padding: .08e
 body[data-piilossa] #piilota .esiin { display: inline; }
 @media (max-width: 960px) { #piilota .lisa { display: none; } }
 @media (min-width: 761px) and (max-width: 800px) { .ylanapit { left: 12px; } .kamerat { right: 12px; } }
-body[data-piilossa] :is(.reitti, .kamerat, #katu, .ylanapit button:not(#piilota), #tila, .seuraava, #auto, #kello, #alusta, .ohjaimet kbd) { display: none; }
+body[data-piilossa] :is(.reitti, .kamerat, #katu, .ylanapit button:not(#piilota), #tila, .seuraava, #auto, #kello, #vihella, #alusta, .ohjaimet kbd) { display: none; }
 body[data-piilossa] #kahva[data-auto="true"], body[data-piilossa] #kahva[data-auto="true"] ~ .kojelauta { display: none; }
 body[data-piilossa] #piilota { background: #16335fb3; }
 body[data-piilossa] .kojelauta { width: min(94vw, 440px); padding: 0; background: none; border: 0; }

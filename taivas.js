@@ -2,6 +2,7 @@
 // Taivas pilvineen, aurinko varjoineen, usva ja kaukainen metsänreuna
 import * as THREE from 'three';
 import { asetaYo } from './valot.js';
+import { teeTahdet } from './tahdet.js';
 
 // Vuorokaudenajat. Päivä on heinäkuun iltapäivä lounaasta. suunta = x itään, y ylös, z etelään; yo 0..1 sytyttää valot
 export const AJAT = {
@@ -10,6 +11,20 @@ export const AJAT = {
   ilta: { nimi: 'Ilta', suunta: [-.9, .13, -.3], valo: '#ff9e58', voima: 2.3, taivas: '#41608f', horis: '#f0ad7c', hehku: '#ff8a3c', pilvi: '#f7b48c', usva: '#c79d85', metsa: [.33, .31, .34], hemi: ['#c3b8bf', '#6a5b52', .5], ymp: .8, kuvaus: 1.06, yo: .5 },
   yo: { nimi: 'Yö', suunta: [-.4, .5, .5], valo: '#9db8e8', voima: .42, taivas: '#0b1730', horis: '#22344f', hehku: '#3a5078', pilvi: '#26344c', usva: '#1a2536', metsa: [.045, .065, .09], hemi: ['#6f86b4', '#2c2d33', .42], ymp: .7, kuvaus: 1.35, yo: 1 },
 };
+
+const helsinki = new Intl.DateTimeFormat('en-GB', {
+  timeZone: 'Europe/Helsinki', year: 'numeric', month: 'numeric', day: 'numeric',
+  timeZoneName: 'longOffset',
+});
+
+function suomenIlta(paiva) {
+  const osat = Object.fromEntries(helsinki.formatToParts(paiva).map(({ type, value }) => [type, value]));
+  const ilta = Date.UTC(+osat.year, +osat.month - 1, +osat.day, 23);
+  const vyohyke = helsinki.formatToParts(ilta).find(osa => osa.type === 'timeZoneName').value;
+  const [, etumerkki, tunti, minuutti] = /GMT([+-])(\d\d):(\d\d)/.exec(vyohyke);
+  const ero = (+tunti * 60 + +minuutti) * (etumerkki === '+' ? 1 : -1);
+  return ilta - ero * 60000;
+}
 
 export function teeTaivas(renderer, scene) {
   const S = new THREE.Vector3(), vari = () => ({ value: new THREE.Color() });
@@ -30,7 +45,6 @@ export function teeTaivas(renderer, scene) {
         c = mix(c, uP * (.74 + .5 * smoothstep(.7, .3, v)) + uG * pow(a, 8.) * .35, k * smoothstep(.015, .2, d.y) * .86);
         c = mix(c, vec3(dot(c, vec3(.35, .5, .15))) * vec3(1.03, 1., .94), (1. - uK) * .72);   // heijastusvalo on taivasta neutraalimpi, muuten varjot sinertävät
         c += uK * smoothstep(.99955, .9998, a) * uG * mix(26., 5., uY);
-        if (uY > .8 && uK > .5) { vec2 g = floor(d.xz / (d.y + .35) * 210.); float t = h(g); c += step(.9975, t) * smoothstep(.04, .35, d.y) * (1. - k) * vec3(.75, .82, 1.) * (h(g + 3.) * .8 + .15); }   // tähdet
         gl_FragColor = vec4(c, 1.);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
@@ -46,6 +60,20 @@ export function teeTaivas(renderer, scene) {
   kupu.frustumCulled = false; kupu.renderOrder = -10;
   scene.add(kupu);
   scene.fog = new THREE.Fog('#ffffff', 130, 900);
+
+  const tahdet = teeTahdet(u);
+  scene.add(tahdet.pisteet);
+  let viimeIlta, paivaysTarkistettu;
+  function paivitaTahdet() {
+    const nyt = Date.now(), minuutti = Math.floor(nyt / 60000);
+    if (minuutti === paivaysTarkistettu) return;
+    paivaysTarkistettu = minuutti;
+    const ilta = suomenIlta(nyt);
+    if (ilta !== viimeIlta) {
+      tahdet.aseta(new Date(ilta));
+      viimeIlta = ilta;
+    }
+  }
 
   const auri = new THREE.DirectionalLight();
   auri.castShadow = true;
@@ -73,6 +101,8 @@ export function teeTaivas(renderer, scene) {
     heijastus = pm.fromScene(ymp, 0, .1, 100); vanha?.dispose();
     renderer.toneMapping = savy; u.uK.value = 1; u.uA.value = aika;
     scene.environment = heijastus.texture; scene.environmentIntensity = a.ymp; renderer.toneMappingExposure = a.kuvaus;
+    if (nimi === 'yo') paivitaTahdet();
+    tahdet.nayta(a.yo);
     asetaYo(a.yo);
     return a;
   }
@@ -87,6 +117,7 @@ export function teeTaivas(renderer, scene) {
     },
     paivita(t, kohde, kamera) { // varjoalue seuraa ratikkaa varjokartan pisteen askelin, jottei reuna värise
       u.uA.value = t; kupu.position.copy(kamera.position);
+      if (tahdet.pisteet.visible) paivitaTahdet();
       const px = 2 * V / auri.shadow.mapSize.x, a = Math.round(kohde.dot(X) / px) * px, b = Math.round(kohde.dot(Y) / px) * px;
       auri.target.position.set(0, 0, 0).addScaledVector(X, a).addScaledVector(Y, b).addScaledVector(S, kohde.dot(S));
       auri.position.copy(auri.target.position).addScaledVector(S, 260);

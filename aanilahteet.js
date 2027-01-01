@@ -2,6 +2,7 @@
 // Äänten ainekset: silmukat ja yksittäiset äänet lasketaan koodilla, äänitteitä ei ole mukana.
 // Taajuusjakaumat, moottorin sävel, kiskonsauman kolahdus ja kaarteen kirskunta on mitattu oikeiden matalalattiaratikoiden äänitteistä (Wikimedia Commons).
 import { arpa } from './aineet.js';
+import { HUUDOT } from './huudot.js';
 
 export const SR = 44100;
 const TERSSIT = [50, 63, 80, 100, 125, 160, 200, 250, 315, 400, 500, 630, 800, 1000, 1250, 1600, 2000, 2500, 3150, 4000, 5000, 6300, 8000];
@@ -138,7 +139,7 @@ export const LINTUSAKEET = Object.keys(LINNUT).flatMap(nimi => Array.from({ leng
 export async function teeAinekset() {
   const a = {}, tyot = [];
   for (const [i, [nimi, l]] of Object.entries(JAKAUMAT).entries()) tyot.push([nimi, () => kohina(jakauma(l), 21 + i, nimi === 'kaupunki' || nimi === 'lehdet' ? 2 : 1)]);
-  tyot.push(['kirskunta', () => kohina(viivat([[1162, 6, 1], [1118, 5, .35], [2326, 9, .5], [3490, 12, .22], [4655, 14, .1]]), 71)], ['sorina', () => sorina(5)], ...Object.entries(KERRAT));
+  tyot.push(['kirskunta', () => kohina(viivat([[1162, 6, 1], [1118, 5, .35], [2326, 9, .5], [3490, 12, .22], [4655, 14, .1]]), 71)], ['sorina', () => sorina(5)], ...Object.entries(KERRAT), ...Object.entries(HUUDOT));
   for (const [nimi, f] of tyot) { a[nimi] = f(); await new Promise(r => setTimeout(r)); }
   return a;
 }
