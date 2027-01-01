@@ -9,6 +9,7 @@ import { VALO, valaise } from './valot.js';
 // liikenne.json (koe/liikenne/tee_kadut.py): jokainen kaista on oma viiva ajosuuntaan. portti = valoristeys kaistalla: viiva = pysäytysviiva, ulos = risteyksen loppu, v = autojen vuoro,
 // rata = kaistan osa, jolla ratikka voi osua autoon, ja ikkuna = samat kohdat radan metreinä
 const NAKYY = 430, AUTOJA = 90, PIIRTO = 400, KEVYT = [26, 260];   // m: kauempana risteyksestä liikennettä ei ole; enintään näin monta autoa piirretään, tätä lähempänä kameraa; samat kevyellä grafiikalla
+const yovali = () => VALO.uYo.value > .6 ? 3.2 : 1 + .6 * VALO.uYo.value;   // yöllä autoja on noin kolmasosa päivästä, illalla vähän vähemmän
 const KEULA = 13.4;                      // m ratikan keskeltä keulaan
 const VALI = [5.5, 8];                   // s keskimäärin autojen välillä: kaksi kaistaa, useampi kaista
 const KELTAINEN = 3, PUNAKELTA = 1, VIHREA = 6, VUORO = 15;   // s
@@ -67,7 +68,7 @@ function teeAlue(d, vali, scene, { ajo, satunnainen, kuvat, sedan }) {
     for (const r of risteykset.values()) Object.assign(r, { valo: 'vihrea', vaihe: satunnainen() * r.vuoroja | 0, aika: VUORO * .6 * satunnainen() });
     for (const q of polut) {
       q.autoja.length = 0; let p = q.pituus - 20 * satunnainen();
-      while (p > 8) { const a = uusi(p, 0); if (q.portit.every(g => p < g.viiva - 2 || perat(a) > g.ulos + 1)) { a.v = min(a.v0, q.vauhti(p), ...q.portit.filter(g => p < g.viiva && g.v !== risteykset.get(g.i).vaihe).map(g => sqrt(3 * (g.viiva - 1 - p)))); q.autoja.push(a); } p -= 18 - Math.log(1 - .97 * satunnainen()) * vuorovali * 8; }
+      while (p > 8) { const a = uusi(p, 0); if (q.portit.every(g => p < g.viiva - 2 || perat(a) > g.ulos + 1)) { a.v = min(a.v0, q.vauhti(p), ...q.portit.filter(g => p < g.viiva && g.v !== risteykset.get(g.i).vaihe).map(g => sqrt(3 * (g.viiva - 1 - p)))); q.autoja.push(a); } p -= 18 * yovali() - Math.log(1 - .97 * satunnainen()) * vuorovali * yovali() * 8; }
       q.seuraava = 2 + 4 * satunnainen();
     }
   }
@@ -108,7 +109,7 @@ function teeAlue(d, vali, scene, { ajo, satunnainen, kuvat, sedan }) {
         });
         a.a = max(-8.5, k1); const v = max(0, a.v + a.a * dt), ds = (a.v + v) / 2 * dt; a.v = v; a.p += ds; a.kierto += ds; edella = a;
       }
-      if ((q.seuraava -= dt) < 0) { const viime = q.autoja.at(-1); if (!viime || perat(viime) > 9) { q.autoja.push(uusi(0, min(9, viime?.v ?? 9))); q.seuraava = 1.6 - Math.log(1 - .98 * satunnainen()) * (vuorovali - 1.6); } else q.seuraava = .5; }
+      if ((q.seuraava -= dt) < 0) { const viime = q.autoja.at(-1); if (!viime || perat(viime) > 9) { q.autoja.push(uusi(0, min(9, viime?.v ?? 9))); q.seuraava = 1.6 - Math.log(1 - .98 * satunnainen()) * (vuorovali * yovali() - 1.6); } else q.seuraava = .5; }
       while (q.autoja.length && q.autoja[0].p > q.pituus) q.autoja.shift();
     }
   }

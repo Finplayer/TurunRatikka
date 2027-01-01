@@ -179,5 +179,5 @@ export function hahmoaine(aika) {
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n' + GLSL).replace('#include <begin_vertex>', 'vec3 transformed = position, hn = normal; asento(transformed, hn); vHaive = aMuut.yz; vIho = vec3(0.);');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vHaive;').replace('#include <map_fragment>', HAIVE);
   };
-  return [valaise(m, { kerroin: 'step(.9, vHaive.y)', oma: 'vIho * .42 * (1. - step(.9, vHaive.y))' }), sy];   // kyydissä valaisee matkustamo
+  return [valaise(m, { kerroin: 'step(.9, vHaive.y)', oma: 'vIho * .28 * (1. - step(.9, vHaive.y))' }), sy];   // kyydissä valaisee matkustamo
 }

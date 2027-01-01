@@ -37,6 +37,7 @@ function heijastus(renderer) {
   const g = new THREE.SphereGeometry(10, 48, 32); s.add(new THREE.Mesh(g, m)); const p = new THREE.PMREMGenerator(renderer), t = p.fromScene(s, 0, .1, 50).texture; g.dispose(); m.dispose(); p.dispose(); return t;
 }
 
+const YOSAVY = new THREE.Color('#ffe6c4');   // matkustamon valo yöllä: himmeämpi ja lämpimämpi kuin päivällä
 function teeAineet(d, ymparisto) {
   const n = d.varit.length, U = { uVarit: { value: d.varit.map(v => new THREE.Color(v.vari)) }, uPinta: { value: d.varit.map(v => new THREE.Vector3(v.karheus, v.metalli, LASIT[v.nimi] ?? 1)) }, uSisavalo: { value: new THREE.Color(0) }, uPaiva: { value: 1 }, uLahella: { value: 0 }, uA: { value: new THREE.Matrix4() }, uB: { value: new THREE.Matrix4() } };
   function aine(laji) {
@@ -54,7 +55,7 @@ function teeAineet(d, ymparisto) {
           float ao = vAo.x, sisus = step(.5, vAo.y), aos = sqrt(ao), ulos = smoothstep(0., .75, ao);
           reflectedLight.directDiffuse *= mix(.30 + .70 * ulos, .22 * aos, sisus); reflectedLight.directSpecular *= mix(ulos, .06, sisus);
           reflectedLight.indirectDiffuse *= mix(.16 + .84 * ao, .16 + .62 * aos, sisus); reflectedLight.indirectSpecular *= mix(ao, .10 + .16 * aos, sisus) * uPaiva;
-          totalEmissiveRadiance += vVari * uSisavalo * sisus * (.25 + .75 * aos);`)
+          totalEmissiveRadiance += vVari * uSisavalo * sisus * mix(.08 + .92 * ao, .25 + .75 * aos, uPaiva);`)
         .replace('#include <opaque_fragment>', lasi ? 'vec3 kk = reflectedLight.indirectSpecular + reflectedLight.directSpecular; float kiilto = clamp(max(kk.r, max(kk.g, kk.b)), 0., 1.); diffuseColor.a = clamp(diffuseColor.a * mix(1., .35, uLahella) + kiilto, 0., .96);\n#include <opaque_fragment>' : '#include <opaque_fragment>');
     };
     return m;
@@ -143,7 +144,7 @@ q1.setFromUnitVectors(k0.sub(u0).normalize(), c.copy(jp).sub(u0).normalize()); v
   }
   function valot({ yo = 0, jarru = false, sisa = true, vilkku = false, ohjaamossa = false } = {}) { // ohjaamossa: yöllä kuljettajan tila on pimeä, jotta ulos näkee
     const p = 1 - .92 * yo; etu.valot.ajovalot.emissiveIntensity = yo > .3 ? 6 : 1.6; etu.valot.paivavalot.emissiveIntensity = 1.7; taka.valot.ajovalot.emissiveIntensity = taka.valot.paivavalot.emissiveIntensity = 0; etu.valot.takavalot.emissiveIntensity = etu.valot.jarruvalot.emissiveIntensity = 0; taka.valot.takavalot.emissiveIntensity = .75; taka.valot.jarruvalot.emissiveIntensity = jarru ? 1.15 : .06;
-    for (const v of [etu, taka]) v.valot.vilkut.emissiveIntensity = vilkku ? 2.5 : 0; sisavalo.emissiveIntensity = sisa ? (yo > .3 ? 1.5 : 1.15) : 0; A.U.uSisavalo.value.set('#fff6ea').multiplyScalar(sisa ? (ohjaamossa ? .34 - .29 * yo : .34 + .26 * yo) : 0); A.U.uPaiva.value = p; N.paivita({ jarru });
+    for (const v of [etu, taka]) v.valot.vilkut.emissiveIntensity = vilkku ? 2.5 : 0; sisavalo.emissiveIntensity = sisa ? (yo > .3 ? 1.5 : 1.15) : 0; A.U.uSisavalo.value.set('#fff6ea').lerp(YOSAVY, yo).multiplyScalar(sisa ? (ohjaamossa ? .34 - .29 * yo : .34 - .02 * yo) : 0); A.U.uPaiva.value = p; N.paivita({ jarru });
   }
   // kamerat ratikan mukana: kuljettajan silmät ja matkustamo, josta näkyy seuraavan pysäkin näyttö
   const KAMERAT = { ohjaamo: { v: etu, p: [5.26, 1.74, 0], k: [15.2, -.45, 0], fov: 64 }, matkustamo: { v: etu, p: [-1.62, 1.98, .06], k: [1.2, 2.0, -.02], fov: 58 }, perala: { v: taka, p: [-1.62, 1.98, .06], k: [1.2, 2.0, -.02], fov: 58 } };
