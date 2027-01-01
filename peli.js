@@ -166,7 +166,7 @@ async function kaynnista() {
   matkustajat.nakyma(nakyma);
   const elaimet = teeElaimet(scene, d, haku.has('koe') ? 7 : Date.now() % 1e6, haku.has('elaimet'), { rata, kadut: maisema.rakenteet.kadut, korkeus: maisema.korkeus, pituus: ratikka.mitat.pituus });
   ajo.pidossa(matkustajat.pida);
-  const opastimet = teeOpastimet(scene, rata, ajo), liikenne = teeLiikenne(scene, { rata, ajo, korkeus: maisema.korkeus, siemen: haku.has('koe') ? 7 : Date.now() % 1e6 });
+  const opastimet = teeOpastimet(scene, rata, ajo), liikenne = teeLiikenne(scene, { ajo, siemen: haku.has('koe') ? 7 : Date.now() % 1e6 });
   let ohiajoja = 0;
   if (haku.get('valot') === 'seis') ajo.valot.arpa = () => .3;   // kokeilua varten: valo pysäyttää aina, kun se on sallittu
   const satama = rata.kohta(0), aanet = teeAanet({
@@ -438,7 +438,7 @@ async function kaynnista() {
     const g = GRAFIIKKA[nimi];
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, g.tarkkuus));
     taivas.varjot(g.varjot); matkustajat.katsoja(kamera, g.ihmiset);
-    maisema.puut.tarkkuus(g.puut);
+    maisema.puut.tarkkuus(g.puut); liikenne.kevenna(nimi === 'kevyt');
     taso = nimi; paina(laadut, b => b.dataset.laatu === nimi);
     maisema.paivita(t.s, t.suunta);
     koko();
@@ -603,7 +603,7 @@ async function kaynnista() {
       asento(); opastimet.paivita();
       if (ajo.valot.ohi > ohiajoja) ilmoita(T('Ajoit seis-opastimen ohi.'), 5000);
       ohiajoja = ajo.valot.ohi;
-      { const a = matkustajat.askel(dt), b = elaimet.askel(dt, t.s, rata.kohta(t.s), t.nopeus, t.suunta), c = liikenne.askel(dt); vakiLiikkuu = (a || b || c) && !valikossa(); }
+      { const a = matkustajat.askel(dt), b = elaimet.askel(dt, t.s, rata.kohta(t.s), t.nopeus, t.suunta), c = liikenne.askel(dt, kamera); vakiLiikkuu = (a || b || c) && !valikossa(); }
       taivas.paivita(nyt / 1000, asema, kamera);
       maisema.aika(nyt / 1000);
       window.koe?.ennen?.();
