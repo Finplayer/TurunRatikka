@@ -73,6 +73,7 @@ function naytaKahva(ajo) {
   kahvateksti.textContent = n > 0 ? `Veto ${n}` : n < 0 ? `Jarru ${-n}` : 'Rullaus';
 }
 
+let perilla = false, naytaIlmoitus = () => {};
 function mittarit(ajo) {
   naytaKahva(ajo);
   const { t } = ajo;
@@ -99,6 +100,8 @@ function mittarit(ajo) {
     const ohitettu = t.tulokset.find(p => p.virhe === null);
     tila = ohitettu ? `Ajo päättyi. ${ohitettu.nimi} jäi väliin.` : `Perillä · ${t.tulokset.length} onnistunutta pysähdystä.`;
   }
+  if (t.paate && !perilla && document.body.dataset.piilossa) naytaIlmoitus(tila, 8000);   // tilarivi on piilossa
+  perilla = t.paate;
   if (hae('tila').textContent !== tila) hae('tila').textContent = tila;
 }
 
@@ -347,12 +350,18 @@ async function kaynnista() {
   hae('kello').onclick = () => { aanet.kaynnista(); aanet.kello(); elaimet.kello(t.s, t.suunta); };
   elaimet.aaneksi((nimi, voima, paikka) => aanet.elain(nimi, voima, paikka, kamera));
   for (const b of kamerat) b.onclick = () => vaihdaKamera(b.dataset.kamera);
+  // valikot piiloon: automaattiajossa ja katselussa jää vain Näytä-nappi, itse ajettaessa myös ajonapit (tyyli.css)
+  const piilossa = () => document.body.dataset.piilossa === '1';
+  function piilota(pois) { if (pois) document.body.dataset.piilossa = '1'; else delete document.body.dataset.piilossa; muisti.kirjoita('piilossa', pois ? '1' : '0'); }
+  naytaIlmoitus = ilmoita;
+  hae('piilota').onclick = () => { piilota(!piilossa()); hae('piilota').blur(); };
+  piilota(muisti.lue('piilossa') === '1');
   const toimet = {
     KeyW: hae('veto').onclick, ArrowUp: hae('veto').onclick,
     KeyS: hae('jarru').onclick, ArrowDown: hae('jarru').onclick,
     KeyX: hae('rullaa').onclick, Space: () => ohjaa(-4), KeyO: hae('ovet').onclick, KeyR: hae('alusta').onclick,
     KeyA: hae('auto').onclick, KeyK: hae('kello').onclick, KeyM: hae('aanet').onclick, KeyT: seuraavaAika,
-    Escape: () => vaihdaTila('valikko'),
+    Escape: () => vaihdaTila('valikko'), KeyH: hae('piilota').onclick,
     KeyC: () => vaihdaKamera(kamerat[(kamerat.findIndex(b => b.dataset.kamera === nakyma) + 1) % kamerat.length].dataset.kamera),
   };
   window.addEventListener('keydown', e => {
