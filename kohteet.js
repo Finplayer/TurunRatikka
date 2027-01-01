@@ -175,5 +175,25 @@ export function teeKohteet(d, rata, aineet) {
       const k = new Kasa(), r = arpa(5); for (const [x, y, a] of VENEET) vene(k, x, y, a + (r() < .5 ? Math.PI : 0), d.vesi, r, 5.5 + 3.5 * r()); ryhma.add(k.verkko(aineet.rakenne));
     },
   };
-  return { lisaa(ruutu, ryhma, korkeus) { paikat[ruutu]?.(ryhma, korkeus); return Promise.all(MERKKITALOT.filter(t => nimi(...t.keski) === ruutu).map(t => t.rakenna(ryhma, aineet, korkeus, d.vesi))); } };
+  const yhteiset = new Set(Object.values(aineet));
+  function rakenna(ryhma, tee) {
+    const alku = ryhma.children.length;
+    try { return tee(); }
+    finally {
+      // Merkitse heti paikalla syntyvät aineet ruudun omiksi.
+      for (const lapsi of ryhma.children.slice(alku)) lapsi.traverse(o => {
+        for (const m of [o.material].flat()) if (m && !m.userData.yhteinen && !yhteiset.has(m)) m.userData.oma ??= [];
+      });
+    }
+  }
+  return {
+    async lisaa(ruutu, ryhma, korkeus) {
+      if (ryhma.userData.poistettu) return;
+      rakenna(ryhma, () => paikat[ruutu]?.(ryhma, korkeus));
+      const tulokset = await Promise.allSettled(MERKKITALOT.filter(t => nimi(...t.keski) === ruutu)
+        .map(async t => rakenna(ryhma, () => t.rakenna(ryhma, aineet, korkeus, d.vesi))));
+      const virhe = tulokset.find(t => t.status === 'rejected');
+      if (virhe) throw virhe.reason;
+    },
+  };
 }

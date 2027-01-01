@@ -219,9 +219,11 @@ kbd { display: inline-block; min-width: 1.65em; margin-left: .3em; padding: .08e
 body[data-piilossa] #piilota .esiin { display: inline; }
 @media (max-width: 960px) { #piilota .lisa { display: none; } }
 @media (min-width: 761px) and (max-width: 800px) { .ylanapit { left: 12px; } .kamerat { right: 12px; } }
-body[data-piilossa] :is(.reitti, .kamerat, #katu, .ylanapit button:not(#piilota), #tila, .seuraava, #auto, #kello, #vihella, #alusta, .ohjaimet kbd) { display: none; }
+body[data-piilossa] :is(.reitti, .kamerat, .ylanapit button:not(#piilota), #tila, .seuraava, #auto, #kello, #vihella, #alusta, .ohjaimet kbd) { display: none; }
 body[data-piilossa] #kahva[data-auto="true"], body[data-piilossa] #kahva[data-auto="true"] ~ .kojelauta { display: none; }
 body[data-piilossa] #piilota { background: #16335fb3; }
+@media (min-width: 761px) { body[data-piilossa] #katu { top: 20px; } }   /* yläreuna on tyhjä, kadun nimi jää näkyviin */
+@media (max-height: 480px) { body[data-piilossa] #katu { top: 10px; } }
 body[data-piilossa] .kojelauta { width: min(94vw, 440px); padding: 0; background: none; border: 0; }
 body[data-piilossa] .mittarit { display: flex; gap: 12px; width: max-content; margin: 0 auto 6px; padding: 2px 10px; border-radius: 7px; background: #0d2347b8; }
 body[data-piilossa] .mittarit > div { flex-direction: row; align-items: baseline; gap: 5px; border: 0; }

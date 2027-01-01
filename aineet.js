@@ -210,13 +210,21 @@ export class Kasa {
 }
 
 export function vapauta(ryhma, sailyta = new Set()) {
+  if (ryhma.userData.poistettu) return;
+  ryhma.userData.poistettu = true;
+  ryhma.removeFromParent();
+  for (const f of ryhma.userData.vapautukset ?? []) f();
+  delete ryhma.userData.vapautukset;
+  const geometriat = new Set(), aineet = new Set(), kuvat = new Set();
   ryhma.traverse(o => {
-    if (o.geometry && !sailyta.has(o.geometry)) o.geometry.dispose();
+    if (o.geometry && !sailyta.has(o.geometry)) geometriat.add(o.geometry);
     if (o.isInstancedMesh) o.dispose();
-    for (const m of [o.material].flat().filter(Boolean)) if (m.userData.oma) {
-      for (const t of m.userData.oma) t.dispose();
-      m.dispose();
+    for (const m of [o.material].flat()) if (m?.userData.oma) {
+      aineet.add(m);
+      for (const t of m.userData.oma) kuvat.add(t);
     }
   });
-  ryhma.removeFromParent();
+  for (const g of geometriat) g.dispose();
+  for (const m of aineet) m.dispose();
+  for (const t of kuvat) { t.dispose(); t.image?.close?.(); }
 }

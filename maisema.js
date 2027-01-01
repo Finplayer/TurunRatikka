@@ -192,10 +192,19 @@ export async function teeMaisema(renderer, scene, d, rata, s, suunta, paivittyi)
 
   // Aloitus Satamasta: linnan kuvat (1 Mt) ja muut ruudut haetaan vasta, kun ratikka on ladattu. Ne eivät näy alkukuvassa tai ovat kaukana.
   let myohemmin = s < d.pysakit[0].m + 100;
-  async function rakenna(r) {
-    const juuri = `./kaupunki/${r.nimi}`, ryhma = new THREE.Group();
-    const [t, vari, maski] = await Promise.all([lataaRuutu(juuri), lataaKuva(`${juuri}.webp`, true, 2), lataaKuva(`${juuri}_m.webp`, false, 8)]);
-    const vesi = t.vesi ? await lataaKuva(`${juuri}_v.webp`, false) : null;
+  async function rakenna(r, ryhma) {
+    const juuri = `./kaupunki/${r.nimi}`;
+    const tulokset = await Promise.allSettled([lataaRuutu(juuri), lataaKuva(`${juuri}.webp`, true, 2), lataaKuva(`${juuri}_m.webp`, false, 8)]);
+    const [t, vari, maski] = tulokset.map(t => t.value);
+    let vesi;
+    try {
+      const virhe = tulokset.find(t => t.status === 'rejected');
+      if (virhe) throw virhe.reason;
+      vesi = t.vesi ? await lataaKuva(`${juuri}_v.webp`, false) : null;
+    } catch (e) {
+      for (const kuva of [vari, maski]) if (kuva) { kuva.dispose(); kuva.image.close(); }
+      throw e;
+    }
     const { osat } = t, [cx, cy] = t.keski, paikka = m => { m.position.set(cx, 0, -cy); ryhma.add(m); return m; };
     paikka(maasto(osat.maa, maa_aine(pinnat, vari, maski, vesi)));
     if (osat.talo_i?.length) paikka(talot(osat, aineet.talo));
@@ -233,20 +242,61 @@ export async function teeMaisema(renderer, scene, d, rata, s, suunta, paivittyi)
     };
     const pysayta = () => ryhma.traverse(o => { o.updateMatrixWorld(); o.matrixAutoUpdate = false; });
     const merkkitalot = () => kohteet.lisaa(r.nimi, ryhma, r.korkeus).then(pysayta);
-    if (myohemmin) { myohemmin = async () => { aktiivisia++; try { await merkkitalot(); paivittyi(); } finally { aktiivisia--; } }; pysayta(); } else await merkkitalot();
-    r.ryhma = ryhma;
-    scene.add(ryhma);
-    yopaikka = null;
+    if (myohemmin) {
+      myohemmin = async () => {
+        aktiivisia++;
+        try { await merkkitalot(); paivittyi(); } catch (e) { console.warn(`Maisemaruudun ${r.nimi} merkkitalot eivät latautuneet`, e); }
+        finally { aktiivisia--; jono(); }
+      };
+      pysayta();
+    } else {
+      try { await merkkitalot(); } catch (e) { // kahden uusinnan jälkeen ruutu näytetään ilman puuttuvaa taloa: reikä maassa olisi pahempi
+        if ((r.yrityksia ?? 0) < 2) throw e;
+        console.warn(`Maisemaruutu ${r.nimi} näytetään ilman kaikkia merkkitaloja`, e); pysayta();
+      }
+    }
   }
   async function lataa(r) {
+    const ryhma = new THREE.Group();
     r.lataus = true; aktiivisia++;
-    try { await rakenna(r); r.yrityksia = 0; paivittyi(); }
-    catch (e) { r.yrityksia = (r.yrityksia ?? 0) + 1; r.yritetty = performance.now() + 3000 * r.yrityksia; console.warn(`Maisemaruutu ${r.nimi} ei latautunut`, e); }
+    try {
+      await rakenna(r, ryhma);
+      r.yrityksia = r.yritetty = 0;
+      // Tuore ruutu näkyy kuten ennenkin seuraavaan sijaintipäivitykseen asti.
+      // Kauas jäänyt keskeneräinen ruutu käsitellään heti piilotettuna.
+      ryhma.visible = (r.etaisyys ?? 0) <= LATAUS;
+      r.ryhma = ryhma;
+      scene.add(ryhma);
+      karsiPiilotetut();
+      yopaikka = null;
+      paivittyi();
+    } catch (e) {
+      poista(r, ryhma);
+      r.yrityksia = (r.yrityksia ?? 0) + 1;
+      const viive = 3000 * r.yrityksia;
+      r.yritetty = performance.now() + viive;
+      setTimeout(() => {
+        if (r.etaisyys <= LATAUS && !r.ryhma && !r.lataus && !jonossa.includes(r)) {
+          jonossa.push(r);
+          jonossa.sort((a, b) => a.etaisyys - b.etaisyys);
+          jono();
+        }
+      }, viive);
+      console.warn(`Maisemaruutu ${r.nimi} ei latautunut`, e);
+    }
     finally { r.lataus = false; aktiivisia--; }
   }
   const jono = () => { while (aktiivisia < 3 && jonossa.length) lataa(jonossa.shift()).then(jono); };
   const sailyta = new Set([vesitaso, ...puut.kortit]);
-  function poista(r) { r.puut?.poista(); r.puut = null; vapauta(r.ryhma, sailyta); r.ryhma = null; }
+  function poista(r, ryhma = r.ryhma) {
+    r.puut?.poista();
+    r.puut = r.ryhma = r.korkeus = r.valot = null;
+    vapauta(ryhma, sailyta);
+  }
+  function karsiPiilotetut() {
+    const piilossa = ruudut.filter(r => r.ryhma && !r.ryhma.visible);
+    piilossa.sort((a, b) => b.viimeksi - a.viimeksi).slice(4).forEach(r => poista(r));
+  }
 
   const etaisyys = (r, [x, , z]) => Math.hypot(Math.max(r.i * koko - x, x - (r.i + 1) * koko, 0), Math.max(r.j * koko + z, -z - (r.j + 1) * koko, 0));
   function lahella(m, dir) {
@@ -258,12 +308,13 @@ export async function teeMaisema(renderer, scene, d, rata, s, suunta, paivittyi)
     if (myohemmin) { myohemmin(); myohemmin = null; }
     jarjestys++;
     for (const [r, e] of lahimmat) {
+      r.etaisyys = e;
       if (e <= LATAUS) r.viimeksi = jarjestys;
       if (r.ryhma) r.ryhma.visible = e <= NAKYVA;
     }
     jonossa = lahimmat.filter(([r, e]) => e <= LATAUS && !r.ryhma && !r.lataus && r.yritetty <= performance.now()).map(([r]) => r);
     jono();
-    ruudut.filter(r => r.ryhma && !r.ryhma.visible).sort((a, b) => b.viimeksi - a.viimeksi).slice(4).forEach(poista);
+    karsiPiilotetut();
     puut.paivita(x, z);
     rakenteet.paivita(m);
   }
@@ -271,6 +322,10 @@ export async function teeMaisema(renderer, scene, d, rata, s, suunta, paivittyi)
   // lähtöpaikan lähin ruutu ja rata ennen ensimmäistä kuvaa, loput perässä
   const [[eka]] = lahella(s, suunta);
   await lataa(eka);
+  if (!eka.ryhma) {
+    await new Promise(resolve => setTimeout(resolve, Math.max(0, eka.yritetty - performance.now())));
+    await lataa(eka);
+  }
   if (!eka.ryhma) throw new Error(`Maisemaruutu ${eka.nimi} puuttuu lähtöpaikalta`);
   rakenteet.paivita(s);   // muut ruudut tulevat jonoon pelin ensimmäisestä päivityksestä
   return {
