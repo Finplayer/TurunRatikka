@@ -18,6 +18,7 @@ export const MERKKITALOT = [
   taloryhma('itaranta', [390, 290]),    // Eerikinkadun itäpää: koe/tee_lahitalot.py
   taloryhma('suurtori', [560, 20]),     // vanha raatihuone, Brinkkala, Hjeltin talo, Katedralskolan ja Uudenmaankatu 1
   taloryhma('kupittaa', [1700, -130]),  // Joukahaisenkadun talot: koe/tee_kupittaa.py
+  taloryhma('tyks', [1390, 200]),        // TYKSin sairaalat ja Medisiina: koe/tee_tyks.py
   taloryhma('varissuo', [5120, -870]),  // Varissuon ostoskeskus ja tornitalo: koe/tee_varissuo.py
   taloryhma('linna', [-2054, -1646]),   // Turun linna: koe/tee_linna.py
   taloryhma('satamatalot', [-2405, -1730]),   // hotelli Seaport, vanhat terminaalit ja Linnankadun pään talot: koe/tee_satamatalot.py
