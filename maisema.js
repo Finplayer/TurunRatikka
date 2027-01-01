@@ -12,6 +12,7 @@ import { piirraKartta, VALO, valaise, valokehat } from './valot.js';
 const N = 128, VALI = 4;            // maaston ruudukko: 126 x 126 pistettä ja yksi rivi yli joka reunalla
 const JULKISIVUVALOT = [[18, -217, 34, .85], [-208, -417, 38, .85], [669, -226, 46, .6], [-2092, 1650, 48, .6], [-2028, 1646, 48, .42]];   // ortodoksinen kirkko, taidemuseo, tuomiokirkko, Turun linna ja esilinna: x, z, säde, voima
 const TORIVALOT = [-1, 0, 1].flatMap(u => [-1, 0, 1].map(v => { const a = u * 34, b = v * 30, c = Math.cos(.62), s = Math.sin(.62); return [80 + a * c - b * s, 5, -(144 + a * s + b * c), .55, 30]; }));   // Kauppatorin yleisvalo, arvio
+const KENTTAVALOT = [[-2292, 1230], [-2294, 1330], [-2296, 1400], [-2322, 1438], [-2392, 1440], [-2255, 1497], [-2290, 1515]].map(([x, z]) => [x, 6, z, .5, 42]);   // sataman kentän mastot (merkkitalot/satamapiha.js), voima on arvio
 const NAKYVA = 700, LATAUS = 760;   // m, ruudut tätä lähempänä näkyvät ja ladataan
 
 async function lataaRuutu(juuri) {
@@ -203,7 +204,7 @@ export async function teeMaisema(renderer, scene, d, rata, s, suunta, paivittyi)
   function yovalot(m, dir) {
     if (!VALO.uYo.value || (yopaikka !== null && Math.abs(m - yopaikka) < 50)) return;
     yopaikka = m; const [x, , z] = rata.kohta(m + 120 * dir);
-    piirraKartta(x, z, [...rakenteet.valopisteet, ...TORIVALOT, ...ruudut.flatMap(r => r.ryhma ? r.valot : [])], JULKISIVUVALOT);
+    piirraKartta(x, z, [...rakenteet.valopisteet, ...TORIVALOT, ...KENTTAVALOT, ...ruudut.flatMap(r => r.ryhma ? r.valot : [])], JULKISIVUVALOT);
   }
 
   // Aloitus Satamasta: linnan kuvat (1 Mt) ja muut ruudut haetaan vasta, kun ratikka on ladattu. Ne eivät näy alkukuvassa tai ovat kaukana.

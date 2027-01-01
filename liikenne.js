@@ -9,22 +9,30 @@ import { VALO, valaise } from './valot.js';
 // liikenne.json (koe/liikenne/tee_kadut.py): jokainen kaista on oma viiva ajosuuntaan. portti = valoristeys kaistalla: viiva = pysäytysviiva, ulos = risteyksen loppu, v = autojen vuoro,
 // rata = kaistan osa, jolla ratikka voi osua autoon, ja ikkuna = samat kohdat radan metreinä
 const NAKYY = 430, AUTOJA = 90, PIIRTO = 400, KEVYT = [26, 260];   // m: kauempana risteyksestä liikennettä ei ole; enintään näin monta autoa piirretään, tätä lähempänä kameraa; samat kevyellä grafiikalla
-const yovali = () => VALO.uYo.value > .6 ? 3.2 : 1 + .6 * VALO.uYo.value;   // yöllä autoja on noin kolmasosa päivästä, illalla vähän vähemmän
+const yovali = () => VALO.uYo.value > .6 ? 2.5 : VALO.uYo.value > .01 ? 1.25 : 1;
 const KEULA = 13.4;                      // m ratikan keskeltä keulaan
 const VALI = [5.5, 8];                   // s keskimäärin autojen välillä: kaksi kaistaa, useampi kaista
 const KELTAINEN = 3, PUNAKELTA = 1, VIHREA = 6, VUORO = 15;   // s
 const KIIHDYTYS = 1.6, JARRUTUS = 2.2, SEURANTA = 1.3, RAKO = 2, KAARRE = 2.2;   // älykkään kuljettajan malli (IDM): m/s², m/s², s, m; sivukiihtyvyys kaarteessa m/s²
 const VARIT = ['#dfe0de', '#dfe0de', '#9fa4a8', '#9fa4a8', '#4a4f54', '#4a4f54', '#15171a', '#15171a', '#1f3557', '#6d1216', '#2c4a3d', '#8a7c66', '#3f6f93'];
 const { min, max, abs, sqrt, hypot } = Math;
+const haaraAlue = (h,su) => su>0 ? [h.a-KEULA-4,h.meno+KEULA+6] : [h.paluu-KEULA-6,h.b+KEULA+4];
 
-function teePolku({ p: d, portit }, vali) { // pisteet erotuksina senttimetreinä: itä, pohjoinen, korkeus
+function teePolku({ p: d, portit, m, suunta }, vali) { // pisteet erotuksina senttimetreinä: itä, pohjoinen, korkeus
   const n = d.length / 3, q = [[], [], []]; for (let i = 0, s = [0, 0, 0]; i < n; i++) for (let k = 0; k < 3; k++) q[k].push((s[k] += d[i * 3 + k]) / 100);
   const pituus = vali * (n - 1), v = Array(n).fill(99);
   for (let i = 2; i < n - 2; i++) { const a = Math.atan2(q[1][i] - q[1][i - 2], q[0][i] - q[0][i - 2]), b = Math.atan2(q[1][i + 2] - q[1][i], q[0][i + 2] - q[0][i]), k = abs(Math.atan2(Math.sin(b - a), Math.cos(b - a))) / (2 * vali); v[i] = sqrt(KAARRE / max(k, 1e-4)); }
   for (let i = n - 2; i >= 0; i--) v[i] = min(v[i], sqrt(v[i + 1] ** 2 + 2 * 1.3 * vali));   // kaarteeseen hidastetaan ajoissa
   const osa = x => { const s = max(0, min(n - 1.001, x / vali)), i = Math.floor(s); return [i, s - i]; };
+  const metrit = m ? new Float32Array(n) : null, sivut = m ? new Float32Array(n) : null;
+  if (m) for (let i=0, s=0, e=0; i<n; i++) {
+    metrit[i] = (s += m[2*i]) / 10;
+    sivut[i] = (e += m[2*i+1]) / 100;
+  }
+  const poimi = (taulu, x) => { const [i,f] = osa(x); return taulu[i] + (taulu[i+1]-taulu[i])*f; };
   return {
-    pituus, portit, vauhti: x => { const [i, f] = osa(x); return v[i] + (v[i + 1] - v[i]) * f; },
+    pituus, portit, suunta, vauhti: x => poimi(v,x),
+    metri: metrit && (x => poimi(metrit,x)), sivu: sivut && (x => poimi(sivut,x)),
     paikka(x) { // Catmull–Rom, korkeus suoraan
       const [i, f] = osa(x), a = max(0, i - 1), b = min(n - 1, i + 2), c = k => { const [p0, p1, p2, p3] = [q[k][a], q[k][i], q[k][i + 1], q[k][b]]; return p1 + .5 * f * (p2 - p0 + f * (2 * p0 - 5 * p1 + 4 * p2 - p3 + f * (3 * (p1 - p2) + p3 - p0))); };
       return [c(0), q[2][i] + (q[2][i + 1] - q[2][i]) * f, -c(1)];
@@ -39,9 +47,9 @@ function valokuva(palaa) { // punainen, keltainen ja vihreä; palaa = [0|1, 0|1,
 }
 const TILAT = { vihrea: [0, 0, 1], keltainen: [0, 1, 0], punainen: [1, 0, 0], punakelta: [1, 1, 0] };
 
-function teeAlue(d, vali, scene, { ajo, satunnainen, kuvat, sedan }) {
-  const { t, valot } = ajo, polut = d.polut.map(p => ({ ...teePolku(p, vali), autoja: [], seuraava: 0 })), vuorovali = VALI[+(polut.length > 2)];
-  const valit = d.r.map(i => [RISTEYKSET[i].a, RISTEYKSET[i].b]), etaisyys = () => max(0, min(...valit.map(([a]) => a)) - t.s, t.s - max(...valit.map(([, b]) => b)));
+function teeAlue(d, vali, scene, { ajo, satunnainen, kuvat, sedan, poikkiVapaa, pitkittainVarattu, pitkittainPyytaa, jalankulkijat }) {
+  const { t, valot } = ajo, polut = d.polut.map(p => ({ ...teePolku(p, vali), autoja: [], seuraava: 0 })), vuorovali = d.raja ? 14 : VALI[+(polut.length > 2)];
+  const valit = d.raja ? [d.raja] : d.r.map(i => [RISTEYKSET[i].a, RISTEYKSET[i].b]), etaisyys = () => max(0, min(...valit.map(([a]) => a)) - t.s, t.s - max(...valit.map(([, b]) => b)));
   const risteykset = new Map(d.r.map(i => [i, { i, valo: 'vihrea', vaihe: 0, aika: 99, rauha: 0, vuoroja: 1 + max(...polut.flatMap(p => p.portit.filter(g => g.i === i).map(g => g.v))) }]));
   let ryhma = null, naamat = [];
 
@@ -64,11 +72,24 @@ function teeAlue(d, vali, scene, { ajo, satunnainen, kuvat, sedan }) {
   const pituus = a => TYYPIT[a.tyyppi].L, perat = a => a.p - pituus(a), arvo = l => l[satunnainen() * l.length | 0], kaikki = () => polut.flatMap(p => p.autoja);
   const uusi = (p, v) => { const x = satunnainen(), tyyppi = sedan.valmis && satunnainen() < .14 && !kaikki().some(a => a.tyyppi === SEDAN) ? SEDAN : x < .36 ? 0 : x < .64 ? 1 : x < .88 ? 2 : 3; return { p, v, tyyppi, vari: tyyppi === 3 && satunnainen() < .6 ? '#e4e4e1' : arvo(VARIT), v0: 9.6 + 1.8 * satunnainen(), kierto: 0, a: 0, lapi: -1 }; };
   const ohjattu = r => valot.paalla || r.vuoroja > 1, valo = (r, v) => v === r.vaihe ? r.valo : 'punainen';   // kahden vuoron risteyksessä valot toimivat aina
+  const samaRaide = (q,p) => q.metri && abs(q.sivu(p)-ajo.sivu(q.metri(p))) < 2.3;
+  function mahtuu(q, a) {
+    const keski = a.p-pituus(a)/2;
+    if(d.ylitys && abs(t.s-(d.ylitys[0]+d.ylitys[1])/2)<150 &&
+      q.metri(keski)>d.ylitys[0] && q.metri(keski)<d.ylitys[1]) return false;
+    if (!q.metri || !samaRaide(q,keski)) return true;
+    const etu = (q.metri(a.p)-t.s)*q.suunta, pera=(q.metri(perat(a))-t.s)*q.suunta;
+    if (etu>-KEULA-14 && pera<KEULA+32) return false;
+    const h=t.haara;
+    if(!h) return true;
+    const [x,y]=haaraAlue(h,t.suunta);
+    return q.suunta===t.suunta || q.metri(keski)<x || q.metri(keski)>y;
+  }
   function tayta() { // risteykseen tultaessa autoja on jo matkalla; risteyksiin ei synny yhtään
     for (const r of risteykset.values()) Object.assign(r, { valo: 'vihrea', vaihe: satunnainen() * r.vuoroja | 0, aika: VUORO * .6 * satunnainen() });
     for (const q of polut) {
       q.autoja.length = 0; let p = q.pituus - 20 * satunnainen();
-      while (p > 8) { const a = uusi(p, 0); if (q.portit.every(g => p < g.viiva - 2 || perat(a) > g.ulos + 1)) { a.v = min(a.v0, q.vauhti(p), ...q.portit.filter(g => p < g.viiva && g.v !== risteykset.get(g.i).vaihe).map(g => sqrt(3 * (g.viiva - 1 - p)))); q.autoja.push(a); } p -= 18 * yovali() - Math.log(1 - .97 * satunnainen()) * vuorovali * yovali() * 8; }
+      while (p > 8) { const a = uusi(p, 0); if (mahtuu(q,a) && q.portit.every(g => p < g.viiva - 2 || perat(a) > g.ulos + 1)) { a.v = min(a.v0, q.vauhti(p), ...q.portit.filter(g => p < g.viiva && (g.pitkin || g.v !== risteykset.get(g.i).vaihe)).map(g => sqrt(3 * (g.viiva - 1 - p)))); q.autoja.push(a); } p -= 18 * yovali() - Math.log(1 - .97 * satunnainen()) * vuorovali * yovali() * 8; }
       q.seuraava = 2 + 4 * satunnainen();
     }
   }
@@ -80,12 +101,14 @@ function teeAlue(d, vali, scene, { ajo, satunnainen, kuvat, sedan }) {
     if (q && q.i === g.i && q.tila !== 'nuoli' && t.nopeus ** 2 / 2.6 < q.matka + .5) return Infinity;   // pysähtyy vielä opastimelle
     return (sqrt(t.nopeus ** 2 + 2.4 * d) - t.nopeus) / 1.2;   // voi kiihdyttää 1,2 m/s²
   }
-  const varattu = i => polut.some(p => p.portit.some(g => g.i === i && p.autoja.some(a => a.p > g.viiva + .5 && perat(a) < g.ulos)));
+  const varattu = i => polut.some(p => p.portit.some(g => g.i === i && p.autoja.some(a =>
+    (a.p > g.viiva + .5 || (g.pitkin && a.portilla===i)) && perat(a) < g.ulos)));
+  const pyytaa = i => polut.some(p => p.portit.some(g => g.i===i && p.autoja.some(a => a.p>g.viiva-9 && a.p<=g.viiva)));
   function valovuoro(r, dt) {
-    const tarve = valot.paalla && valot.pyytaa(r.i); r.aika += dt; r.rauha = tarve ? 0 : r.rauha + dt;
+    const tarve = valot.paalla && (valot.pyytaa(r.i) || pitkittainPyytaa(r.i)); r.aika += dt; r.rauha = tarve ? 0 : r.rauha + dt;
     const vaihda = v => { r.valo = v; r.aika = 0; };
     if (r.valo === 'vihrea' && (tarve ? r.aika > VIHREA : r.vuoroja > 1 && r.aika > VUORO)) vaihda('keltainen'); else if (r.valo === 'keltainen' && r.aika > KELTAINEN) vaihda('punainen');
-    else if (r.valo === 'punainen' && r.rauha > 1.5 && r.aika > (r.vuoroja > 1 ? 1.5 : 3) && (r.vuoroja < 2 || !varattu(r.i))) { r.vaihe = (r.vaihe + 1) % r.vuoroja; vaihda('punakelta'); } else if (r.valo === 'punakelta' && r.aika > PUNAKELTA) vaihda('vihrea');
+    else if (r.valo === 'punainen' && r.rauha > 1.5 && r.aika > (r.vuoroja > 1 ? 1.5 : 3) && (r.vuoroja < 2 || !varattu(r.i)) && !pitkittainVarattu(r.i)) { r.vaihe = (r.vaihe + 1) % r.vuoroja; vaihda('punakelta'); } else if (r.valo === 'punakelta' && r.aika > PUNAKELTA) vaihda('vihrea');
   }
   const idm = (v, v0, rako, dv) => { const s = RAKO + max(0, v * SEURANTA + v * dv / (2 * sqrt(KIIHDYTYS * JARRUTUS))); return KIIHDYTYS * (1 - (v / v0) ** 4 - (s / max(.1, rako)) ** 2); };
   function liiku(dt) {
@@ -93,11 +116,55 @@ function teeAlue(d, vali, scene, { ajo, satunnainen, kuvat, sedan }) {
       let edella = null; const uhat = q.portit.map(g => g.rata ? uhka(g) : Infinity);
       for (const a of q.autoja) {
         const v0 = min(a.v0, q.vauhti(a.p)); let k1 = max(-3, idm(a.v, v0, 1e6, 0)); if (edella) k1 = min(k1, idm(a.v, v0, perat(edella) - a.p, a.v - edella.v));
+        let vapaa = q.metri && edella ? max(0,perat(edella)-a.p-.5) : Infinity;
         const pysahdy = kohta => { const m = max(.02, kohta - a.p), tarve = a.v ** 2 / (2 * m); if (tarve > 1.5 || m < .25) k1 = min(k1, -max(tarve, .4)); else if (m < 6) k1 = min(k1, .9); };   // tasainen jarrutus tasan viivalle
+        const este = matka => { pysahdy(a.p+matka); vapaa=min(vapaa,max(0,matka)); };
+        if (q.metri) {
+          const m = q.metri(a.p), su = q.suunta, h=t.haara, eteen=(t.s-m)*su;
+          const raideViereen = p => abs(q.sivu(p)-ajo.sivu(q.metri(p)))<2.8;
+          if (!d.ylitys && abs(eteen)<KEULA+26 && !raideViereen(a.p) && raideViereen(a.p+7)) {
+            for(let askel=.5;askel<=7;askel+=.5) if(raideViereen(a.p+askel)) { este(askel-.9); break; }
+          }
+          if (!d.ylitys && eteen>=0 && eteen<110 && samaRaide(q,a.p+min(5,eteen))) {
+            const rako=eteen-KEULA-2;
+            if (su===t.suunta) {
+              k1=min(k1,idm(a.v,v0,rako,a.v-t.nopeus));
+              vapaa=min(vapaa,max(0,rako));
+            } else if (!h || eteen<KEULA+6 || m<haaraAlue(h,t.suunta)[0] || m>haaraAlue(h,t.suunta)[1]) este(rako);
+          }
+          if (h && su!==t.suunta && abs(q.sivu(a.p)) < 3) {
+            const [x,y]=haaraAlue(h,t.suunta), raja=su>0?x:y, matka=(raja-m)*su;
+            if (matka>=-.15 && matka<75) este(matka-.4);
+          }
+          if (d.ylitys && ((t.suunta>0?d.ylitys[0]:d.ylitys[1])-t.s)*t.suunta<100 &&
+             (t.s-(t.suunta>0?d.ylitys[1]:d.ylitys[0]))*t.suunta<KEULA+10) {
+            const [a0,b0]=d.ylitys, raja=su>0?a0:b0, matka=(raja-m)*su;
+            if(matka>=-.1 && matka<55) este(matka-.35);
+          }
+          if (jalankulkijat.length) {
+            const [x,y,z]=q.paikka(a.p), [u,,w]=q.paikka(a.p+3), p=hypot(u-x,w-z);
+            if(p>.1) for(const [px,py,pz] of jalankulkijat) {
+              const dx=px-x,dz=pz-z;
+              if(abs(dx)>28 || abs(dz)>28 || abs(py-y)>1.4) continue;
+              const e=(dx*(u-x)+dz*(w-z))/p;
+              if(e>0 && abs(dx*(w-z)-dz*(u-x))/p<1.6) este(e-1.6);
+            }
+          }
+        }
         q.portit.forEach((g, i) => {
           if (perat(a) > g.ulos) return; const matka = g.viiva - a.p, r = risteykset.get(g.i);
+          if(g.pitkin) {
+            const tyhja = poikkiVapaa(g.i);
+            const lupa = !valot.paalla ? tyhja && pitkittainPyytaa(g.i) :
+              tyhja && (!valot.pyytaa(g.i) || valot.tila(g.i,t.suunta)==='nuoli');
+            const jono = edella && perat(edella)<g.ulos+pituus(a)+2 && edella.v<2;
+            if (matka <= .8 && matka >= -.1 && lupa && !jono) a.portilla=g.i;
+            if(matka>=-.1 && a.portilla!==g.i && (!lupa || jono)) este(matka-.2);
+            return;
+          }
           if (matka > -.8) { // ennen pysäytysviivaa
-            const v = valo(r, g.v), seis = ohjattu(r) && v !== 'vihrea', ehtii = a.v ** 2 / (2 * max(.1, matka + .4)) < 3.4;
+            const v = valo(r, g.v), varaus = pitkittainVarattu(g.i) || (!valot.paalla && pitkittainPyytaa(g.i)), seis = ohjattu(r) && v !== 'vihrea', ehtii = a.v ** 2 / (2 * max(.1, matka + .4)) < 3.4;
+            if(varaus && matka>=-.1) este(matka-.2);
             if (!seis) { if (a.lapi === g.i) a.lapi = -1; } else if (!ehtii && v === 'keltainen') a.lapi = g.i;
             const taynna = edella && perat(edella) < g.ulos + pituus(a) + 2.5 && edella.v < 3;   // risteykseen ei jäädä jonoon
             if ((seis && a.lapi !== g.i) || (taynna && ehtii)) pysahdy(g.viiva - .3);
@@ -107,22 +174,25 @@ function teeAlue(d, vali, scene, { ajo, satunnainen, kuvat, sedan }) {
             if (uhat[i] < max(aika, e / max(min(a.v, v0), 4)) + 1.2) { const kohta = matka > -.8 && a.v ** 2 / (2 * max(.1, matka + .4)) < 5 ? g.viiva : g.rata[0] - .8; if (a.v ** 2 / (2 * max(.05, kohta + .5 - a.p)) < 9) pysahdy(kohta - .3); }
           }
         });
-        a.a = max(-8.5, k1); const v = max(0, a.v + a.a * dt), ds = (a.v + v) / 2 * dt; a.v = v; a.p += ds; a.kierto += ds; edella = a;
+        a.a = max(-8.5, k1); const v = max(0, a.v + a.a * dt), matka = (a.v + v) / 2 * dt;
+        const ds = min(vapaa,matka);
+        a.v = ds < matka ? min(v,ds/dt) : v; a.p += ds; a.kierto += ds; edella = a;
       }
-      if ((q.seuraava -= dt) < 0) { const viime = q.autoja.at(-1); if (!viime || perat(viime) > 9) { q.autoja.push(uusi(0, min(9, viime?.v ?? 9))); q.seuraava = 1.6 - Math.log(1 - .98 * satunnainen()) * (vuorovali * yovali() - 1.6); } else q.seuraava = .5; }
+      if ((q.seuraava -= dt) < 0) { const viime = q.autoja.at(-1); if (!viime || perat(viime) > (q.metri ? 14 : 9)) { const a=uusi(q.metri ? 5.2 : 0,min(9,viime?.v??9)); if(mahtuu(q,a)) { q.autoja.push(a); q.seuraava = 1.6 - Math.log(1 - .98 * satunnainen()) * (vuorovali * yovali() - 1.6); } else q.seuraava=.5; } else q.seuraava = .5; }
       while (q.autoja.length && q.autoja[0].p > q.pituus) q.autoja.shift();
     }
   }
   let paalla = false, viime = t.s;
   return {
-    d, polut, risteykset, uhka, varattu, etaisyys, get paalla() { return paalla; }, get autoja() { return kaikki(); },
+    d, polut, risteykset, uhka, varattu, pyytaa, etaisyys, get paalla() { return paalla; }, get autoja() { return kaikki(); },
     vapaa(i) { const r = risteykset.get(i); return !paalla || (r.valo === 'punainen' && r.aika > .8 && !varattu(i)); },
     alusta() { paalla = false; for (const q of polut) q.autoja.length = 0; },
     askel(dt, kaytossa) {
       const hyppy = abs(t.s - viime) > 30; viime = t.s;
       if (!kaytossa || etaisyys() > NAKYY) { if (paalla) this.alusta(); if (ryhma) ryhma.visible = false; return false; }
-      if (!ryhma) rakenna(); if (!paalla || hyppy) { paalla = true; tayta(); }
-      ryhma.visible = true; for (let j = Math.ceil(dt / .05), h = dt / j; j-- > 0;) { for (const r of risteykset.values()) valovuoro(r, h); liiku(h); }
+      if (!ryhma && !d.raja) rakenna(); if (!paalla || hyppy) { paalla = true; tayta(); }
+      if (ryhma) ryhma.visible = true;
+      for (let j = Math.ceil(dt / .05), h = dt / j; j-- > 0;) { for (const r of risteykset.values()) valovuoro(r, h); liiku(h); }
       for (const [f, r, v] of naamat) { const kuva = kuvat[ohjattu(r) ? valo(r, v) : 'pois']; if (f.material !== kuva) f.material = kuva; }
       return true;
     },
@@ -133,15 +203,69 @@ function teeAlue(d, vali, scene, { ajo, satunnainen, kuvat, sedan }) {
 export function teeLiikenne(scene, { ajo, siemen }) {
   const satunnainen = arpa(siemen + 77), kuvat = { ...Object.fromEntries(Object.entries(TILAT).map(([n, l]) => [n, valokuva(l)])), pois: valokuva([0, 0, 0]) }, sedan = { valmis: false }, V = new THREE.Vector3();
   let alueet = [], autot = null, kaytossa = true, haettu = false, kevyt = false;
+  const jalankulkijat = [];
+  const poikittainen = i => alueet.find(q => q.risteykset.has(i));
+  const poikkiVapaa = i => {
+    const k=poikittainen(i);
+    return !k || (ajo.valot.paalla ? k.vapaa(i) : !k.varattu(i));
+  };
+  const pitkittainVarattu = i => alueet.some(k => k.d.raja && k.paalla && k.varattu(i));
+  const pitkittainPyytaa = i => alueet.some(k => k.d.raja && k.paalla && k.pyytaa(i));
+  function jalankulkijatNyt() {
+    jalankulkijat.length = 0;
+    if(!kaytossa || !alueet.some(k=>k.d.raja && k.etaisyys()<NAKYY)) return;
+    for (const o of scene.children) if (o.isInstancedMesh && o.asento && o.muut) {
+      const m = o.instanceMatrix.array;
+      for (let i=0;i<o.count;i++) if (o.muut.getZ(i)>.9 && o.muut.getY(i)>.2) {
+        jalankulkijat.push([m[i*16+12],m[i*16+13],m[i*16+14]]);
+      }
+    }
+  }
+  ajo.liikenneEste(() => {
+    if (!kaytossa) return null;
+    const {t,sivu}=ajo, su=t.suunta, h=t.haara;
+    let matka=Infinity, nopeus=0;
+    const este=(e,v=0)=>{ if(e<matka) { matka=e; nopeus=v; } };
+    for(const k of alueet) {
+      if(!k.d.raja || !k.paalla || k.etaisyys()>180) continue;
+      for(const q of k.polut) for(const a of q.autoja) {
+        const tera=TYYPIT[a.tyyppi], takana=a.p-tera.L, keski=a.p-tera.L/2;
+        const m=q.metri(keski), d=q.sivu(keski);
+        if(k.d.ylitys) {
+          const [x,y]=k.d.ylitys, etu=q.metri(a.p), pera=q.metri(takana);
+          if(max(etu,pera)>x+.1 && min(etu,pera)<y-.1) {
+            const e=((su>0?x:y)-t.s)*su-KEULA-1;
+            if(e>-.5 && e<120) este(e);
+          }
+          continue;
+        }
+        if(h && q.suunta!==su && abs(d)<2.6 && m>haaraAlue(h,su)[0] && m<haaraAlue(h,su)[1]) {
+          const rajalle=((su>0?h.a:h.b)-t.s)*su-KEULA-.5;
+          if(rajalle>-.9) este(rajalle);
+        }
+        const e=(m-t.s)*su;
+        if(e<0 || e>130) continue;
+        const osat=[takana,keski,a.p].filter(p=>abs(q.sivu(p)-sivu(q.metri(p)))<tera.W+1.55);
+        if(!osat.length) continue;
+        const eta=Math.min(...osat.map(p=>(q.metri(p)-t.s)*su));
+        este(eta-KEULA,q.suunta===su?a.v:0);
+      }
+    }
+    return matka<Infinity?{matka,nopeus}:null;
+  });
   function hae() { // kaistat ja sedan haetaan vasta, kun pelin muu lataus on ohi
-    haettu = true; fetch(new URL('liikenne.json', import.meta.url)).then(v => { if (!v.ok) throw new Error(`liikenne.json ${v.status}`); return v.json(); }).then(d => { alueet = d.alueet.map(a => teeAlue(a, d.vali, scene, { ajo, satunnainen, kuvat, sedan })); }).catch(e => { console.warn('Muu liikenne ei latautunut', e); });
+    haettu = true; fetch(new URL('liikenne.json', import.meta.url)).then(v => { if (!v.ok) throw new Error(`liikenne.json ${v.status}`); return v.json(); }).then(d => { const asetukset = { ajo, satunnainen, kuvat, sedan, poikkiVapaa, pitkittainVarattu, pitkittainPyytaa, jalankulkijat };
+      alueet = d.alueet.map(a => teeAlue(a, d.vali, scene, asetukset));
+      const arpaKaduille = arpa(siemen+193);
+      for (const a of d.autokadut ?? []) alueet.push(teeAlue(a,d.vali,scene,{...asetukset,satunnainen:arpaKaduille})); }).catch(e => { console.warn('Muu liikenne ei latautunut', e); });
     lataaSedan().then(() => { sedan.valmis = true; }).catch(() => {});
   }
-  ajo.valot.vapaa = i => !kaytossa || (alueet.find(q => q.risteykset.has(i))?.vapaa(i) ?? true);
+  ajo.valot.vapaa = i => !kaytossa || poikkiVapaa(i);
   return {
     get alueet() { return alueet; }, kytke(x) { kaytossa = x; }, kevenna(x) { kevyt = x; }, get kaytossa() { return kaytossa; }, alusta() { for (const k of alueet) k.alusta(); },
     askel(dt, kamera) { // palauttaa true, kun autoja on näkyvissä
       if (kaytossa && !haettu) hae();
+      jalankulkijatNyt();
       let nakyy = false, lista = []; for (const k of alueet) if (k.askel(dt, kaytossa)) { nakyy = true; for (const q of k.polut) for (const a of q.autoja) { const [x, y, z] = q.paikka(a.p), e = V.set(x, y, z).distanceTo(kamera.position); if (e < (kevyt ? KEVYT[1] : PIIRTO)) lista.push([e, k, q, a]); } }
       const raja = kevyt ? KEVYT[0] : AUTOJA; if (lista.length > raja) lista = lista.sort((a, b) => a[0] - b[0]).slice(0, raja);
       if (nakyy && !autot) { autot = teeAutot(AUTOJA); scene.add(autot.ryhma); }   // mallit lasketaan vasta, kun niitä tarvitaan

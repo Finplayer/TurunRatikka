@@ -36,7 +36,7 @@ function kaista(i) {
   return [Math.min(...leikkaukset) + 5, Math.max(...leikkaukset) - 5, v];
 }
 
-function runkogeometria(rekka) {
+export function runkogeometria(rekka) { // false = henkilöauto, true = rekka, 'vaunu' = irrallinen perävaunu
   const k = new Kasa();
   const B = (x, y, z, l, w, h, var_, laji = PINTA.silea) =>
     k.laatikko([x, z, -y], [l / 2, 0, 0], [0, 0, -w / 2], [0, h / 2, 0], var_, laji);
@@ -59,17 +59,23 @@ function runkogeometria(rekka) {
     B(-1.23, 0, .84, 13.85, 2.44, .36, ENV.tumma);
     B(-1.23, 0, 2.62, 13.66, 2.55, 2.73, ENV.pelti, PINTA.pelti);
     B(-1.23, 0, 4.015, 13.67, 2.54, .12, '#aeb7b6');
-    B(6.88, 0, 2.17, 2.5, 2.46, 2.23, ENV.pelti, PINTA.pelti);
-    B(6.72, 0, 3.64, 2.17, 2.38, .77, ENV.pelti, PINTA.pelti);
-    B(8.145, 0, 2.81, .067, 2.12, .68, ENV.lasi);
-    B(8.147, 0, 1.52, .066, 1.66, .64, ENV.tumma);
-    B(8.17, 0, .84, .16, 2.49, .24, '#8a908e');
+    if (rekka === 'vaunu') {
+      for (const y of [-.85, .85]) { B(3.1, y, .42, .16, .16, .84, '#6f7778'); B(3.1, y, .05, .36, .3, .1, '#6f7778'); }
+    } else {
+      B(6.88, 0, 2.17, 2.5, 2.46, 2.23, ENV.pelti, PINTA.pelti);
+      B(6.72, 0, 3.64, 2.17, 2.38, .77, ENV.pelti, PINTA.pelti);
+      B(8.145, 0, 2.81, .067, 2.12, .68, ENV.lasi);
+      B(8.147, 0, 1.52, .066, 1.66, .64, ENV.tumma);
+      B(8.17, 0, .84, .16, 2.49, .24, '#8a908e');
+    }
     B(-8.14, 0, 1.09, .18, 2.52, .21, ENV.tumma);
     for (const s of [-1, 1]) {
-      for (const x of [-6.25, -5.05, -3.85, 4.82, 7.24]) rengas(x, s * 1.065, .474, .29);
-      B(7.31, s * 1.249, 2.8, 1.1, .063, .72, ENV.lasi);
-      B(7.86, s * 1.46, 2.68, .18, .16, .43, ENV.tumma);
-      B(8.149, s * .94, 1.14, .065, .32, .20, ENV.lamppu);
+      for (const x of rekka === 'vaunu' ? [-6.25, -5.05, -3.85] : [-6.25, -5.05, -3.85, 4.82, 7.24]) rengas(x, s * 1.065, .474, .29);
+      if (rekka !== 'vaunu') {
+        B(7.31, s * 1.249, 2.8, 1.1, .063, .72, ENV.lasi);
+        B(7.86, s * 1.46, 2.68, .18, .16, .43, ENV.tumma);
+        B(8.149, s * .94, 1.14, .065, .32, .20, ENV.lamppu);
+      }
       B(-8.179, s * .96, 1.12, .055, .39, .16, ENV.takavalo);
       B(-1.22, s * 1.277, 1.42, 13.52, .016, .075, '#c2c7c0');
       B(-1.22, s * 1.277, 3.87, 13.52, .016, .055, '#aeb7b6');
@@ -109,8 +115,7 @@ function runkogeometria(rekka) {
   return k.verkko(null).geometry;
 }
 
-function kalusto(ryhma, maa, rekka, paikat) {
-  const paletti = rekka ? RAHTI : NEUTRAALIT;
+export function kalustoaine(rekka) {
   const aine = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: rekka ? .68 : .44 });
   // Pintamerkintä ohjaa korin tai pressun värin. Lasi, renkaat ja valot käyttävät omia värejään.
   aine.onBeforeCompile = shader => {
@@ -118,6 +123,12 @@ function kalusto(ryhma, maa, rekka, paikat) {
       .replace('#include <color_vertex>', '#include <color_vertex>\nif(laji < 10.) vColor.rgb = color.rgb;');
   };
   aine.customProgramCacheKey = () => 'satama-ajoneuvot';
+  return aine;
+}
+
+function kalusto(ryhma, maa, rekka, paikat) {
+  const paletti = rekka ? RAHTI : NEUTRAALIT;
+  const aine = kalustoaine(rekka);
   const m = new THREE.InstancedMesh(runkogeometria(rekka), aine, paikat.length);
   const muunnos = new THREE.Matrix4(), kulu = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.atan2(S[1], S[0]) + Math.PI);
   const p = new THREE.Vector3(), mitta = new THREE.Vector3(), vari = new THREE.Color();

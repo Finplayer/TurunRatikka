@@ -7,6 +7,7 @@ import * as satamalaiva from './satamalaiva.js';
 import * as taidemuseo from './taidemuseo.js';
 import * as terminaali from './terminaali.js';
 import * as thaikioski from './thaikioski.js';
+import { satamapiha } from './satamapiha.js';
 import { satamaviivat } from './satamaviivat.js';
 import { taloryhma } from './taloryhma.js';
 
@@ -31,5 +32,5 @@ export const MERKKITALOT = [
   taloryhma('lansi_kirstinpuisto', [-1488, -102]),
   taloryhma('lansi_vanha_asema', [-789, 320]),
   kirkko, taidemuseo, kioski, thaikioski,
-  terminaali, satamalaiva, satamakentta, ...[[-2250, -1250], [-2750, -1250], [-2750, -1750], [-2250, -1750]].map(satamaviivat),
+  terminaali, satamalaiva, satamakentta, ...[[-2250, -1250], [-2750, -1250], [-2750, -1750], [-2250, -1750]].map(satamaviivat), ...[[-2250, -1250], [-2250, -1750]].map(satamapiha),
 ];

@@ -179,7 +179,7 @@ export function rakenna(ryhma, aineet, korkeus) {
 
   // Aukion matalat istutusaltaat kukkineen, penkit ja lipputangot. maa() on korkeus merenpinnasta, joten pohjataso vähennetään.
   const satu = arpa(412);
-  for (const [x, y, leveys] of [[-2423, -1528, 6.4], [-2410, -1491, 7], [-2401, -1488, 5.6]]) {
+  for (const [x, y, leveys] of [[-2423, -1528, 6.4], [-2431, -1491, 7], [-2425, -1504, 5.6]]) {
     const z = maa(x, y) - pohjataso, syv = 4.2;
     B(rakennus, x, y, z + .1, syv, leveys, .5, '#aaa9a1', 1, 0, PINTA.betoni);
     B(rakennus, x, y, z + .33, syv - .3, leveys - .3, .08, '#4f5a34', 1, 0, PINTA.nurmi);
@@ -191,7 +191,7 @@ export function rakenna(ryhma, aineet, korkeus) {
       rakennus.putki(P([a, b, z + .34 + h]), P([a, b, z + .46 + h * 1.5]), r, r * .25, v, PINTA.nurmi, 6, true);
     }
   }   // puut ovat kaupungin ruuduissa (koe/tee_koko_reitti.py, TERMINAALIN_PUUT)
-  for (const [x, y, h] of [[-2396, -1497, 11.6], [-2398.2, -1494, 12.3], [-2400.4, -1491, 11.6]]) {
+  for (const [x, y, h] of [[-2414, -1508, 11.6], [-2411, -1509, 12.3], [-2408, -1510, 11.6]]) {
     const z = maa(x, y) - pohjataso;
     B(rakennus, x, y, z + .12, .63, .63, .26, '#a0a29b', 1, 0, PINTA.betoni);
     putki([x, y, z + .21], [x, y, z + h], .075, '#e1e2dd', .045);

@@ -26,7 +26,7 @@ const paraabeli = ([[a, A], [b, B], [c, C]]) => x => A * (x - b) * (x - c) / ((a
 const pmin = (a, b, k) => { const h = max(k - abs(a - b), 0) / k; return min(a, b) - h * h * k / 4; }, pmax = (a, b, k) => -pmin(-a, -b, k);
 const paa = (e, syv, n) => e >= syv ? 1 : (1 - (1 - max(e, 0) / syv) ** n) ** (1 / n);   // pyöristys korin päätä kohti; e = matka päästä
 
-function muoto(q) {
+function muoto(q, harva = false) { // harva = kevyempi verkko pysäköidyille autoille
   const pelti = paraabeli(q.pelti), lasi = paraabeli(q.lasi), katto = paraabeli(q.katto), pera = q.pera && paraabeli(q.pera), vyo = paraabeli(q.vyo), E = q.L / 2, zk = .55 * (q.pelti[0][1] + q.zs);
   // kärki kummassakin päässä: korkeus ja leveys kutistuvat eri matkalla
   const ylin = x => pmax(x > q.lasi[0][0] - .6 ? pelti(x) : 0, pmin(pmin(lasi(x), katto(x), .1), pera && x < q.katto[2][0] + .6 ? pera(x) : 9, .09), .05);
@@ -37,7 +37,7 @@ function muoto(q) {
     return { T, B, W, Wb, Wq, zs, zw, c0 };
   }
   // puolikas poikkileikkaus keskeltä ylhäältä alas: katto, pyöristys, ikkuna, kylki
-  const NY = 7, NK = 6, NI = 5, NA = 11, NB = 3;
+  const [NY, NK, NI, NA, NB] = harva ? [2, 4, 1, 5, 1] : [7, 6, 5, 11, 3];
   function leikkaus(x) {
     const { T, B, W, Wb, Wq, zs, c0 } = kohta(x), p = [], zq = T - c0, sivu = hypot(Wb - Wq, zq - B), rt = min(.15, .45 * Wq), rs = min(.13, .8 * sivu);
     const ya = Wq - rt, za = T - c0 * (ya / Wq) ** 2, kt = 2 * c0 * ya / Wq ** 2, sx = (Wb - Wq) / sivu, sz = (B - zq) / sivu;
@@ -51,7 +51,7 @@ function muoto(q) {
     for (let i = 1; i <= NB; i++) p.push([F[0] * (1 - i / NB), zs - .012 * Math.sin(Math.PI / 2 * i / NB) * min(1, 2 * W)]);   // pohja
     return p;
   }
-  return { kohta, leikkaus, E, kaari: x => { const p = leikkaus(x); return { yla: p[NY + NK], kulma: p[NY + 3] }; } };
+  return { kohta, leikkaus, E, harva, kaari: x => { const p = leikkaus(x); return { yla: p[NY + NK], kulma: p[NY + NK / 2] }; } };
 }
 
 // Kuviot kahteen kerrokseen. A: r = lasi, g = musta, b = vaalea; B: r = etulamppu, g = takalamppu, b = sauma
@@ -135,9 +135,9 @@ function piirra(q, m) {
 
 // Korin verkko: poikkileikkaukset peräkkäin, päissä tiheämmin. Three.js: x eteen, y ylös, z oikealle
 function korigeometria(q, m, kuvio) {
-  const E = m.E, asemat = [], N1 = 11, [ek, tk] = [q.keula[2], q.takap[2]];
+  const E = m.E, asemat = [], N1 = m.harva ? 5 : 11, [ek, tk] = [q.keula[2], q.takap[2]];
   for (let i = 0; i <= N1; i++) asemat.push(-E + tk * (1 - Math.cos(Math.PI / 2 * i / N1)) + 1e-8);
-  const vali = E * 2 - ek - tk, N2 = Math.round(vali / .085); for (let i = 1; i < N2; i++) asemat.push(-E + tk + vali * i / N2);
+  const vali = E * 2 - ek - tk, N2 = Math.round(vali / (m.harva ? .2 : .085)); for (let i = 1; i < N2; i++) asemat.push(-E + tk + vali * i / N2);
   for (let i = N1; i >= 0; i--) asemat.push(E - ek * (1 - Math.cos(Math.PI / 2 * i / N1)) - 1e-8);
   const puoli = asemat.map(x => m.leikkaus(x)), K = puoli[0].length, M = 2 * K - 1, R = asemat.length;
   const P = (i, j) => { i = max(0, min(R - 1, i)); const k = j - (K - 1), a = puoli[i][abs(k)]; return [asemat[i], a[1], k < 0 ? -a[0] : a[0]]; };   // j: vasen alareuna ... keski ... oikea alareuna
@@ -160,11 +160,11 @@ function korigeometria(q, m, kuvio) {
   const wi = q.W - .27; laatikko(-E + .22, q.zs - .02, -wi, E - .47, q.zs + .5, wi, b);
   // peilit: pyöristetty kuori ja varsi
   for (const s of [-1, 1]) {
-    const x = q.lasi[0][0] - .27, y = m.kohta(x).B + .085, z = s * (q.W + .07), U = 10, V = 6, o = g.s.length, sup = (c, e) => Math.sign(c) * abs(c) ** e;
+    const x = q.lasi[0][0] - .27, y = m.kohta(x).B + .085, z = s * (q.W + .07), U = m.harva ? 6 : 10, V = m.harva ? 4 : 6, o = g.s.length, sup = (c, e) => Math.sign(c) * abs(c) ** e;
     for (let i = 0; i <= V; i++) for (let j = 0; j <= U; j++) { const a = Math.PI * i / V, c = 2 * Math.PI * j / U, d = [sup(Math.sin(a) * Math.cos(c), .8), sup(Math.cos(a), .7), sup(Math.sin(a) * Math.sin(c), .7)], l = hypot(...d); lisaa([x + d[0] * .065, y + d[1] * .07 * (q.umpi ? 1.5 : 1), z + d[2] * .1], d.map(e => e / l), d[0] < -.75 ? b : kuvio.maali, 0); }
     for (let i = 0; i < V; i++) for (let j = 0; j < U; j++) { const a = o + i * (U + 1) + j, c = a + U + 1; g.i.push(a, a + 1, c, a + 1, c + 1, c); }
     laatikko(x - .03, y - .075, min(s * (q.W - .1), z), x + .03, y - .045, max(s * (q.W - .1), z), b);
-    if (q.kaiteet) { const [x0, x1] = [q.katto[2][0] + .25, q.katto[0][0] - .25], N = 9, kohdat = Array.from({ length: N + 1 }, (_, i) => { const u = x0 + (x1 - x0) * i / N, c = m.kaari(u).kulma; return [u, c[1] + (i && i < N ? .035 : -.005), s * (c[0] - .01)]; });
+    if (q.kaiteet && !m.harva) { const [x0, x1] = [q.katto[2][0] + .25, q.katto[0][0] - .25], N = 9, kohdat = Array.from({ length: N + 1 }, (_, i) => { const u = x0 + (x1 - x0) * i / N, c = m.kaari(u).kulma; return [u, c[1] + (i && i < N ? .035 : -.005), s * (c[0] - .01)]; });
       for (let i = 0; i < N; i++) { const a = kohdat[i], c = kohdat[i + 1], w = .014; nelio([[a[0], a[1], a[2] + w], [c[0], c[1], c[2] + w], [c[0], c[1], c[2] - w], [a[0], a[1], a[2] - w]], [0, 1, 0], b); for (const r of [-1, 1]) { const l = [[a[0], a[1] - .02, a[2] + r * w], [c[0], c[1] - .02, c[2] + r * w], [c[0], c[1], c[2] + r * w], [a[0], a[1], a[2] + r * w]]; nelio(r > 0 ? l : l.reverse(), [0, 0, r], b); } } }
   }
   // kiertosuunta normaalien mukaan, jotta jokainen pinta näkyy ulospäin
@@ -193,19 +193,22 @@ function koriaine(q, atlas, kerros) {
         diffuseColor.rgb = mix(mv, vec3(.012, .016, .018), kA.r); float kiilto = max(kA.r, max(kB.r, kB.g));`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = mix(mix(.3, .7, max(kA.g, kA.b)), .06, kiilto);')
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
-        totalEmissiveRadiance += kB.r * vec3(1., .97, .9) * (.12 + 2.8 * uYo) + kB.g * vec3(1., .03, .015) * (.06 + .55 * uYo + 1.5 * vJarru);`);
+        totalEmissiveRadiance += kB.r * vec3(1., .97, .9) * (.12 + 2.8 * uYo * step(-.5, vJarru)) + kB.g * vec3(1., .03, .015) * (.06 + .55 * uYo * step(-.5, vJarru) + 1.5 * max(vJarru, 0.));   // pysäköidyllä autolla jarru on -1 ja valot pois`);
   };
   m.customProgramCacheKey = () => 'auto' + R.length;
   return valaise(m);
 }
 
-function pyora() { // säde 1, leveys .62 säteestä; rengas, vanne ja viisi kaksoispuolaa
+let pyorakuva = null;
+function pyora(harva = false) { // säde 1, leveys .62 säteestä; rengas, vanne ja viisi kaksoispuolaa
+  const t = pyorakuva ??= (() => {
   const c = document.createElement('canvas'); c.width = c.height = 256; const x = c.getContext('2d'), K = 128;
   x.fillStyle = '#0c0d0e'; x.fillRect(0, 0, 256, 256); x.fillStyle = '#16181a'; x.beginPath(); x.arc(K, K, K * .7, 0, 7); x.fill(); x.fillStyle = '#4a4d50'; x.beginPath(); x.arc(K, K, K * .4, 0, 7); x.fill();
   x.strokeStyle = '#b9bdc0'; x.lineCap = 'round'; for (let i = 0; i < 5; i++) for (const d of [-.13, .13]) { const a = i * Math.PI * .4; x.lineWidth = 11; x.beginPath(); x.moveTo(K + Math.cos(a + d * 1.6) * K * .14, K + Math.sin(a + d * 1.6) * K * .14); x.lineTo(K + Math.cos(a + d) * K * .66, K + Math.sin(a + d) * K * .66); x.stroke(); }
   x.lineWidth = 8; x.beginPath(); x.arc(K, K, K * .685, 0, 7); x.stroke(); x.fillStyle = '#9da1a4'; x.beginPath(); x.arc(K, K, K * .17, 0, 7); x.fill(); x.fillStyle = '#33363a'; x.beginPath(); x.arc(K, K, K * .08, 0, 7); x.fill();
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
-  const prof = [[.16, 0], [.66, .2], [.72, .31], [.9, .33], [.97, .28], [1, .2], [1, -.2], [.97, -.28], [.9, -.33], [.72, -.31], [.66, -.2], [.16, 0]], U = 26, p = [], uv = [], i = [];
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
+  })();
+  const prof = harva ? [[.16, 0], [.72, .29], [.95, .31], [1, .2], [1, -.2], [.95, -.31], [.16, 0]] : [[.16, 0], [.66, .2], [.72, .31], [.9, .33], [.97, .28], [1, .2], [1, -.2], [.97, -.28], [.9, -.33], [.72, -.31], [.66, -.2], [.16, 0]], U = harva ? 12 : 26, p = [], uv = [], i = [];
   // vanteen pohja on renkaan sisällä: levy .2 säteen syvyydellä ulkopinnasta
   const ket = [[0, .2], ...prof.slice(1, -1), [0, -.2]];
   ket.forEach(([r, z]) => { for (let k = 0; k <= U; k++) { const a = k / U * 2 * Math.PI; p.push(Math.cos(a) * r, Math.sin(a) * r, z); const q = min(r, .995) * .5; uv.push(.5 + Math.cos(a) * q, .5 + Math.sin(a) * q); } });
@@ -246,16 +249,38 @@ function sedanaine(aineet) {
   m.customProgramCacheKey = () => 'sedan' + n; return valaise(m);
 }
 
+// Kuviot lasketaan kerran; samat kuvat ovat liikkuvilla ja pysäköidyillä autoilla
+let kuviot = null;
+const teeKuviot = () => kuviot ??= (() => {
+  const data = new Uint8Array(KUVA[0] * KUVA[1] * 4 * KERROKSIA), atlas = new THREE.DataArrayTexture(data, ...KUVA, KERROKSIA), lista = LASKETUT.map((q, i) => { const m = muoto(q), k = piirra(q, m); k.kuvat.forEach((d, j) => data.set(d, KUVA[0] * KUVA[1] * 4 * (2 * i + j))); delete k.kuvat; return { m, kuvio: k }; });
+  atlas.magFilter = THREE.LinearFilter; atlas.minFilter = THREE.LinearMipmapLinearFilter; atlas.generateMipmaps = true; atlas.anisotropy = 8; atlas.needsUpdate = true;
+  return { atlas, lista };
+})();
+
+// Pysäköidyt autot: paikallaan olevat, kevyemmät korit. lista: { tyyppi 0-3, vari, paikka: [x, y, z], kulma }
+export function teePysakoidut(lista) {
+  const { atlas, lista: K } = teeKuviot(), ryhma = new THREE.Group(), O = new THREE.Object3D(), P = new THREE.Object3D(), C = new THREE.Color(), pyorat = new THREE.InstancedMesh(...pyora(true), lista.length * 4); let w = 0; O.add(P);
+  LASKETUT.forEach((q, i) => {
+    const autot = lista.filter(a => a.tyyppi === i); if (!autot.length) return;
+    const g = korigeometria(q, muoto(q, true), K[i].kuvio); g.setAttribute('jarru', new THREE.InstancedBufferAttribute(new Float32Array(autot.length).fill(-1), 1));
+    const k = new THREE.InstancedMesh(g, koriaine(q, atlas, 2 * i), autot.length);
+    autot.forEach((a, j) => {
+      O.position.fromArray(a.paikka); O.rotation.set(0, a.kulma, 0); O.updateMatrix(); k.setMatrixAt(j, O.matrix); k.setColorAt(j, C.set(a.vari));
+      for (const x of [q.xe, q.xt]) for (const s of [-1, 1]) { P.position.set(x, q.r, s * (q.W - .125)); P.rotation.set(0, 0, j * 1.7 + x); P.scale.set(q.r, q.r, q.r * 1.05); P.updateMatrix(); pyorat.setMatrixAt(w++, P.matrix.clone().premultiply(O.matrix)); }
+    });
+    ryhma.add(k);
+  });
+  ryhma.add(pyorat); for (const k of ryhma.children) { k.castShadow = k !== pyorat; k.receiveShadow = true; k.computeBoundingSphere(); }
+  return ryhma;
+}
+
 // Autot yhtenä joukkona: enintään N autoa. Jokainen tyyppi on yksi piirtokutsu, lisäksi pyörät, varjo ja ajovalojen keila
 export function teeAutot(N) {
-  const ryhma = new THREE.Group(), data = new Uint8Array(KUVA[0] * KUVA[1] * 4 * KERROKSIA), atlas = new THREE.DataArrayTexture(data, ...KUVA, KERROKSIA), korit = [];
-  atlas.magFilter = THREE.LinearFilter; atlas.minFilter = THREE.LinearMipmapLinearFilter; atlas.generateMipmaps = true; atlas.anisotropy = 8;
+  const ryhma = new THREE.Group(), { atlas, lista: kuviot } = teeKuviot(), korit = [];
   LASKETUT.forEach((q, i) => {
-    const m = muoto(q), kuvio = piirra(q, m); kuvio.kuvat.forEach((k, j) => data.set(k, KUVA[0] * KUVA[1] * 4 * (2 * i + j)));
-    const g = korigeometria(q, m, kuvio), jarru = new THREE.InstancedBufferAttribute(new Float32Array(N), 1); jarru.setUsage(THREE.DynamicDrawUsage); g.setAttribute('jarru', jarru);
+    const { m, kuvio } = kuviot[i], g = korigeometria(q, m, kuvio), jarru = new THREE.InstancedBufferAttribute(new Float32Array(N), 1); jarru.setUsage(THREE.DynamicDrawUsage); g.setAttribute('jarru', jarru);
     const k = new THREE.InstancedMesh(g, koriaine(q, atlas, 2 * i), N); k.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(N * 3).fill(1), 3); korit.push(k);
   });
-  atlas.needsUpdate = true;
   const pyorat = new THREE.InstancedMesh(...pyora(), N * 4), taso = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
   const varjo = new THREE.InstancedMesh(taso, new THREE.MeshBasicMaterial({ color: '#000', transparent: true, opacity: .62, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, map: sade((u, v) => { const a = abs(u - .5) * 2, b = abs(v - .5) * 2, f = x => 1 - max(0, min(1, (x - .6) / .4)); return (f(a) * f(b)) ** 1.5; }) }), N);
   const keila = new THREE.InstancedMesh(taso, new THREE.MeshBasicMaterial({ color: '#ffe9c4', transparent: true, opacity: .34, depthWrite: false, blending: THREE.AdditiveBlending, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3, map: sade((u, v) => { const l = .16 + .34 * u, b = abs(v - .5) / l; return max(0, 1 - b * b) * min(1, u * 9) * (1 - u) ** 1.6; }) }), N);

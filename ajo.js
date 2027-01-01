@@ -134,6 +134,7 @@ export function teeAjo(reitti, risteykset = []) {
   let valot = null;
   const seis = 16;        // s, pysähdys pysäkillä
   let pida = () => false; // ovet pysyvät auki, kun matkustajia on vielä ovella
+  let liikenne = () => null;
   const perusraja = 40;   // km/h katuradalla (arvio)
   const kaikki = [...reitti.rajoitukset, ...[1, -1].map(q => [VAIHTEET[q][0] - 14, VAIHTEET[q][1] + 14, VAIHDERAJA, q])];
   let kaarteet = kaikki;
@@ -238,6 +239,7 @@ export function teeAjo(reitti, risteykset = []) {
     }
     const v = t.nopeus;
     const d = jaljella();
+    const edessa = liikenne();
     let a = t.vipu < 0 ? t.vipu * .29 : VETO[t.vipu];
     if (t.auto) {
       let tavoite = Math.min((raja() - 1) / 3.6, Math.sqrt(2 * .64 * Math.max(0, d - .32)));
@@ -249,6 +251,7 @@ export function teeAjo(reitti, risteykset = []) {
       if (t.haara) tavoite = Math.min(tavoite, Math.sqrt(2 * .64 * Math.max(0, haaranLoppu() - .5)));
       const o = valot.seuraava();
       if (o && o.tila !== 'nuoli') tavoite = Math.min(tavoite, Math.sqrt(2 * .64 * Math.max(0, o.matka - 2.3)));
+      if (edessa) tavoite = Math.min(tavoite, Math.sqrt(edessa.nopeus ** 2 + 1.28 * Math.max(0, edessa.matka - 3)));
       a = Math.min(.82, Math.max(-1.16, (tavoite - v) * 2.4));
       t.kahva = a < 0 ? a / .29 : a / VETO[4] * 4;
     }
@@ -257,12 +260,19 @@ export function teeAjo(reitti, risteykset = []) {
       if (a > 0) a *= Math.min(1, 8 / Math.max(v, .1));   // moottorien teho rajoittaa vetoa kovassa vauhdissa
       if (v > 0 || t.vipu > 0) a -= .025 + .0004 * v * v + 9.81 * nousu();   // paikallaan seisova vaunu pysyy jarrulla
     }
+    if (edessa) {
+      const tavoite = Math.sqrt(edessa.nopeus ** 2 + 2.2 * Math.max(0, edessa.matka - 2));
+      if (v > tavoite || edessa.matka < 2) a = Math.min(a, Math.max(-2.6, (tavoite - v) * 2.4));
+    }
     t.nopeus = Math.max(0, Math.min(50 / 3.6, v + dt * a));
     if (t.haara) { // väärälle raiteelle ei voi jatkaa: ratikka jarruttaa itse viimeistään pysähtymispaikkaan
       const e = haaranLoppu(), katto = Math.sqrt(2 * 1.1 * Math.max(0, e - .1));
       if (t.nopeus > katto) { t.nopeus = katto < .12 ? 0 : katto; if (!t.nopeus) t.vipu = 0; }
     }
-    t.s += t.suunta * dt * (v + t.nopeus) / 2;
+    const askel = dt * (v + t.nopeus) / 2;
+    const vapaa = edessa ? Math.max(0, edessa.matka - .8) : Infinity;
+    if (askel > vapaa) t.nopeus = Math.min(t.nopeus, edessa.nopeus);
+    t.s += t.suunta * Math.min(askel, vapaa);
     if (t.haara && t.auto && vaihde()?.tila === 'valmis' && !(Math.abs(jaljella()) < 6)) { kaytaVaihdetta(); return; }   // pysäkin kohdalla ovet ensin
     // automaatti avaa ovet itse, kuljettaja napista
     if (t.auto && t.nopeus < .055 && jaljella() <= 3 && jaljella() >= -OVIALUE) {
@@ -278,5 +288,5 @@ export function teeAjo(reitti, risteykset = []) {
   };
   alusta();
   valot = teeValot(risteykset, t, { kohde, jaljella });
-  return { t, valot, kahva, alusta, ohjaa, automaatti, askel, kohde, jaljella, raja, ovi, nousu, ovialueella, ovinappi, sivu, laiturinPuoli, vaihde, kaytaVaihdetta, pidossa(f) { pida = f; }, kunKaantyy(f) { kaantyi = f; } };
+  return { t, valot, kahva, alusta, ohjaa, automaatti, askel, kohde, jaljella, raja, ovi, nousu, ovialueella, ovinappi, sivu, laiturinPuoli, vaihde, kaytaVaihdetta, pidossa(f) { pida = f; }, kunKaantyy(f) { kaantyi = f; }, liikenneEste(f) { liikenne = f; } };
 }
