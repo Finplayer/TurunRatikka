@@ -18,6 +18,17 @@ async function hae(url, lisaa) {
   return alku[0] === 0x1f && alku[1] === 0x8b ? new Response(b.stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer() : b.arrayBuffer(); // jotkin palvelimet purkavat tiedoston itse
 }
 
+// Mallin luvut ovat tiedostossa erotuksina edelliseen ja tavutasot erikseen (koe/pakkaa_ratikka.py); tulos on sama tavu tavulta kuin pakkaamaton malli.
+function pura(d, tavut) {
+  const v = new Uint8Array(tavut), b = new ArrayBuffer(Math.max(...d.osat.map(o => o.i[0] + o.i[1] * (o['leveä'] ? 4 : 2)))); let k = 0;
+  const pois = u => (u >>> 1) ^ -(u & 1);
+  for (const o of d.osat) { const t = new Int16Array(b, ...o.p), n = t.length / 3; for (let c = 0; c < 3; c++, k += 2 * n) for (let i = 0, x = 0; i < n; i++) t[i * 3 + c] = x += pois(v[k + i] | v[k + n + i] << 8); }
+  for (const o of d.osat) { const t = new Int16Array(b, ...o.n), n = t.length / 3; for (let c = 0; c < 3; c++, k += 2 * n) for (let i = 0; i < n; i++) t[i * 3 + c] = v[k + i] | v[k + n + i] << 8; }
+  for (const o of d.osat) { const t = new Uint8Array(b, ...o.a), n = t.length / 3; for (let c = 0; c < 3; c++, k += n) for (let i = 0, x = 0; i < n; i++) t[i * 3 + c] = x += v[k + i]; }
+  for (const o of d.osat) { const t = o['leveä'] ? new Uint32Array(b, ...o.i) : new Uint16Array(b, ...o.i), n = t.length; for (let i = 0, x = 0; i < n; i++) t[i] = x += pois(v[k + i] | v[k + n + i] << 8 | v[k + 2 * n + i] << 16); k += 3 * n; }
+  return b;
+}
+
 // oma pieni taivas heijastuksiin, jotta maali, lasi ja metalli eivät ole mustia ilman ympäristökuvaa
 function heijastus(renderer) {
   const s = new THREE.Scene(), m = new THREE.ShaderMaterial({ side: THREE.BackSide, vertexShader: 'varying vec3 v; void main(){ v = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
@@ -52,8 +63,8 @@ function teeAineet(d, ymparisto) {
 }
 
 export async function lataaRatikka(scene, renderer, { edistyy = () => {}, vari, varjo = true } = {}) {
-  let n = 0; const lisaa = k => { n += k; edistyy(Math.min(1, n / 2.89e6)); }, aniso = Math.min(8, renderer.capabilities.getMaxAnisotropy());
-  const [d, b, N] = await Promise.all([hae(JUURI + 'ratikka.json', lisaa).then(b => JSON.parse(new TextDecoder().decode(b))), hae(JUURI + 'ratikka.bin.gz', lisaa), teeNaytot(JUURI, aniso)]);
+  let n = 0; const lisaa = k => { n += k; edistyy(Math.min(1, n / 1.54e6)); }, aniso = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+  const [d, tiivis, N] = await Promise.all([hae(JUURI + 'ratikka.json', lisaa).then(b => JSON.parse(new TextDecoder().decode(b))), hae(JUURI + 'ratikka.tiivis.gz', lisaa), teeNaytot(JUURI, aniso)]), b = pura(d, tiivis);
   if (vari) d.varit.find(v => v.nimi === 'maali2').vari = vari;
   const { mitat: M } = d, A = teeAineet(d, heijastus(renderer)), G = {}, ryhma = new THREE.Group(); ryhma.name = 'ratikka'; scene.add(ryhma);
   for (const o of d.osat) {

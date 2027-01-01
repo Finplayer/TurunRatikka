@@ -190,6 +190,8 @@ export async function teeMaisema(renderer, scene, d, rata, s, suunta, paivittyi)
     piirraKartta(x, z, [...rakenteet.valopisteet, ...TORIVALOT, ...ruudut.flatMap(r => r.ryhma ? r.valot : [])], JULKISIVUVALOT);
   }
 
+  // Aloitus Satamasta: linnan kuvat (1 Mt) ja muut ruudut haetaan vasta, kun ratikka on ladattu. Ne eivät näy alkukuvassa tai ovat kaukana.
+  let myohemmin = s < d.pysakit[0].m + 100;
   async function rakenna(r) {
     const juuri = `./kaupunki/${r.nimi}`, ryhma = new THREE.Group();
     const [t, vari, maski] = await Promise.all([lataaRuutu(juuri), lataaKuva(`${juuri}.webp`, true, 2), lataaKuva(`${juuri}_m.webp`, false, 8)]);
@@ -229,8 +231,9 @@ export async function teeMaisema(renderer, scene, d, rata, s, suunta, paivittyi)
       const u = (x - cx + 250) / VALI + 1, v = (y - cy + 250) / VALI + 1, i = Math.floor(u), j = Math.floor(v), a = u - i, b = v - j, h = (p, q) => osat.maa[q * N + p] / 100;
       return (h(i, j) * (1 - a) + h(i + 1, j) * a) * (1 - b) + (h(i, j + 1) * (1 - a) + h(i + 1, j + 1) * a) * b;
     };
-    await kohteet.lisaa(r.nimi, ryhma, r.korkeus);
-    ryhma.traverse(o => { o.updateMatrixWorld(); o.matrixAutoUpdate = false; });
+    const pysayta = () => ryhma.traverse(o => { o.updateMatrixWorld(); o.matrixAutoUpdate = false; });
+    const merkkitalot = () => kohteet.lisaa(r.nimi, ryhma, r.korkeus).then(pysayta);
+    if (myohemmin) { myohemmin = async () => { aktiivisia++; try { await merkkitalot(); paivittyi(); } finally { aktiivisia--; } }; pysayta(); } else await merkkitalot();
     r.ryhma = ryhma;
     scene.add(ryhma);
     yopaikka = null;
@@ -252,6 +255,7 @@ export async function teeMaisema(renderer, scene, d, rata, s, suunta, paivittyi)
   }
   function paivita(m, dir) {
     const lahimmat = lahella(m, dir), [x, , z] = rata.kohta(m);
+    if (myohemmin) { myohemmin(); myohemmin = null; }
     jarjestys++;
     for (const [r, e] of lahimmat) {
       if (e <= LATAUS) r.viimeksi = jarjestys;
@@ -268,7 +272,7 @@ export async function teeMaisema(renderer, scene, d, rata, s, suunta, paivittyi)
   const [[eka]] = lahella(s, suunta);
   await lataa(eka);
   if (!eka.ryhma) throw new Error(`Maisemaruutu ${eka.nimi} puuttuu lähtöpaikalta`);
-  paivita(s, suunta);
+  rakenteet.paivita(s);   // muut ruudut tulevat jonoon pelin ensimmäisestä päivityksestä
   return {
     paivita, puut, rakenteet, aineet, yovalot,
     yo(y) { rakenteet.yo(y); yopaikka = null; },

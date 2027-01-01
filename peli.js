@@ -6,6 +6,7 @@ import { leikkaus } from './aineet.js';
 import { teeElaimet } from './elaimet.js';
 import { RISTEYKSET, teeOpastimet } from './opastimet.js';
 import { teeHiiri } from './hiiri.js';
+import { desimaali, kieli, kunVaihtuu, t as T } from './kieli.js';
 import { VENEET } from './kohteet.js';
 import { teeMaisema } from './maisema.js';
 import { teeMatkustajat } from './matkustajat.js';
@@ -68,10 +69,11 @@ function teeKartta(d, rata) {
 const portaat = [...hae('kahva').querySelectorAll('i')], kahvateksti = hae('kahva').querySelector('b');
 function naytaKahva(ajo) {
   const k = ajo.kahva(), n = Math.round(k), laji = n > 0 ? 'veto' : n < 0 ? 'jarru' : 'nolla';
-  if (hae('kahva').dataset.asento === `${laji}${n}${ajo.t.auto}`) return;
-  Object.assign(hae('kahva').dataset, { asento: `${laji}${n}${ajo.t.auto}`, laji, auto: String(ajo.t.auto) });
+  const asento = `${laji}${n}${ajo.t.auto}${kieli()}`;
+  if (hae('kahva').dataset.asento === asento) return;
+  Object.assign(hae('kahva').dataset, { asento, laji, auto: String(ajo.t.auto) });
   portaat.forEach((e, i) => { const p = 4 - i; e.dataset.paalla = String(n === 0 ? p === 0 : p !== 0 && Math.sign(p) === Math.sign(n) && Math.abs(p) <= Math.abs(n)); });
-  kahvateksti.textContent = n > 0 ? `Veto ${n}` : n < 0 ? `Jarru ${-n}` : 'Rullaus';
+  kahvateksti.textContent = n > 0 ? T('Veto {0}', n) : n < 0 ? T('Jarru {0}', -n) : T('Rullaus');
 }
 
 let perilla = false, naytaIlmoitus = () => {};
@@ -85,24 +87,24 @@ function mittarit(ajo) {
   hae('nopeus').parentElement.dataset.yli = String(kmh > r);
   hae('raja').textContent = r;
   hae('kohde').textContent = seuraava.nimi;
-  hae('matka').textContent = t.paate ? 'Päätepysäkki' : t.seis > 0 ? `Pysäkillä · ${t.seuraava + 1}/${t.pysakit.length}` : `${Math.max(0, Math.round(ajo.jaljella()))} m · ${t.seuraava + 1}/${t.pysakit.length}`;
+  hae('matka').textContent = t.paate ? T('Päätepysäkki') : t.seis > 0 ? `${T('Pysäkillä')} · ${t.seuraava + 1}/${t.pysakit.length}` : `${Math.max(0, Math.round(ajo.jaljella()))} m · ${t.seuraava + 1}/${t.pysakit.length}`;
   hae('auto').setAttribute('aria-pressed', String(t.auto));
-  let tila = t.auto ? 'Automaattiajo käynnissä. Ota ohjat: Veto tai Jarru.' : t.vipu > 0 ? `Veto ${t.vipu}/4` : t.vipu < 0 ? `Jarru ${-t.vipu}/4` : 'Rullaus';
-  if (!t.auto && t.vipu <= 0 && !t.nopeus) tila = 'Lähde liikkeelle: Veto tai W.';
-  if (!t.auto && t.vipu > 0 && t.nopeus < .02 && ajo.nousu() > .02) tila = `Veto ${t.vipu}/4 · ylämäki, lisää vetoa`;
-  if (lahella && opaste.tila !== 'nuoli' && opaste.matka < 60) tila = t.nopeus < .055 ? 'Seis-opastin. Odota nuolta.' : t.auto ? tila : `${tila} · seis-opastin edessä`;
+  let tila = t.auto ? T('Automaattiajo käynnissä. Ota ohjat: Veto tai Jarru.') : t.vipu > 0 ? T('Veto {0}/4', t.vipu) : t.vipu < 0 ? T('Jarru {0}/4', -t.vipu) : T('Rullaus');
+  if (!t.auto && t.vipu <= 0 && !t.nopeus) tila = T('Lähde liikkeelle: Veto tai W.');
+  if (!t.auto && t.vipu > 0 && t.nopeus < .02 && ajo.nousu() > .02) tila = T('Veto {0}/4 · ylämäki, lisää vetoa', t.vipu);
+  if (lahella && opaste.tila !== 'nuoli' && opaste.matka < 60) tila = t.nopeus < .055 ? T('Seis-opastin. Odota nuolta.') : t.auto ? tila : T('{0} · seis-opastin edessä', tila);
   const laiturilla = !t.auto && ajo.ovialueella();
-  if (laiturilla) tila = t.nopeus < .055 && t.vipu <= 0 ? 'Laiturilla. Avaa ovet: Ovet tai O.' : `${tila} · laiturin kohdalla`;
+  if (laiturilla) tila = t.nopeus < .055 && t.vipu <= 0 ? T('Laiturilla. Avaa ovet: Ovet tai O.') : T('{0} · laiturin kohdalla', tila);
   hae('ovet').dataset.valmis = String(laiturilla && t.nopeus < .055);
   if (t.seis > 0) {
     const sulkeutuu = ajo.ovi() < 1 && t.seis < 2;
-    tila = sulkeutuu ? 'Ovet sulkeutuvat' : t.pidossa ? 'Ovet auki · matkustajia vielä ovella' : t.kiire ? 'Ovet auki · lähtö, kun matkustajat ovat kyydissä' : `Ovet auki · lähtö ${Math.ceil(t.seis)} s`;
-    if (!t.auto && !t.kiire && !sulkeutuu && t.seis > 3) tila += ' · Ovet (O) sulkee, Veto (W) sulkee ja lähtee';
+    tila = sulkeutuu ? T('Ovet sulkeutuvat') : t.pidossa ? T('Ovet auki · matkustajia vielä ovella') : t.kiire ? T('Ovet auki · lähtö, kun matkustajat ovat kyydissä') : T('Ovet auki · lähtö {0} s', Math.ceil(t.seis));
+    if (!t.auto && !t.kiire && !sulkeutuu && t.seis > 3) tila += T(' · Ovet (O) sulkee, Veto (W) sulkee ja lähtee');
   }
   if (t.paate) {
     const ohitettu = t.tulokset.find(p => p.virhe === null);
-    tila = ohitettu ? `Ajo päättyi. ${ohitettu.nimi} jäi väliin.` : `Perillä · ${t.tulokset.length} onnistunutta pysähdystä.`;
-    if (ajo.valot.ohi) tila += ` Seis-opastimen ohi: ${ajo.valot.ohi}.`;
+    tila = ohitettu ? T('Ajo päättyi. {0} jäi väliin.', ohitettu.nimi) : T('Perillä · {0} onnistunutta pysähdystä.', t.tulokset.length);
+    if (ajo.valot.ohi) tila += T(' Seis-opastimen ohi: {0}.', ajo.valot.ohi);
   }
   if (t.paate && !perilla && document.body.dataset.piilossa) naytaIlmoitus(tila, 8000);   // tilarivi on piilossa
   perilla = t.paate;
@@ -112,7 +114,7 @@ function mittarit(ajo) {
 async function kaynnista() {
   const haku = new URLSearchParams(location.search);
   const pyynto = await fetch('./reitti.json');
-  if (!pyynto.ok) throw new Error(`Reittiaineisto (${pyynto.status})`);
+  if (!pyynto.ok) throw new Error(T('Reittiaineisto ({0})', pyynto.status));
   const d = await pyynto.json();
   const canvas = hae('maailma');
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
@@ -127,13 +129,12 @@ async function kaynnista() {
   const suunta = haku.get('suunta') === '-1' ? -1 : 1;
   const lahto = d.pysakit.find(p => p.nimi === haku.get('lahto'));
   ajo.alusta(suunta, lahto);
-  hae('reittimatka').textContent = `${((d.pysakit.at(-1).m - d.pysakit[0].m) / 1000).toFixed(1).replace('.', ',')} km`;
   const kartta = teeKartta(d, rata);
   let likainen = true;
   const [ratikka, maisema] = await Promise.all([
     lataaRatikka(scene, renderer, { varjo: false, edistyy: p => {
       hae('lpalkki').firstElementChild.style.width = `${Math.round(p * 80)}%`;
-      if (p >= 1) hae('lteksti').textContent = 'Rakennetaan kaupunkia';
+      if (p >= 1) hae('lteksti').textContent = T('Rakennetaan kaupunkia');
     } }),
     teeMaisema(renderer, scene, d, rata, t.s, t.suunta, () => { likainen = true; }),
   ]);
@@ -221,7 +222,7 @@ async function kaynnista() {
   const suunnat = [...document.querySelectorAll('[data-suunta]')], laadut = [...document.querySelectorAll('[data-laatu]')], ajat = [];
   let tila = 'valikko', taso = 'tarkka', kesken = false, pyorii = false, keskikulma = .62;
   const valikossa = () => tila === 'valikko';
-  const nimeaAloitus = () => { hae('aloita').textContent = kesken ? 'Jatka ajoa' : 'Aja itse'; };
+  const nimeaAloitus = () => { hae('aloita').textContent = T(kesken ? 'Jatka ajoa' : 'Aja itse'); };
   function vaihdaTila(uusi) {
     tila = document.body.dataset.tila = uusi;
     hae('valikko').hidden = uusi !== 'valikko';
@@ -243,11 +244,11 @@ async function kaynnista() {
   }
   function vaihdaAika(nimi) {
     aikaNyt = nimi; taivas.aseta(nimi); maisema.yo(AJAT[nimi].yo);
-    hae('aika').textContent = AJAT[nimi].nimi; paina(ajat, b => b.dataset.aika === nimi);
+    hae('aika').textContent = T(AJAT[nimi].nimi); paina(ajat, b => b.dataset.aika === nimi);
     muisti.kirjoita('aika', nimi); likainen = true;
   }
   const seuraavaAika = () => { const l = Object.keys(AJAT); vaihdaAika(l[(l.indexOf(aikaNyt) + 1) % l.length]); };
-  for (const [nimi, a] of Object.entries(AJAT)) { const b = document.createElement('button'); b.type = 'button'; b.dataset.aika = nimi; b.textContent = a.nimi; b.onclick = () => vaihdaAika(nimi); ajat.push(b); }
+  for (const [nimi, a] of Object.entries(AJAT)) { const b = document.createElement('button'); b.type = 'button'; b.dataset.aika = nimi; b.textContent = T(a.nimi); b.onclick = () => vaihdaAika(nimi); ajat.push(b); }
   hae('vaika').append(...ajat); hae('aika').onclick = seuraavaAika;
 
   function koko() {
@@ -273,7 +274,7 @@ async function kaynnista() {
     ajo.alusta(dir, pysakki);
     const jarjestys = dir > 0 ? d.pysakit : [...d.pysakit].reverse();
     for (const v of [hae('lahto'), hae('pysakki')]) { v.replaceChildren(...jarjestys.slice(0, -1).map(p => new Option(p.nimi, p.nimi))); v.value = t.pysakit[0].nimi; }
-    { const o = new Option(`${jarjestys.at(-1).nimi} (pääte)`, jarjestys.at(-1).nimi); o.disabled = true; hae('pysakki').append(o); }
+    { const o = new Option(T('{0} (pääte)', jarjestys.at(-1).nimi), jarjestys.at(-1).nimi); o.disabled = true; hae('pysakki').append(o); }
     hae('reittinimi').textContent = dir > 0 ? 'Satama–Varissuo' : 'Varissuo–Satama';
     paina(suunnat, b => Number(b.dataset.suunta) === dir);
     kesken = tila === 'ajo'; nimeaAloitus();
@@ -303,8 +304,8 @@ async function kaynnista() {
   hae('ovet').onclick = () => {
     if (tila === 'katselu') lahde();
     const vastaus = ajo.ovinappi(); likainen = true;
-    if (vastaus === 'vauhti') ilmoita('Pysäytä ratikka ensin, sitten ovet aukeavat.');
-    if (vastaus === 'paikka') ilmoita('Ovet aukeavat vain pysäkin laiturilla.');
+    if (vastaus === 'vauhti') ilmoita(T('Pysäytä ratikka ensin, sitten ovet aukeavat.'));
+    if (vastaus === 'paikka') ilmoita(T('Ovet aukeavat vain pysäkin laiturilla.'));
   };
   const katseet = [...document.querySelectorAll('[data-katse]')], naytaKatse = () => paina(katseet, b => b.dataset.katse === (katse ?? (matchMedia('(pointer: coarse)').matches ? 'kuva' : 'hiiri')));
   for (const b of katseet) b.onclick = () => { katse = b.dataset.katse; muisti.kirjoita('katse', katse); naytaKatse(); };
@@ -321,7 +322,7 @@ async function kaynnista() {
   let katuNyt = '';
   function naytaKatu() { // kyltti ylhäällä keskellä: katu, jolla ratikka kulkee (koe/kadunnimet.py)
     const nimi = d.kadut?.findLast(k => k[0] <= t.s)?.[1] ?? '';
-    if (nimi !== katuNyt) { hae('katu').textContent = katuNyt = nimi; }
+    if (T(nimi) !== katuNyt) { hae('katu').textContent = katuNyt = T(nimi); }
   }
   function naytaPysakki() { // valikko näyttää, millä pysäkillä ollaan tai mikä ohitettiin viimeksi
     const v = hae('pysakki'), nimi = t.pysakit[t.seis > 0 || t.paate ? t.seuraava : Math.max(0, t.seuraava - 1)].nimi;
@@ -349,15 +350,15 @@ async function kaynnista() {
     mittaus.kesto = mittaus.kuvia = 0;
     if (mittaus.hitaita < 2) return;
     grafiikka('kevyt');
-    ilmoita('Kuva nyki, joten grafiikka vaihtui kevyeksi. Voit vaihtaa sen takaisin asetuksista.', 9000);
+    ilmoita(T('Kuva nyki, joten grafiikka vaihtui kevyeksi. Voit vaihtaa sen takaisin asetuksista.'), 9000);
   }
   for (const b of laadut) b.onclick = () => { valittu = b.dataset.laatu; muisti.kirjoita('grafiikka', valittu); grafiikka(valittu); };
   function kytkeAanet(paalla) {
     aanet.kytke(paalla);
-    const x = paalla ? Math.round(aanet.voimakkuus * 100) : 0; hae('voimakkuus').value = x; hae('voimaluku').textContent = x ? `${x} %` : 'Pois';
+    const x = paalla ? Math.round(aanet.voimakkuus * 100) : 0; hae('voimakkuus').value = x; hae('voimaluku').textContent = x ? `${x} %` : T('Pois');
     muisti.kirjoita('aanet', paalla ? '1' : '0');
   }
-  function aanetPois() { aanet.kaynnista(); kytkeAanet(!aanet.paalla); ilmoita(aanet.paalla ? 'Äänet päällä' : 'Äänet pois'); }
+  function aanetPois() { aanet.kaynnista(); kytkeAanet(!aanet.paalla); ilmoita(T(aanet.paalla ? 'Äänet päällä' : 'Äänet pois')); }
   hae('voimakkuus').oninput = e => { const x = e.target.value / 100; if (x) { aanet.saada(x); muisti.kirjoita('voima', String(x)); } kytkeAanet(x > 0); };
   hae('voimakkuus').onchange = () => { aanet.kaynnista(); aanet.kello(); };   // näytteeksi soittokello
   // asetukset aukeavat etusivulta ja kesken ajon; ajo seisoo sen ajan
@@ -398,6 +399,15 @@ async function kaynnista() {
   const aikaAlussa = haku.get('aika') ?? muisti.lue('aika');
   vaihdaAika(Object.hasOwn(AJAT, aikaAlussa ?? '') ? aikaAlussa : 'paiva');
   alusta();
+  function kielelle() { // kesken ajonkin: vain tekstit vaihtuvat, ajo jatkuu samasta kohdasta
+    hae('reittimatka').textContent = `${desimaali(((d.pysakit.at(-1).m - d.pysakit[0].m) / 1000).toFixed(1).replace('.', ','))} km`;
+    for (const b of ajat) b.textContent = T(AJAT[b.dataset.aika].nimi);
+    hae('aika').textContent = T(AJAT[aikaNyt].nimi); hae('ilmoitus').textContent = '';
+    hae('pysakki').lastElementChild.textContent = T('{0} (pääte)', hae('pysakki').lastElementChild.value);
+    if (!aanet.paalla) hae('voimaluku').textContent = T('Pois');
+    nimeaAloitus(); likainen = true;
+  }
+  kunVaihtuu(kielelle); kielelle();
   const nopeutus = Number(haku.get('nopea'));
   const kerroin = nopeutus === 1 ? 16 : nopeutus > 1 ? Math.min(nopeutus, 96) : 1;
   hae('aloita').onclick = () => lahde(kesken ? null : false);
@@ -429,7 +439,7 @@ async function kaynnista() {
       }
       likainen = false;
       asento(); opastimet.paivita();
-      if (ajo.valot.ohi > ohiajoja) ilmoita('Ajoit seis-opastimen ohi.', 5000);
+      if (ajo.valot.ohi > ohiajoja) ilmoita(T('Ajoit seis-opastimen ohi.'), 5000);
       ohiajoja = ajo.valot.ohi;
       { const a = matkustajat.askel(dt), b = elaimet.askel(dt, t.s, rata.kohta(t.s), t.nopeus, t.suunta); vakiLiikkuu = (a || b) && !valikossa(); }
       taivas.paivita(nyt / 1000, asema, kamera);
@@ -457,5 +467,5 @@ setTimeout(() => { if (!document.body.dataset.tila) hae('lpaivita').hidden = fal
 
 kaynnista().catch(virhe => {
   console.error(virhe);
-  hae('lteksti').textContent = `Peliä ei voitu avata. ${virhe.message}`; hae('lpaivita').hidden = false;
+  hae('lteksti').textContent = T('Peliä ei voitu avata. {0}', virhe.message); hae('lpaivita').hidden = false;
 });

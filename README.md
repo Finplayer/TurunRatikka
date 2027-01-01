@@ -44,6 +44,10 @@ Etusivulla valitaan suunta, lähtöpysäkki, kellonaika ja grafiikka. Illalla ja
 
 Osoitteeseen voi lisätä `?lahto=Kauppatori`, `?suunta=-1` (Varissuolta Satamaan), `?aika=yo` (tai `aamu`, `paiva`, `ilta`), `?auto=1`, `?grafiikka=kevyt` ja `?elaimet=1` (kaikki eläimet näkyvät aina).
 
+## Kieli
+
+Etusivun lipuista valitaan suomi tai englanti, ja valinta muistetaan. Oletus on suomi. Osoite `?lang=en` avaa pelin suoraan englanniksi. Pysäkkien ja katujen nimet ovat aina suomeksi.
+
 ## Versio
 
 Etusivulla lukee version numero. Peli tarkistaa kymmenen minuutin välein, onko uudempi julkaistu, ja "Lataa uusin versio" hakee tiedostot palvelimelta uudelleen. Julkaistaessa sama numero ja päivä kirjoitetaan tiedostoon `versio.json` ja `index.html`:ään (`data-versio` ja versiorivi).
@@ -54,6 +58,8 @@ Etusivulla lukee version numero. Peli tarkistaa kymmenen minuutin välein, onko 
 |---|---|
 | `index.html`, `tyyli.css`, `lahteet.html`, `tietoa.html` | sivu, ulkoasu, aineistojen tiedot ja tietoa pelistä |
 | `versio.js`, `versio.json` | version numero ja uusimman version lataus |
+| `kieli.js` | suomi ja englanti: sanasto ja liput; uusi teksti kirjoitetaan koodiin muodossa `T('…')` ja lisätään sanastoon |
+| `about.html`, `sources.html` | tieto- ja lähdesivu englanniksi |
 | `peli.js` | pääohjelma, etusivu, napit ja kamerat |
 | `valot.js` | yövalot: katuvalot, pysäkit, ajovalot ja valaistut rakennukset |
 | `ajo.js` | radan käyrä, ajaminen, pysähdykset, automaatti |

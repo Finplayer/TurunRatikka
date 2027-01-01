@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="fi" data-versio="30">
+<html lang="fi" data-versio="31">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -23,15 +23,56 @@
   <script type="application/ld+json">{"@context": "https://schema.org", "@type": ["VideoGame", "WebApplication"], "name": "Turun ratikka", "alternateName": ["Turun raitiotie -simulaattori", "Turku Tram Simulator"], "url": "https://finplayer.github.io/TurunRatikka/", "image": "https://finplayer.github.io/TurunRatikka/jakokuva.jpg", "description": "Ilmainen, epävirallinen raitiovaunusimulaattori: Turun raitiotien reitti Satamasta Varissuolle selaimessa.", "inLanguage": "fi", "genre": "Simulaattori", "applicationCategory": "GameApplication", "operatingSystem": "Selain", "gamePlatform": "Selain", "playMode": "SinglePlayer", "isAccessibleForFree": true, "datePublished": "2026-12-29", "author": {"@type": "Organization", "name": "Jalfrez Factory"}, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "EUR"}, "contentLocation": {"@type": "City", "name": "Turku"}}</script>
   <link rel="stylesheet" href="tyyli.css">
   <script type="importmap">{"imports":{"three":"./lib/three.module.min.js"}}</script>
+  <link rel="modulepreload" href="lib/three.module.min.js">
+  <link rel="modulepreload" href="peli.js">
+  <link rel="modulepreload" href="ajo.js">
+  <link rel="modulepreload" href="aanet.js">
+  <link rel="modulepreload" href="aanilahteet.js">
+  <link rel="modulepreload" href="aineet.js">
+  <link rel="modulepreload" href="valot.js">
+  <link rel="modulepreload" href="huudot.js">
+  <link rel="modulepreload" href="elaimet.js">
+  <link rel="modulepreload" href="elainpolut.js">
+  <link rel="modulepreload" href="elainmallit.js">
+  <link rel="modulepreload" href="linnut.js">
+  <link rel="modulepreload" href="rottakohtaus.js">
+  <link rel="modulepreload" href="opastimet.js">
+  <link rel="modulepreload" href="hiiri.js">
+  <link rel="modulepreload" href="kieli.js">
+  <link rel="modulepreload" href="kohteet.js">
+  <link rel="modulepreload" href="merkkitalot/luettelo.js">
+  <link rel="modulepreload" href="merkkitalot/kioski.js">
+  <link rel="modulepreload" href="merkkitalot/kirkko.js">
+  <link rel="modulepreload" href="merkkitalot/satamakentta.js">
+  <link rel="modulepreload" href="merkkitalot/satamalaiva.js">
+  <link rel="modulepreload" href="merkkitalot/taidemuseo.js">
+  <link rel="modulepreload" href="merkkitalot/terminaali.js">
+  <link rel="modulepreload" href="merkkitalot/thaikioski.js">
+  <link rel="modulepreload" href="merkkitalot/satamaviivat.js">
+  <link rel="modulepreload" href="merkkitalot/taloryhma.js">
+  <link rel="modulepreload" href="maisema.js">
+  <link rel="modulepreload" href="julkisivut.js">
+  <link rel="modulepreload" href="puut.js">
+  <link rel="modulepreload" href="rakenteet.js">
+  <link rel="modulepreload" href="kadut.js">
+  <link rel="modulepreload" href="matkustajat.js">
+  <link rel="modulepreload" href="hahmo.js">
+  <link rel="modulepreload" href="ratikka/ratikka.js">
+  <link rel="modulepreload" href="ratikka/naytot.js">
+  <link rel="modulepreload" href="taivas.js">
+  <link rel="modulepreload" href="tahdet.js">
+  <link rel="preload" as="fetch" href="reitti.json" crossorigin>
+  <link rel="preload" as="fetch" href="ratikka/ratikka.json" crossorigin>
+  <link rel="preload" as="fetch" href="ratikka/ratikka.tiivis.gz" crossorigin fetchpriority="low">
 </head>
 <body>
   <canvas id="maailma" aria-label="Raitiotien kolmiulotteinen näkymä"></canvas>
   <div id="lataus"><p class="nimi">Turun raitiotie</p><div id="lpalkki"><i></i></div><p id="lteksti" role="status">Ladataan ratikkaa</p><button type="button" id="lpaivita" hidden>Lataa uusin versio</button></div>
 
   <main id="valikko" hidden>
-    <h1>Turun raitiotie</h1>
+    <header><h1>Turun raitiotie</h1><div id="kielet" role="group" aria-label="Kieli · Language"><button type="button" data-kieli="fi" aria-pressed="true" aria-label="Suomeksi" title="Suomeksi" lang="fi"><svg viewBox="0 0 36 22" aria-hidden="true"><path fill="#fff" d="M0 0h36v22H0z"/><path fill="#002f6c" d="M10 0h6v22h-6zM0 8h36v6H0z"/></svg></button><button type="button" data-kieli="en" aria-pressed="false" aria-label="In English" title="In English" lang="en"><svg viewBox="0 0 60 36" preserveAspectRatio="none" aria-hidden="true"><path fill="#012169" d="M0 0h60v36H0z"/><path stroke="#fff" stroke-width="7" d="M0 0l60 36M60 0L0 36"/><path stroke="#c8102e" stroke-width="2.600" d="M0 0l60 36M60 0L0 36"/><path fill="#fff" d="M24 0h12v36H24zM0 12h60v12H0z"/><path fill="#c8102e" d="M26.400 0h7.200v36h-7.200zM0 14.400h60v7.200H0z"/></svg></button></div></header>
     <p>Aja Turun raitiovaunua selaimessa Satamasta Varissuolle. Reitillä on 11,7 km rataa ja 20 pysäkkiä. Aja itse tai istu kyytiin ja anna automaatin ajaa.</p>
-    <div id="paivitys"><span id="ptila" role="status">Versio 30, 1.1.2027</span><button type="button" id="bpaivita" title="Sama kuin Ctrl + Shift + R">Lataa uusin versio</button></div>
+    <div id="paivitys"><span id="ptila" role="status">Versio 31, 1.1.2027</span><button type="button" id="bpaivita" title="Sama kuin Ctrl + Shift + R">Lataa uusin versio</button></div>
     <fieldset class="rivi"><legend>Suunta</legend><div class="valinta" id="vsuunta"><button type="button" data-suunta="1" aria-pressed="true">Varissuolle</button><button type="button" data-suunta="-1" aria-pressed="false">Satamaan</button></div></fieldset>
     <div class="rivi"><label for="lahto">Lähtöpysäkki</label><select id="lahto"></select></div>
     <fieldset class="rivi"><legend>Kellonaika</legend><div class="valinta" id="vaika"></div></fieldset>

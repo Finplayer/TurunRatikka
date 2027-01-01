@@ -1,6 +1,7 @@
 // © 2026 Jalfrez Factory. Kaikki oikeudet pidätetään, ks. LICENSE.
 // Ratikan digitaaliset näytöt: katon pysäkkinäyttö, linjakilvet ja ohjaamon kolme ruutua. Kuvat piirretään canvasiin vain, kun sisältö muuttuu.
 import * as THREE from 'three';
+import { desimaali, kieli, t } from '../kieli.js';
 
 const F = 'RatikkaArchivo, Archivo, Arial, sans-serif', KELTA = '#ffcc1f', MUSTA = '#0c0f11', VALKO = '#f7f8f6', HARMAA = '#9aa4a8';
 
@@ -24,10 +25,10 @@ function katto(r, n) {
   x.fillStyle = KELTA; x.fillRect(0, 0, 214, h); teksti(x, n.linja, 107, h - 92, 236, 180, { vari: MUSTA, paino: 800, kohta: 'center' });
   teksti(x, n.kello, 107, h - 24, 50, 180, { vari: MUSTA, paino: 700, kohta: 'center' });
   const X = 256, perilla = n.tila === 'paate', laiturilla = n.tila === 'pysakilla' || perilla, lista = n.pysakit.slice(1, 4), L = lista.length ? 1080 : w - 40;
-  teksti(x, perilla ? 'Päätepysäkki · Ändhållplats' : laiturilla ? 'Pysäkki · Hållplats' : 'Seuraava pysäkki · Nästa hållplats', X, 74, 46, L - X - 20, { vari: laiturilla ? KELTA : '#c9d1d3', paino: 600 });
+  teksti(x, t(perilla ? 'Päätepysäkki · Ändhållplats' : laiturilla ? 'Pysäkki · Hållplats' : 'Seuraava pysäkki · Nästa hållplats'), X, 74, 46, L - X - 20, { vari: laiturilla ? KELTA : '#c9d1d3', paino: 600 });
   teksti(x, n.pysakit[0] ?? '', X, 206, 128, L - X - 30, { paino: 800 });
   const y = h - 64;
-  if (n.pysahtyy && !laiturilla) { pyorea(x, X, y - 14, 470, 56, 12, '#d32a1e'); teksti(x, 'PYSÄHTYY · STANNAR', X + 235, y + 28, 38, 440, { kohta: 'center', paino: 800 }); } else teksti(x, perilla ? 'Kiitos matkasta' : `Määränpää  ${n.maaranpaa}`, X, y + 28, 42, L - X - 30, { vari: HARMAA, paino: 600 });
+  if (n.pysahtyy && !laiturilla) { pyorea(x, X, y - 14, 470, 56, 12, '#d32a1e'); teksti(x, t('PYSÄHTYY · STANNAR'), X + 235, y + 28, 38, 440, { kohta: 'center', paino: 800 }); } else teksti(x, perilla ? t('Kiitos matkasta') : t('Määränpää  {0}', n.maaranpaa), X, y + 28, 42, L - X - 30, { vari: HARMAA, paino: 600 });
   if (!lista.length) return;
   x.fillStyle = '#1b2226'; x.fillRect(L, 0, w - L, h); x.fillStyle = KELTA; x.fillRect(L + 45, 0, 10, h - (n.pysakit.length > 4 ? 0 : 60));
   lista.forEach((s, i) => { const Y = 78 + i * 98; x.fillStyle = KELTA; x.beginPath(); x.arc(L + 50, Y, 19, 0, 7); x.fill(); x.fillStyle = MUSTA; x.beginPath(); x.arc(L + 50, Y, 10, 0, 7); x.fill(); teksti(x, s, L + 92, Y + 17, 50, w - L - 116, { paino: 600 }); });
@@ -46,27 +47,27 @@ function kilpi(r, n, leve) {
 }
 
 const kmh = v => Math.round(v);
-const metrit = m => m >= 995 ? `${(m / 1000).toFixed(1).replace('.', ',')} km` : `${Math.max(0, Math.round(m / 10) * 10)} m`;
+const metrit = m => m >= 995 ? `${desimaali((m / 1000).toFixed(1).replace('.', ','))} km` : `${Math.max(0, Math.round(m / 10) * 10)} m`;
 function mittari(r, n) {
   const { x, w, h } = r, X = w / 2, Y = h * .60, R = h * .47, a0 = Math.PI * .80, a1 = Math.PI * 2.20, k = v => a0 + (a1 - a0) * Math.min(1, v / 70); x.fillStyle = '#080c0e'; x.fillRect(0, 0, w, h);
   x.lineWidth = 16; x.strokeStyle = '#263137'; x.beginPath(); x.arc(X, Y, R, a0, a1); x.stroke(); x.strokeStyle = n.nopeus > n.raja + .5 ? '#ff4b3a' : '#4fd08a'; x.beginPath(); x.arc(X, Y, R, a0, Math.max(a0 + .001, k(n.nopeus))); x.stroke();
   x.strokeStyle = '#ff4b3a'; x.lineWidth = 26; x.beginPath(); x.arc(X, Y, R, k(n.raja) - .012, k(n.raja) + .012); x.stroke();
   for (let v = 0; v <= 70; v += 10) teksti(x, String(v), X + Math.cos(k(v)) * (R - 42), Y + Math.sin(k(v)) * (R - 42) + 9, 26, 60, { vari: '#a9b5b9', paino: 600, kohta: 'center' });
-  teksti(x, String(kmh(n.nopeus)), X, Y + 34, 118, 240, { paino: 800, kohta: 'center' }); teksti(x, 'km/h', X, Y + 74, 28, 120, { vari: HARMAA, paino: 600, kohta: 'center' }); teksti(x, `Raja ${kmh(n.raja)}`, X, h - 14, 34, 200, { vari: '#ff9a8f', paino: 700, kohta: 'center' });
+  teksti(x, String(kmh(n.nopeus)), X, Y + 34, 118, 240, { paino: 800, kohta: 'center' }); teksti(x, 'km/h', X, Y + 74, 28, 120, { vari: HARMAA, paino: 600, kohta: 'center' }); teksti(x, t('Raja {0}', kmh(n.raja)), X, h - 14, 34, 200, { vari: '#ff9a8f', paino: 700, kohta: 'center' });
 }
 function ajolista(r, n) {
   const { x, w, h } = r, laiturilla = n.tila === 'pysakilla' || n.tila === 'paate'; x.fillStyle = '#080c0e'; x.fillRect(0, 0, w, h); x.fillStyle = KELTA; x.fillRect(0, 0, w, 58);
   teksti(x, `${n.linja}  ${n.maaranpaa}`, 16, 42, 36, w - 150, { vari: MUSTA, paino: 800 }); teksti(x, n.kello, w - 14, 42, 34, 110, { vari: MUSTA, kohta: 'right' });
-  teksti(x, laiturilla ? 'Pysäkillä' : 'Seuraava pysäkki', 16, 96, 26, 260, { vari: HARMAA, paino: 600 }); if (!laiturilla) teksti(x, metrit(n.matka), w - 14, 100, 40, 190, { vari: KELTA, paino: 800, kohta: 'right' });
+  teksti(x, t(laiturilla ? 'Pysäkillä' : 'Seuraava pysäkki'), 16, 96, 26, 260, { vari: HARMAA, paino: 600 }); if (!laiturilla) teksti(x, metrit(n.matka), w - 14, 100, 40, 190, { vari: KELTA, paino: 800, kohta: 'right' });
   teksti(x, n.pysakit[0] ?? '', 16, 152, 52, w - 30, { paino: 800 }); n.pysakit.slice(1, 5).forEach((s, i) => teksti(x, s, 40, 204 + i * 42, 32, w - 60, { vari: '#c4cdd0', paino: 600 }));
   x.fillStyle = KELTA; n.pysakit.slice(1, 5).forEach((s, i) => { x.beginPath(); x.arc(22, 193 + i * 42, 7, 0, 7); x.fill(); });
 }
 function ovitila(r, n) {
-  const { x, w, h } = r; x.fillStyle = '#080c0e'; x.fillRect(0, 0, w, h); teksti(x, 'Ovet', 18, 42, 32, 200, { vari: HARMAA, paino: 600 });
-  const auki = n.ovet > .02; teksti(x, auki ? (n.ovet > .98 ? 'Auki' : 'Liikkuu') : 'Kiinni', w - 18, 42, 34, 240, { vari: auki ? KELTA : '#4fd08a', paino: 800, kohta: 'right' });
+  const { x, w, h } = r; x.fillStyle = '#080c0e'; x.fillRect(0, 0, w, h); teksti(x, t('Ovet'), 18, 42, 32, 200, { vari: HARMAA, paino: 600 });
+  const auki = n.ovet > .02; teksti(x, t(auki ? (n.ovet > .98 ? 'Auki' : 'Liikkuu') : 'Kiinni'), w - 18, 42, 34, 240, { vari: auki ? KELTA : '#4fd08a', paino: 800, kohta: 'right' });
   pyorea(x, 24, 112, w - 48, 104, 40, '#2b363c'); x.fillStyle = '#080c0e'; x.fillRect(w / 2 - 4, 112, 8, 104);
   for (const u of [.20, .40, .60, .80]) for (const s of [0, 1]) { const o = auki && s === 1; pyorea(x, 24 + (w - 48) * u - 24, s ? 206 : 104, 48, 18, 5, o ? KELTA : '#4fd08a'); }
-  teksti(x, n.jarru ? 'Jarru' : n.nopeus < .5 ? 'Seis' : 'Ajo', 18, h - 26, 38, 200, { paino: 700 }); teksti(x, 'Ajolanka 750 V', w - 18, h - 26, 28, 260, { vari: HARMAA, paino: 600, kohta: 'right' });
+  teksti(x, t(n.jarru ? 'Jarru' : n.nopeus < .5 ? 'Seis' : 'Ajo'), 18, h - 26, 38, 200, { paino: 700 }); teksti(x, t('Ajolanka 750 V'), w - 18, h - 26, 28, 260, { vari: HARMAA, paino: 600, kohta: 'right' });
 }
 
 export async function teeNaytot(juuri, aniso) {
@@ -82,7 +83,7 @@ export async function teeNaytot(juuri, aniso) {
   function paivita(uusi) {
     Object.assign(tila, uusi); if (!('kello' in uusi)) tila.kello = new Date().toLocaleTimeString('fi-FI', { hour: '2-digit', minute: '2-digit' }).replace('.', ':');
     let muuttui = false;
-    for (const l in R) { const a = JSON.stringify(avain[l](tila)); if (R[l].avain === a) continue; R[l].avain = a; piirra[l](R[l], tila); R[l].t.needsUpdate = true; muuttui = true; }
+    for (const l in R) { const a = kieli() + JSON.stringify(avain[l](tila)); if (R[l].avain === a) continue; R[l].avain = a; piirra[l](R[l], tila); R[l].t.needsUpdate = true; muuttui = true; }
     return muuttui;
   }
   function pinta({ laji, c, r, u, w, h }) {

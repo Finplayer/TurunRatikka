@@ -34,7 +34,14 @@ h2 { font-size: .96rem; }
   position: fixed; inset: 0 auto 0 0; width: min(430px, 100%); z-index: 4; overflow-y: auto; background: var(--sini);
   padding: max(30px, env(safe-area-inset-top)) 32px 0; display: flex; flex-direction: column; gap: 18px;
 }
+#valikko h1 { font-size: 46px; }
 #valikko > p:not(.huomautus, .pieni) { color: #d5deea; max-width: 40ch; }
+#valikko header { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+#kielet { display: flex; gap: 4px; flex: none; margin-right: -6px; }
+#kielet button { background: none; border: 2px solid transparent; border-radius: 8px; padding: 0 6px; height: 44px; display: grid; place-items: center; }
+#kielet svg { display: block; width: 32px; height: 20px; border-radius: 2px; opacity: .6; }
+#kielet button:hover svg, #kielet button[aria-pressed="true"] svg { opacity: 1; }
+#kielet button[aria-pressed="true"], #kielet button[aria-pressed="true"]:hover:not(:disabled) { background: none; border-color: var(--accent); }
 fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
 legend { padding: 0; }
 .rivi { display: grid; grid-template-columns: 104px 1fr; gap: 0 12px; align-items: center; font-weight: 650; }
@@ -43,6 +50,7 @@ legend { padding: 0; }
 .rivi > .valinta { grid-row: 1; }
 .rivi .pieni { margin-top: 5px; font-weight: 500; }
 .valinta { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 2px; padding: 4px; border-radius: 8px; background: var(--tumma); }
+#vaika:lang(en) { grid-auto-columns: auto; }   /* Morning ja Evening ovat pidempiä kuin Day */
 .valinta button { background: none; border: 0; border-radius: 5px; min-height: 40px; padding: 0 4px; font-weight: 600; font-size: 1rem; color: #dbe4f0; }
 .valinta button:hover:not(:disabled) { background: #ffffff1c; }
 .valinta button[aria-pressed="true"], .valinta button[aria-pressed="true"]:hover:not(:disabled) { background: var(--kilpi); color: var(--muste); }
@@ -82,6 +90,7 @@ legend { padding: 0; }
 .liuku output { text-align: right; font-variant-numeric: tabular-nums; }
 #asvalmis { min-height: 48px; font-size: 1rem; font-weight: 750; background: var(--accent); color: var(--muste); border: 0; border-radius: 8px; }
 #asvalmis:hover { background: #ffd84f; }
+@media (max-width: 360px) { #valikko h1 { font-size: 32px !important; } #valikko .rivi { grid-template-columns: 92px 1fr; gap: 0 8px; } .valinta button { font-size: .84rem; padding: 0 2px; } #vaika:lang(en) button { font-size: .78rem; padding: 0; } }
 @media (max-width: 440px) { #asetukset { padding: 18px 16px; } #asetukset .rivi { grid-template-columns: 1fr; gap: 6px; } #asetukset .rivi legend { float: none; margin-bottom: 6px; } #asetukset .rivi > :not(legend, label) { grid-column: 1; grid-row: auto; } }
 @media (max-height: 480px) { #asetukset { padding: 14px 20px; } #asetukset[open] { gap: 10px; } #asetukset .pieni { display: none; } }
 /* latausruutu */
@@ -179,6 +188,7 @@ kbd { display: inline-block; min-width: 1.65em; margin-left: .3em; padding: .08e
 @media (max-width: 760px) and (min-height: 481px) {
   #valikko { width: 100%; inset: auto 0 0; max-height: 72%; padding: 20px 20px 0; gap: 14px; }
   #valikko h1 { font-size: 38px; }
+  #kielet { margin-top: -4px; }
   .napit .iso { min-height: 50px; }
   .kamerat { top: 98px; right: 12px; flex-direction: column; }
   .reitti { top: 98px; }
