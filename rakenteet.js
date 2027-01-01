@@ -89,12 +89,12 @@ const mahduta = (x, teksti, koko, lev) => { do x.font = `600 ${koko}px "Trebuche
 const nimikyltti = nimi => kyltti(nimi, 1024, 128, (x, w, h) => { x.fillStyle = '#1d3438'; x.fillRect(0, 0, w, h); x.fillStyle = '#e9a13b'; x.fillRect(0, 0, 118, h); x.fillStyle = '#1d3438'; x.textAlign = 'center'; x.textBaseline = 'middle'; mahduta(x, '1', 92, 90); x.fillText('1', 59, h / 2 + 5); x.fillStyle = '#f6f4ec'; x.textAlign = 'left'; mahduta(x, nimi, 80, w - 170); x.fillText(nimi, 148, h / 2 + 5); });
 const aikanaytto = suunta => kyltti(suunta, 512, 128, (x, w, h) => { x.fillStyle = '#0c0f10'; x.fillRect(0, 0, w, h); x.fillStyle = '#ffb340'; x.textBaseline = 'middle'; for (const [y, min] of [[36, '2 min'], [92, '9 min']]) { x.textAlign = 'left'; mahduta(x, `1 ${suunta}`, 40, 330); x.fillText(`1 ${suunta}`, 18, y); x.textAlign = 'right'; mahduta(x, min, 40, 130); x.fillText(min, w - 18, y); } });
 
-export function teeRakenteet(renderer, scene, d, rata, aineet) {
+export function teeRakenteet(renderer, scene, d, rata, aineet, katuylitykset = []) {
   const profiilit = [0, 1, 2, 3].map(poikkileikkaus), langat = lanka_aine();
   const lasi = new THREE.MeshStandardMaterial({ color: '#a9bcc0', transparent: true, opacity: .26, roughness: .04, side: THREE.DoubleSide, depthWrite: false, envMapIntensity: 1.3 });
   const valo = new THREE.MeshBasicMaterial({ color: '#fff4dd', toneMapped: false });
   const P = (s, sivu, h) => { const q = rata.kohta(s, sivu); q[1] += h; return q; };
-  const suojatiet = [...d.pysakit.flatMap(({ m }) => [[m - 28.5, m - 25], [m + 25, m + 28.5]]).filter(([a, b]) => a > 2 && b < rata.pituus - 2), ...(d.katu?.suojatiet ?? [])];
+  const suojatiet = [...d.pysakit.flatMap(({ m }) => [[m - 28.5, m - 25], [m + 25, m + 28.5]]).filter(([a, b]) => a > 2 && b < rata.pituus - 2), ...(d.katu?.suojatiet ?? []), ...katuylitykset];
   const vaihteet = [...[1, -1].map(q => ({ a: VAIHTEET[q][0], b: VAIHTEET[q][1], sivu: s => raidesivu(s, q) })), ...VALIVAIHTEET.map(h => ({ ...h, sivu: s => haarasivu(s, h) }))];
   const pinnalla = s => d.pinnat.find(([a, b]) => s >= a && s < b)?.[2] ?? 0;
   const vaihdealueet = vaihteet.filter(({ a }) => a < 200 || pinnalla(a) !== 1).map(({ a, b }) => [a - 3, b + 3]);   // vaihteen kohdalla on asfaltti, ei nurmea

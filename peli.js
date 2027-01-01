@@ -153,7 +153,7 @@ async function kaynnista() {
   const kartta = teeKartta(d, rata);
   let likainen = true;
   const [ratikka, maisema] = await Promise.all([
-    lataaRatikka(scene, renderer, { varjo: false, edistyy: p => {
+    lataaRatikka(scene, renderer, { varjo: false, pieni: Math.min(screen.width, screen.height) < 600, edistyy: p => {
       hae('lpalkki').firstElementChild.style.width = `${Math.round(p * 80)}%`;
       if (p >= 1) hae('lteksti').textContent = T('Rakennetaan kaupunkia');
     } }),
@@ -202,13 +202,16 @@ async function kaynnista() {
       tila: t.paate ? 'paate' : t.seis > 0 ? 'pysakilla' : 'ajossa', pysahtyy: ajo.jaljella() < 220,
       matka: ajo.jaljella(), nopeus: t.nopeus * 3.6, raja: ajo.raja(),
     });
-    ratikka.valot({ jarru: t.vipu < 0 || t.nopeus < .05, yo: AJAT[aikaNyt].yo, ohjaamossa: nakyma === 'ohjaamo' });
+    ratikka.reitti(t.pysakit.map(p => p.nimi));   // linjakartta matkustamon seinällä
+    const taakse = nakyma === 'ohjaamo' ? THREE.MathUtils.smoothstep(Math.abs(ohjain.katse), 1.3, 2.4) : 0;   // kuljettaja katsoo taakseen
+    ratikka.valot({ jarru: t.vipu < 0 || t.nopeus < .05, yo: AJAT[aikaNyt].yo, ohjaamossa: nakyma === 'ohjaamo' ? 1 - taakse : 0 });
     if (VALO.uYo.value) { // ajovalojen keila
       const v = ratikka.osat.etu.kaanto; v.localToWorld(VALO.uKeila.value.set(7, 1, 0));
       v.localToWorld(VALO.uKeilaSuunta.value.set(17, .1, 0)).sub(VALO.uKeila.value).normalize();
       maisema.yovalot(t.s, t.suunta);
     }
     if (ratikka.kamera(nakyma, kamera)) { // katse kääntyy hiirellä
+      if (taakse) { kamera.translateX(-Math.sign(ohjain.katse) * .46 * taakse); kamera.translateZ(-.08 * taakse); }   // kallistutaan niskatuen ohi
       if (ohjain.katse || ohjain.kallistus) { kamera.rotateOnWorldAxis(YLOS, ohjain.katse); kamera.rotateX(ohjain.kallistus); }
       if (ohjain.tarkennus !== 1) kamera.fov = 2 * Math.atan(Math.tan(kamera.fov * Math.PI / 360) / ohjain.tarkennus) * 180 / Math.PI;
       kamera.updateProjectionMatrix();

@@ -6,6 +6,7 @@ import { taloaine } from './julkisivut.js';
 import { teeKohteet } from './kohteet.js';
 import { teePuut } from './puut.js';
 import { teeRakenteet } from './rakenteet.js';
+import { teeTiet } from './tiet.js';
 import { piirraKartta, VALO, valaise, valokehat } from './valot.js';
 
 const N = 128, VALI = 4;            // maaston ruudukko: 126 x 126 pistettä ja yksi rivi yli joka reunalla
@@ -66,7 +67,7 @@ function maa_aine(pinnat, vari, maski, vesi) {
         vec3 kivi = mix(vec3(.37, .355, .335), vec3(.31, .305, .3), iso);
         kivi = mix(kivi, vec3(.30, .245, .222) * (.9 + .2 * iso), clamp((ilma.r / ilma.g - 1.3) * 5., 0., 1.)) * pl.rgb; // Kauppatorin graniitti
         c = mix(c, kivi, kiveys); kork = mix(kork, pl.a * .3, kiveys);
-        vec3 asf = mix(vec3(.118, .12, .124), vec3(.165, .163, .16), iso * .6 + .4 * kohina(vM * .023 + 7.)) * pa.rgb;
+        vec3 asf = mix(vec3(.072, .0745, .081), vec3(.100, .1015, .106), iso * .6 + .4 * kohina(vM * .023 + 7.)) * pa.rgb;
         c = mix(c, asf, katu); kork = mix(kork, pa.a * .15, katu);
         // reunakivi kadun ja jalkakäytävän välissä, varjo sen juuressa
         float kivetty = smoothstep(.25, .5, mk.g), nauha = reuna(.16 + mk.r, w) * (1. - katu) * kivetty;
@@ -178,8 +179,23 @@ function junarata(d, laituri = []) {
 }
 
 export async function teeMaisema(renderer, scene, d, rata, s, suunta, paivittyi) {
+  const tietiedot = fetch('./tiet.json').then(r => {
+    if (!r.ok) throw new Error(`Autokadut: HTTP ${r.status}`);
+    return r.json();
+  }).catch(e => { console.warn('Autokadut eivät latautuneet', e); return null; });
   const pinnat = teePinnat(), aika = { value: 0 }, aineet = { rakenne: rakenneaine(pinnat), merkki: Object.assign(rakenneaine(pinnat), { polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -8 }), talo: taloaine(pinnat), vesi: vesiaine(aika) };
-  const puut = teePuut(renderer, scene), kohteet = teeKohteet(d, rata, aineet), rakenteet = teeRakenteet(renderer, scene, d, rata, aineet);
+  const tiemerkki = Object.assign(rakenneaine(pinnat), {
+    polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -8, transparent: true, depthWrite: false,
+  });
+  const merkkiShader = tiemerkki.onBeforeCompile;
+  tiemerkki.onBeforeCompile = s => {
+    merkkiShader(s);
+    s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>',
+      'diffuseColor.a *= 1. - smoothstep(65., 165., length(vViewPosition));\n#include <opaque_fragment>');
+  };
+  const puut = teePuut(renderer, scene), kohteet = teeKohteet(d, rata, aineet);
+  const tiedot = await tietiedot, kadut = teeTiet(tiedot, rata, d);
+  const rakenteet = teeRakenteet(renderer, scene, d, rata, aineet, tiedot?.rataylitykset);
   const koko = d.ruudun_koko, ruudut = d.ruudut.map(([i, j]) => ({ i, j, nimi: `${i}_${j}`, ryhma: null, yritetty: 0, viimeksi: 0 }));
   const vesitaso = new THREE.PlaneGeometry(koko, koko).rotateX(-Math.PI / 2);
   let aktiivisia = 0, jonossa = [], jarjestys = 0, yopaikka = null;
@@ -240,6 +256,21 @@ export async function teeMaisema(renderer, scene, d, rata, s, suunta, paivittyi)
       const u = (x - cx + 250) / VALI + 1, v = (y - cy + 250) / VALI + 1, i = Math.floor(u), j = Math.floor(v), a = u - i, b = v - j, h = (p, q) => osat.maa[q * N + p] / 100;
       return (h(i, j) * (1 - a) + h(i + 1, j) * a) * (1 - b) + (h(i, j + 1) * (1 - a) + h(i + 1, j + 1) * a) * b;
     };
+    const tiet = new Kasa(), viivat = new Kasa();
+    const maankolmio = (x, y) => {
+      const u = (x - cx + 250) / VALI + 1, v = (y - cy + 250) / VALI + 1;
+      const i = Math.floor(u), j = Math.floor(v), a = u - i, b = v - j;
+      const h = (p, q) => osat.maa[q * N + p] / 100;
+      const A = h(i,j), B = h(i+1,j), C = h(i,j+1), D = h(i+1,j+1);
+      if (Math.abs(A-D) < Math.abs(B-C)) return a > b ? A+a*(B-A)+b*(D-B) : A+b*(C-A)+a*(D-C);
+      return a+b < 1 ? A+a*(B-A)+b*(C-A) : D+(1-a)*(C-D)+(1-b)*(B-D);
+    };
+    kadut.piirra(tiet, viivat, cx, cy, koko, maankolmio);
+    for (const [k, aine] of [[tiet, aineet.rakenne], [viivat, tiemerkki]]) {
+      if (!k.i.length) continue;
+      const m = k.verkko(aine, [cx,0,-cy]);
+      m.castShadow = false; ryhma.add(m);
+    }
     const pysayta = () => ryhma.traverse(o => { o.updateMatrixWorld(); o.matrixAutoUpdate = false; });
     const merkkitalot = () => kohteet.lisaa(r.nimi, ryhma, r.korkeus).then(pysayta);
     if (myohemmin) {

@@ -5,7 +5,7 @@ import { PINTA } from './aineet.js';
 
 const RATA = 3.02;                       // radan pinnan reuna radan keskeltä
 const TASO = -.07, AJO = .02, KIVI = .065, NOUSU = .10;   // m: maa kiskosta; ajoradan, ratakaistan ja jalkakäytävän korkeus maasta
-const V = { asfaltti: '#6a6b6d', nupu: '#8d8880', erotus: '#9a958b', laatta: '#aaa69d', pyora: '#8b5346', reuna: '#c0bcb2', valkoinen: '#e2e0d8', multa: '#4a3d30' };
+const V = { asfaltti: '#515356', nupu: '#8d8880', erotus: '#9a958b', laatta: '#aaa69d', pyora: '#8b5346', reuna: '#c0bcb2', valkoinen: '#e2e0d8', multa: '#4a3d30' };
 const YLOS = [0, 1, 0], YLOS4 = [YLOS, YLOS, YLOS, YLOS];
 const sekoita = (a, b, t) => a + (b - a) * t;
 
@@ -119,13 +119,15 @@ export function teeKadut(d, rata, askeleet) {
       }
     }
     // kaistaviivat, pysäköintiruudut ja pyörätien kuviot
-    for (let s = Math.ceil(a / 6) * 6; s < b; s += 6) if (osuus(s) >= 0 && osuus(s + 3) >= 0) for (const m of [-1, 1]) {
-      const r = reunat(s, m), kohta = paat.filter(([, w]) => w === m).map(([q]) => m * (q - s)).filter(q => q > 0), risti = Math.min(...kohta, 999);
-      const vapaa = q => !risteys(q) && !ylitys(q);
-      if (kaistoja(s, m) > 1 && kaistoja(s + 3, m) > 1 && vapaa(s) && vapaa(s + 3)) {
-        const x = q => { const e = reunat(q, m); return (e[0] + e[1]) / 2; }, L = risti < 32 && risti > 12 ? 6 : 3;
-        for (let q = s; q < s + L; q += 3) kulmat([[q, m * x(q) - .06], [q, m * x(q) + .06], [q + 3, m * x(q + 3) + .06], [q + 3, m * x(q + 3) - .06]], H);
-      }
+    for (let s = Math.ceil(a / 4) * 4; s < b; s += 4) if (osuus(s) >= 0 && osuus(s + 1) === osuus(s)) for (const m of [-1, 1]) {
+      if (kaistoja(s, m) < 2 || kaistoja(s + 1, m) < 2 ||
+          [...K.risteykset, ...K.suojatiet].some(([q,w]) => s < w + 2 && s + 1 > q - 2) ||
+          paat.some(([q]) => Math.abs(q-s) < 6)) continue;
+      const x = q => { const e = reunat(q, m); return m * (e[0] + e[1]) / 2; };
+      kulmat([[s,x(s)-.05], [s,x(s)+.05], [s+1,x(s+1)+.05], [s+1,x(s+1)-.05]], H);
+    }
+    for (let s = Math.ceil(a / 6) * 6; s < b; s += 6) if (osuus(s) >= 0) for (const m of [-1, 1]) {
+      const r = reunat(s,m);
       if (r[2] - r[1] > 2) pala(s - .05, s + .05, m * r[1], m * r[2], H);
     }
     for (let s = Math.ceil(a / 48) * 48 + 9; s < b; s += 48) if (osuus(s - 2) >= 0 && osuus(s + 3) >= 0 && !risteys(s) && !ylitys(s) && !ylitys(s + 2)) for (const m of [-1, 1]) {

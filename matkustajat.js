@@ -11,7 +11,7 @@ const LATTIA = .36, ISTUIN = .80, ENINTAAN = 190;
 // istuimet yhdessä puolikkaassa: selkänojan x, sivu (+ = vasen), katse (1 = ohjaamoon päin, 0 = käytävälle)
 const ISTUIMET = [3.9, -4.1].flatMap(xb => [1, -1].flatMap(s => [.655, 1.062].flatMap(y => [[xb - 1.13, s * y, 1], [Math.min(xb + 1.13, 4.845), s * y, -1]])))
   .concat([.655, 1.062].flatMap(y => [[-1.1, y, 1], [1.02, y, -1]]), [[-5.8, .955, 0], [-5.8, -.955, 0]]);
-const SEISOMAPAIKAT = [[.55, .66], [-.05, .7], [-.65, .66], [.3, .1], [-.45, .02], [3.15, .27], [-3.45, -.27], [3.95, -.27], [-4.3, .27]];   // kolme ensimmäistä ovat avoimessa tilassa istuinten vastapäätä
+const SEISOMAPAIKAT = [[.55, .66], [-.05, .7], [-.65, .66], [3.15, .27], [-3.45, -.27], [3.95, -.27], [-4.3, .27]];   // kolme ensimmäistä ovat avoimessa tilassa istuinten vastapäätä
 // pois jäävien odotuspaikat oven edessä: etäisyys ovesta vaunun suuntaan ja laiturin puolelle, lähimmät ensin
 const ODOTUSPAIKAT = [[.3, .62], [-.3, .62], [.3, .1], [-.3, .1], [.3, -.42], [-.3, -.42], [.3, -.94], [-.3, -.94]], TILA = .5;
 const OVET = [1.85, -1.95];
@@ -144,7 +144,7 @@ export function teeMatkustajat(scene, d, rata, ratikka, ajo, siemen = Date.now()
   }
   // kuka on edessä: kävelijän perässä odotetaan, seisoja ja vastaantulija kierretään. Palauttaa [hidastus, sivuaskel]
   function vaista(h, ux, uz) {
-    let paras = null, e0 = TILA;
+    let paras = null, e0 = TILA; h.takana = null;
     for (const o of hahmot) {
       if (o === h || o.v !== h.v || o.istuu > .5 || o.haive < .3) continue;
       const dx = o.x - h.x, dz = o.z - h.z; if (dx > TILA || dx < -TILA || dz > TILA || dz < -TILA) continue;
@@ -152,7 +152,9 @@ export function teeMatkustajat(scene, d, rata, ratikka, ajo, siemen = Date.now()
     }
     if (!paras) return null;
     const [o, , sivulla] = paras, samaan = o.polku.length && o.viive <= 0 && Math.sin(o.kulma) * ux + Math.cos(o.kulma) * uz > .3;
-    return samaan ? [0, 0] : [e0 < .38 ? .15 : .6, sivulla > 0 || (sivulla === 0 && h.siemen > .5) ? -1 : 1];
+    if (samaan && o.takana === h) return null;   // kaksi ei jää odottamaan toisiaan
+    if (samaan) { h.takana = o; return [0, 0]; }
+    return [e0 < .38 ? .15 : .6, sivulla > 0 || (sivulla === 0 && h.siemen > .5) ? -1 : 1];
   }
   function liiku(h, dt) {
     if (h.viive > 0) { h.viive -= dt; if (h.viive > 0) return true; dt = -h.viive; h.viive = 0; }
@@ -229,7 +231,8 @@ export function teeMatkustajat(scene, d, rata, ratikka, ajo, siemen = Date.now()
     for (const h of hahmot) {
       if (h === kuski && nakyma === 'ohjaamo') continue;
       M.compose(V.set(h.x, h.y, h.z), Q.setFromAxisAngle(YLOS, h.kulma), S.setScalar(h.koko)); if (h.v !== null) M.premultiply(puolikkaat[h.v].matrixWorld);
-      const k = verkot[katsoja && V.setFromMatrixPosition(M).distanceToSquared(katsoja.position) < lahi * lahi ? 0 : 1], n = k.count; if (n >= ENINTAAN) continue;
+      const e2 = katsoja ? V.setFromMatrixPosition(M).sub(katsoja.position).setY(0).lengthSq() : 1e9; if (e2 < 1.3 && nakyma === 'matkustamo') continue;   // ei naamaa kiinni kameraan
+      const k = verkot[e2 < lahi * lahi ? 0 : 1], n = k.count; if (n >= ENINTAAN) continue;
       k.setMatrixAt(n, M); k.asento.setXYZW(n, h.istuu, h.kay, h.askel, h.kasi); k.muut.setXYZW(n, h.siemen, h.haive, h.v === null ? 1 : .62, h.lisa); k.count++;
     }
     for (const v of verkot) v.instanceMatrix.needsUpdate = v.asento.needsUpdate = v.muut.needsUpdate = true;

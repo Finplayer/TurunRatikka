@@ -6,8 +6,10 @@
 //   ratikka.ovet(1, k);  ratikka.valot({ yo, jarru, sisa });  ratikka.kamera('ohjaamo' | 'matkustamo', kamera);
 import * as THREE from 'three';
 import { teeNaytot } from './naytot.js';
+import { teeTarrat } from './tarrat.js';
 
 const JUURI = new URL('.', import.meta.url).href;
+const KUVIOT = { istuin: 1, istuin2: 2, lattia: 3, lattia2: 3 };   // pintakuviot varjostimessa: kangas, keinonahka, lattian hiput
 const LASIT = { lasi: .30, tuulilasi: .10, lampunlasi: .10, valilasi: .14 };
 
 async function hae(url, lisaa) {
@@ -37,37 +39,53 @@ function heijastus(renderer) {
   const g = new THREE.SphereGeometry(10, 48, 32); s.add(new THREE.Mesh(g, m)); const p = new THREE.PMREMGenerator(renderer), t = p.fromScene(s, 0, .1, 50).texture; g.dispose(); m.dispose(); p.dispose(); return t;
 }
 
+// Kuviot lasketaan ratikan omista metreistä ja häivytetään kaukana, jotta ne eivät välky.
+const KUVIO = `
+float arpa(vec2 p) { return fract(sin(dot(p, vec2(41.3, 289.1))) * 43758.5453); }
+vec3 kuvio(vec3 c, int laji, vec3 p, vec3 n) {
+  vec3 a = abs(n); vec2 q = a.y > .6 ? p.xz : a.x > .5 ? p.zy : p.xy; float w = max(length(fwidth(q)), 1e-5);
+  if (laji == 1) { // kangas: kudos ja lyhyet vaaleat, keltaiset ja turkoosit viivat
+    vec2 r = q / .0026; float k = .5 + .5 * sin(r.x * 3.1416) * sin(r.y * 3.1416); c *= mix(1., .82 + .36 * k, clamp(1.4 - w / .0016, 0., 1.));
+    vec2 g = q / .034, i = floor(g), f = fract(g) - .5; float h = arpa(i), t = floor(arpa(i + 7.) * 4.) * .7854; f += (vec2(arpa(i + 3.), arpa(i + 5.)) - .5) * .30; vec2 e = vec2(cos(t), sin(t));
+    float s = clamp(dot(f, e), -.20, .20), m = length(f - e * s) - .050, v = clamp(.5 - m / (w / .034 * 1.2), 0., 1.) * clamp(1.5 - w / .012, 0., 1.);
+    c = mix(c, h < .30 ? vec3(.62, .40, .03) : h < .62 ? vec3(.10, .30, .36) : vec3(.36, .44, .48), v * step(h, .86) * .85);
+  } else if (laji == 2) { vec2 g = q / .006, i = floor(g); c *= mix(1., .90 + .20 * arpa(i), clamp(1.3 - w / .004, 0., 1.)); }
+  else if (laji == 3) { // lattia: vaaleita ja tummia hippuja
+    vec2 g = q / .011, i = floor(g), f = fract(g) - .5 - (vec2(arpa(i + 3.), arpa(i + 5.)) - .5) * .5; float h = arpa(i), m = length(f) - .10 - .13 * arpa(i + 9.), v = clamp(.5 - m / (w / .011 * 1.2), 0., 1.) * clamp(1.5 - w / .007, 0., 1.); c *= h < .28 ? 1. + 1.1 * v : h < .6 ? 1. - .45 * v : 1.;
+  }
+  return c;
+}`;
 const YOSAVY = new THREE.Color('#ffe6c4');   // matkustamon valo yöllä: himmeämpi ja lämpimämpi kuin päivällä
-function teeAineet(d, ymparisto) {
-  const n = d.varit.length, U = { uVarit: { value: d.varit.map(v => new THREE.Color(v.vari)) }, uPinta: { value: d.varit.map(v => new THREE.Vector3(v.karheus, v.metalli, LASIT[v.nimi] ?? 1)) }, uSisavalo: { value: new THREE.Color(0) }, uPaiva: { value: 1 }, uLahella: { value: 0 }, uA: { value: new THREE.Matrix4() }, uB: { value: new THREE.Matrix4() } };
+function teeAineet(d, ymparisto, kuva) {
+  const n = d.varit.length, U = { uVarit: { value: d.varit.map(v => new THREE.Color(v.vari)) }, uPinta: { value: d.varit.map(v => new THREE.Vector4(v.karheus, v.metalli, LASIT[v.nimi] ?? 1, KUVIOT[v.nimi] ?? 0)) }, uSisavalo: { value: new THREE.Color(0) }, uPaiva: { value: 1 }, uLahella: { value: 0 }, uA: { value: new THREE.Matrix4() }, uB: { value: new THREE.Matrix4() } };
   function aine(laji) {
-    const lasi = laji === 'lasi', nivel = laji === 'nivel', m = new THREE.MeshStandardMaterial({ envMap: ymparisto, envMapIntensity: lasi ? 1.25 : 1, transparent: lasi, depthWrite: !lasi, side: nivel ? THREE.DoubleSide : THREE.FrontSide });
+    const lasi = laji === 'lasi', nivel = laji === 'nivel', tarra = laji === 'tarra', m = new THREE.MeshStandardMaterial({ envMap: ymparisto, envMapIntensity: lasi ? 1.25 : 1, transparent: lasi || tarra, depthWrite: !lasi && !tarra, map: tarra ? kuva : null, side: nivel ? THREE.DoubleSide : THREE.FrontSide });
     m.customProgramCacheKey = () => 'ratikka_' + laji;
     m.onBeforeCompile = s => {
       Object.assign(s.uniforms, U);
-      s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nattribute vec4 aine; uniform vec3 uVarit[${n}]; uniform vec3 uPinta[${n}]; varying vec3 vVari; varying vec3 vPinta; varying vec2 vAo;${nivel ? ' uniform mat4 uA; uniform mat4 uB;' : ''}`)
-        .replace('#include <begin_vertex>', `${nivel ? `float nt = clamp((position.x + ${d.mitat.palje.toFixed(4)}) / ${(2 * d.mitat.palje).toFixed(4)}, 0., 1.); vec3 transformed = mix((uB * vec4(position, 1.)).xyz, (uA * vec4(position, 1.)).xyz, nt);` : '#include <begin_vertex>'}\nint k = int(aine.x + .5); vVari = uVarit[k]; vPinta = uPinta[k]; vAo = vec2(aine.y / 255., aine.z);`);
-      s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 uSisavalo; uniform float uPaiva; uniform float uLahella; varying vec3 vVari; varying vec3 vPinta; varying vec2 vAo;')
-        .replace('#include <color_fragment>', 'diffuseColor.rgb = vVari; diffuseColor.a = vPinta.z;').replace('#include <roughnessmap_fragment>', 'float roughnessFactor = vPinta.x;').replace('#include <metalnessmap_fragment>', 'float metalnessFactor = vPinta.y;')
+      s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nattribute vec4 aine; uniform vec3 uVarit[${n}]; uniform vec4 uPinta[${n}]; varying vec3 vVari; varying vec4 vPinta; varying vec2 vAo; varying vec3 vKohta; varying vec3 vOma;${nivel ? ' uniform mat4 uA; uniform mat4 uB;' : ''}`)
+        .replace('#include <begin_vertex>', `${nivel ? `float nt = clamp((position.x + ${d.mitat.palje.toFixed(4)}) / ${(2 * d.mitat.palje).toFixed(4)}, 0., 1.); vec3 transformed = mix((uB * vec4(position, 1.)).xyz, (uA * vec4(position, 1.)).xyz, nt);` : '#include <begin_vertex>'}\nint k = int(aine.x + .5); vVari = uVarit[k]; vPinta = uPinta[k]; vAo = vec2(aine.y / 255., aine.z); vKohta = position; vOma = normal;`);
+      s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 uSisavalo; uniform float uPaiva; uniform float uLahella; varying vec3 vVari; varying vec4 vPinta; varying vec2 vAo; varying vec3 vKohta; varying vec3 vOma;' + (lasi || tarra ? '' : KUVIO))
+        .replace('#include <color_fragment>', tarra ? '' : 'diffuseColor.rgb = vVari; diffuseColor.a = vPinta.z;' + (lasi ? '' : ' if (vPinta.w > .5) diffuseColor.rgb = kuvio(diffuseColor.rgb, int(vPinta.w + .5), vKohta, vOma);')).replace('#include <roughnessmap_fragment>', 'float roughnessFactor = vPinta.x;').replace('#include <metalnessmap_fragment>', 'float metalnessFactor = vPinta.y;')
         // ympäristökuva vain heijastuksiin: hajavalo tulee pelin omista valoista
         .replace('#include <lights_fragment_maps>', THREE.ShaderChunk.lights_fragment_maps.replace(/iblIrradiance \+= getIBLIrradiance\([^;]*;/, ''))
         .replace('#include <aomap_fragment>', lasi ? 'reflectedLight.indirectSpecular *= mix(uPaiva, uPaiva * .12, uLahella); reflectedLight.directSpecular *= 1. - .85 * uLahella;' : `
           float ao = vAo.x, sisus = step(.5, vAo.y), aos = sqrt(ao), ulos = smoothstep(0., .75, ao);
           reflectedLight.directDiffuse *= mix(.30 + .70 * ulos, .22 * aos, sisus); reflectedLight.directSpecular *= mix(ulos, .06, sisus);
-          reflectedLight.indirectDiffuse *= mix(.16 + .84 * ao, .16 + .62 * aos, sisus); reflectedLight.indirectSpecular *= mix(ao, .10 + .16 * aos, sisus) * uPaiva;
-          totalEmissiveRadiance += vVari * uSisavalo * sisus * mix(.08 + .92 * ao, .25 + .75 * aos, uPaiva);`)
+          reflectedLight.indirectDiffuse *= mix(.16 + .84 * ao, .16 + .62 * aos, sisus); reflectedLight.indirectSpecular *= mix(ao * uPaiva, (.10 + .16 * aos + .42 * vPinta.y * aos) * mix(.45 * vPinta.y, 1., uPaiva), sisus); reflectedLight.indirectSpecular = mix(reflectedLight.indirectSpecular, vec3(dot(reflectedLight.indirectSpecular, vec3(.3, .5, .2))), .75 * sisus);
+          totalEmissiveRadiance += diffuseColor.rgb * uSisavalo * sisus * mix(.08 + .92 * ao, .25 + .75 * aos, uPaiva) * (1. - .62 * vPinta.y);`)
         .replace('#include <opaque_fragment>', lasi ? 'vec3 kk = reflectedLight.indirectSpecular + reflectedLight.directSpecular; float kiilto = clamp(max(kk.r, max(kk.g, kk.b)), 0., 1.); diffuseColor.a = clamp(diffuseColor.a * mix(1., .35, uLahella) + kiilto, 0., .96);\n#include <opaque_fragment>' : '#include <opaque_fragment>');
     };
     return m;
   }
-  return { U, runko: aine('runko'), lasi: aine('lasi'), nivel: aine('nivel') };
+  return { U, runko: aine('runko'), lasi: aine('lasi'), nivel: aine('nivel'), tarra: aine('tarra') };
 }
 
-export async function lataaRatikka(scene, renderer, { edistyy = () => {}, vari, varjo = true } = {}) {
-  let n = 0; const lisaa = k => { n += k; edistyy(Math.min(1, n / 1.54e6)); }, aniso = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+export async function lataaRatikka(scene, renderer, { edistyy = () => {}, vari, varjo = true, pieni = false } = {}) {
+  let n = 0; const lisaa = k => { n += k; edistyy(Math.min(1, n / 1.72e6)); }, aniso = Math.min(8, renderer.capabilities.getMaxAnisotropy());
   const [d, tiivis, N] = await Promise.all([hae(JUURI + 'ratikka.json', lisaa).then(b => JSON.parse(new TextDecoder().decode(b))), hae(JUURI + 'ratikka.tiivis.gz', lisaa), teeNaytot(JUURI, aniso)]), b = pura(d, tiivis);
   if (vari) d.varit.find(v => v.nimi === 'maali2').vari = vari;
-  const { mitat: M } = d, A = teeAineet(d, heijastus(renderer)), G = {}, ryhma = new THREE.Group(); ryhma.name = 'ratikka'; scene.add(ryhma);
+  const { mitat: M } = d, K = teeTarrat(d.tarrat, aniso, pieni), A = teeAineet(d, heijastus(renderer), K.kuva), G = {}, ryhma = new THREE.Group(); ryhma.name = 'ratikka'; scene.add(ryhma);
   for (const o of d.osat) {
     const g = new THREE.BufferGeometry(), p16 = new Int16Array(b, ...o.p), p = new Float32Array(p16.length), a3 = new Uint8Array(b, ...o.a), a = new Uint8Array(p16.length / 3 * 4), n16 = new Int16Array(b, ...o.n), n8 = new Int16Array(p16.length / 3 * 4);
     for (let i = 0; i < p.length; i++) p[i] = p16[i] * d.mittakaava;
@@ -87,7 +105,7 @@ export async function lataaRatikka(scene, renderer, { edistyy = () => {}, vari, 
     }
     for (const o of d.ovet) { const g = new THREE.Group(), q = o.nimi.replace('osa_', ''); g.add(verkko(q), verkko(q + '_lasi')); k.add(g); v.ovet.push({ g, puoli: (o.puoli === 'A' ? -1 : 1) * (etu ? 1 : -1), sivu: o.puoli === 'A' ? -1 : 1, suunta: o.suunta, ulos: o.ulos, liuku: o.liuku }); }
     if (etu) { k.add(verkko('vir')); v.vir = Object.fromEntries(['alavarsi', 'ohjaustanko', 'ylavarsi', 'kelkka'].map(q => { const m = verkko(q); k.add(m); return [q, m]; })); } else k.add(verkko('akku'));
-    for (const q of d.naytot) if (etu || !q.laji.startsWith('ohjaamo')) k.add(N.pinta(q));
+    for (const q of d.naytot) if (etu || !q.laji.startsWith('ohjaamo')) k.add(N.pinta(q)); { const m = new THREE.Mesh(K.g, A.tarra); m.renderOrder = 2; m.receiveShadow = true; k.add(m); }
     ryhma.add(v.ryhma); return v;
   }
   const sisavalo = hehku('#fff1d8', '#f3efe4', .55), etu = puolisko(true), taka = puolisko(false), nivel = new THREE.Group(); { const m = verkko('nivel', A.nivel); m.frustumCulled = false; nivel.add(m, verkko('nivel_jaykka')); ryhma.add(nivel); }
@@ -144,13 +162,13 @@ q1.setFromUnitVectors(k0.sub(u0).normalize(), c.copy(jp).sub(u0).normalize()); v
   }
   function valot({ yo = 0, jarru = false, sisa = true, vilkku = false, ohjaamossa = false } = {}) { // ohjaamossa: yöllä kuljettajan tila on pimeä, jotta ulos näkee
     const p = 1 - .92 * yo; etu.valot.ajovalot.emissiveIntensity = yo > .3 ? 6 : 1.6; etu.valot.paivavalot.emissiveIntensity = 1.7; taka.valot.ajovalot.emissiveIntensity = taka.valot.paivavalot.emissiveIntensity = 0; etu.valot.takavalot.emissiveIntensity = etu.valot.jarruvalot.emissiveIntensity = 0; taka.valot.takavalot.emissiveIntensity = .75; taka.valot.jarruvalot.emissiveIntensity = jarru ? 1.15 : .06;
-    for (const v of [etu, taka]) v.valot.vilkut.emissiveIntensity = vilkku ? 2.5 : 0; sisavalo.emissiveIntensity = sisa ? (yo > .3 ? 1.5 : 1.15) : 0; A.U.uSisavalo.value.set('#fff6ea').lerp(YOSAVY, yo).multiplyScalar(sisa ? (ohjaamossa ? .34 - .29 * yo : .34 - .02 * yo) : 0); A.U.uPaiva.value = p; N.paivita({ jarru });
+    for (const v of [etu, taka]) v.valot.vilkut.emissiveIntensity = vilkku ? 2.5 : 0; sisavalo.emissiveIntensity = sisa ? (yo > .3 ? 1.5 : 1.15) : 0; A.U.uSisavalo.value.set('#fff6ea').lerp(YOSAVY, yo).multiplyScalar(sisa ? (.34 - (.02 + .27 * ohjaamossa) * yo) : 0); A.U.uPaiva.value = p; N.paivita({ jarru });
   }
   // kamerat ratikan mukana: kuljettajan silmät ja matkustamo, josta näkyy seuraavan pysäkin näyttö
   const KAMERAT = { ohjaamo: { v: etu, p: [5.26, 1.74, 0], k: [15.2, -.45, 0], fov: 64 }, matkustamo: { v: etu, p: [-1.62, 1.98, .06], k: [1.2, 2.0, -.02], fov: 58 }, perala: { v: taka, p: [-1.62, 1.98, .06], k: [1.2, 2.0, -.02], fov: 58 } };
   const kp = new THREE.Vector3(), kk = new THREE.Vector3();
   function kamera(nimi, kam) { const K = KAMERAT[nimi]; A.U.uLahella.value = K ? 1 : 0; if (!K) return false; kam.position.copy(K.v.kaanto.localToWorld(kp.fromArray(K.p))); kam.up.set(0, 1, 0); kam.lookAt(K.v.kaanto.localToWorld(kk.fromArray(K.k))); if (kam.fov !== K.fov) { kam.fov = K.fov; kam.updateProjectionMatrix(); } return true; }
-  virroitin(5.65); valot(); ovet(1, 0); N.paivita({});
-  return { ryhma, sijoita, vara, ovet, valot, virroitin, kamera, naytto: N.paivita, nayttotila: N.tila, naytot: N, osat: { etu, taka, nivel }, mitat: { pituus: 2 * (M.nivel + M.nokka), leveys: 2.65, telit: [X(t0), X(t1), -X(t1), -X(t0)], lattia: M.lattia, ovet: [X(1.85), X(-1.95), -X(-1.95), -X(1.85)] },
+  K.pysakit([]); virroitin(5.65); valot(); ovet(1, 0); N.paivita({});
+  return { ryhma, sijoita, vara, ovet, valot, virroitin, kamera, naytto: N.paivita, reitti: K.pysakit, nayttotila: N.tila, naytot: N, osat: { etu, taka, nivel }, mitat: { pituus: 2 * (M.nivel + M.nokka), leveys: 2.65, telit: [X(t0), X(t1), -X(t1), -X(t0)], lattia: M.lattia, ovet: [X(1.85), X(-1.95), -X(-1.95), -X(1.85)] },
     maalaa(v) { d.varit.forEach((q, i) => { if (q.nimi === 'maali2') A.U.uVarit.value[i].set(v); }); }, nayta(x) { ryhma.visible = x; } };
 }
