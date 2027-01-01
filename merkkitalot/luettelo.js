@@ -20,6 +20,7 @@ export const MERKKITALOT = [
   taloryhma('kupittaa', [1700, -130]),  // Joukahaisenkadun talot: koe/tee_kupittaa.py
   taloryhma('varissuo', [5120, -870]),  // Varissuon ostoskeskus ja tornitalo: koe/tee_varissuo.py
   taloryhma('linna', [-2054, -1646]),   // Turun linna: koe/tee_linna.py
+  taloryhma('satamatalot', [-2405, -1730]),   // hotelli Seaport, vanhat terminaalit ja Linnankadun pään talot: koe/tee_satamatalot.py
   // radan viereiset talot itään päin: koe/tee_lahitalot_ita.py
   taloryhma('ita_tuomiokirkko', [597, 119]),
   taloryhma('ita_hameenkatu', [1202, 216]),

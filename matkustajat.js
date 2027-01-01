@@ -2,7 +2,7 @@
 // Matkustajat: odottavat laiturilla, nousevat ovista kyytiin, istuvat tai seisovat ja jäävät pois omalla pysäkillään.
 // Hahmon muoto, vaatteet ja asennot ovat tiedostossa hahmo.js.
 import * as THREE from 'three';
-import { laiturinPuoli, OVIALUE } from './ajo.js';
+import { OVIALUE } from './ajo.js';
 import { arpa } from './aineet.js';
 import { hahmoaine, muoto } from './hahmo.js';
 
@@ -42,7 +42,7 @@ export function teeMatkustajat(scene, d, rata, ratikka, ajo, siemen = Date.now()
     const k = sivu > L.reuna && sivu < 5.9 && e < L.puoli ? L.korkeus * rajaa((L.puoli - e) / L.luiska, 0, 1) : -.06;
     return { v: null, x, y: y + k, z };
   }
-  const ovenS = (v, i) => t.s + t.suunta * (v ? -1 : 1) * (6.7 + OVET[i]), laituri = (q = ajo.kohde()) => laiturinPuoli(q, t.suunta), oikea = v => (v ? -1 : 1) * laituri() * t.suunta;   // laiturin puoleinen kylki puolikkaan omissa akseleissa
+  const ovenS = (v, i) => t.s + t.suunta * (v ? -1 : 1) * (6.7 + OVET[i]), laituri = (q = ajo.kohde()) => ajo.laiturinPuoli(q), oikea = v => (v ? -1 : 1) * laituri() * t.suunta;   // laiturin puoleinen kylki puolikkaan omissa akseleissa
   function istuinpiste(i) { const [x, y, e] = ISTUIMET[i]; return e ? { x: x + e * .19, z: -y, kulma: e * Math.PI / 2 } : { x, z: -y * .93, kulma: y > 0 ? 0 : Math.PI }; }
   function paikanHaku(v, x) { // vapaa istuin läheltä ovea, muuten seisomapaikka
     const vapaat = ISTUIMET.map((q, i) => ({ avain: `${v}i${i}`, i, e: Math.abs(q[0] - x) + r() * 2.6 })).filter(q => !varatut.has(q.avain)).sort((a, b) => a.e - b.e);
@@ -84,6 +84,12 @@ export function teeMatkustajat(scene, d, rata, ratikka, ajo, siemen = Date.now()
       const h = hahmo({ v, y: LATTIA, paikka: p, kohde: kohdepysakki(1) }); asetu(h); h.istuu = h.istuTavoite; h.kasi = h.kasiTavoite; h.kulma = h.katse;
       if (h.maali) [h.x, h.y, h.z] = h.maali; else [h.x, h.z] = SEISOMAPAIKAT[p.seisoo];
     }
+    lahella();
+  }
+  // ajosuunta vaihtui kesken reitin: kyydissä olijat saavat uuden määränpään ja pysäkkien väki täydentyy
+  function kaanna() {
+    vaihe = suututettu = null;
+    for (const h of hahmot) if (h.kohde >= 0 && h.v !== null) h.kohde = kohdepysakki(1);
     lahella();
   }
   function lahella() { // laiturien väki syntyy ja poistuu kaukana ratikasta
@@ -201,7 +207,7 @@ export function teeMatkustajat(scene, d, rata, ratikka, ajo, siemen = Date.now()
     for (const v of verkot) v.instanceMatrix.needsUpdate = v.asento.needsUpdate = v.muut.needsUpdate = true;
   }
   return {
-    alusta, askel, piirra,
+    alusta, askel, piirra, kaanna,
     nakyma(n) { nakyma = n; },
     aaneksi(f) { huuda = f; },
     katsoja(kamera, etaisyys) { katsoja = kamera; lahi = etaisyys; },   // tätä lähempänä piirretään tarkka hahmo

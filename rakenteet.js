@@ -1,7 +1,7 @@
 // © 2026 Jalfrez Factory. Kaikki oikeudet pidätetään, ks. LICENSE.
 // Radan rakenteet 160 m:n lohkoina: kiskot ja pinta, sillat, laiturit, pylväät, ajolanka ja Varissuon alikulku.
 import * as THREE from 'three';
-import { RAIDELEVEYS, RAIDEVALI, raidesivu, VAIHTEET } from './ajo.js';
+import { haarasivu, RAIDELEVEYS, RAIDEVALI, raidesivu, VAIHTEET, VALIVAIHTEET } from './ajo.js';
 import { Kasa, PINTA, vapauta } from './aineet.js';
 import { teeKadut } from './kadut.js';
 import { valaise } from './valot.js';
@@ -95,9 +95,11 @@ export function teeRakenteet(renderer, scene, d, rata, aineet) {
   const valo = new THREE.MeshBasicMaterial({ color: '#fff4dd', toneMapped: false });
   const P = (s, sivu, h) => { const q = rata.kohta(s, sivu); q[1] += h; return q; };
   const suojatiet = [...d.pysakit.flatMap(({ m }) => [[m - 28.5, m - 25], [m + 25, m + 28.5]]).filter(([a, b]) => a > 2 && b < rata.pituus - 2), ...(d.katu?.suojatiet ?? [])];
-  const vaihdealueet = Object.values(VAIHTEET).map(([a, b]) => [a - 3, b + 3]);   // vaihteen kohdalla on asfaltti, ei nurmea
+  const vaihteet = [...[1, -1].map(q => ({ a: VAIHTEET[q][0], b: VAIHTEET[q][1], sivu: s => raidesivu(s, q) })), ...VALIVAIHTEET.map(h => ({ ...h, sivu: s => haarasivu(s, h) }))];
+  const pinnalla = s => d.pinnat.find(([a, b]) => s >= a && s < b)?.[2] ?? 0;
+  const vaihdealueet = vaihteet.filter(({ a }) => a < 200 || pinnalla(a) !== 1).map(({ a, b }) => [a - 3, b + 3]);   // vaihteen kohdalla on asfaltti, ei nurmea
   const rajat = [...new Set([0, rata.pituus, ...d.pinnat.flat().filter((v, i) => i % 3 < 2), ...suojatiet.flat(), ...vaihdealueet.flat()])].sort((a, b) => a - b);
-  const lajissa = s => suojatiet.some(([a, b]) => s > a && s < b) ? 3 : vaihdealueet.some(([a, b]) => s > a && s < b) ? 0 : d.pinnat.find(([a, b]) => s >= a && s < b)?.[2] ?? 0;
+  const lajissa = s => suojatiet.some(([a, b]) => s > a && s < b) ? 3 : vaihdealueet.some(([a, b]) => s > a && s < b) ? 0 : pinnalla(s);
   const kaarre = s => { const a = rata.suunta(s - 4), b = rata.suunta(s + 4); return Math.abs(a[0] * b[1] - a[1] * b[0]) / 8; };
   function askeleet(a, b) { // tiheä jako kaarteissa, harva suoralla
     const l = [a];
@@ -123,9 +125,9 @@ export function teeRakenteet(renderer, scene, d, rata, aineet) {
     for (let i = 1; i < v.length; i++) { const l = askeleet(v[i - 1], v[i]); for (const q of profiilit[lajissa((v[i - 1] + v[i]) / 2)]) nauha(k, l, a, q); }
   }
 
-  // Vaihde: raiteelta toiselle kulkevat kiskot päätepysäkin lähellä. Päällä ovat vielä kaikkien kiskojen uurteet, jotta risteykset näyttävät oikeilta.
-  function vaihde(k, l, suunta) {
-    const [a, b] = VAIHTEET[suunta], M = Array.from({ length: Math.round((b - a) * 2) + 1 }, (_, i) => a + i / 2), sivu = s => raidesivu(s, suunta);
+  // Vaihde: raiteelta toiselle kulkevat kiskot päätepysäkkien lähellä ja kolmessa kohdassa reitin varrella. Päällä ovat vielä kaikkien kiskojen uurteet, jotta risteykset näyttävät oikeilta.
+  function vaihde(k, l, { a, b, sivu }) {
+    const M = Array.from({ length: Math.round((b - a) * 2) + 1 }, (_, i) => a + i / 2);
     const juova = (x, y, h, vari, laji = 0, keski = sivu) => {
       let ed = null;
       for (const s of M) { const o = keski(s), nyt = [P(s, o + x, h), P(s, o + y, h), s - a]; if (ed) k.nelio(ed[0], ed[1], nyt[1], nyt[0], vari, laji, [[x, ed[2]], [y, ed[2]], [y, nyt[2]], [x, nyt[2]]], [YLOS, YLOS, YLOS, YLOS]); ed = nyt; }
@@ -296,7 +298,7 @@ export function teeRakenteet(renderer, scene, d, rata, aineet) {
   function rakenna(o) {
     const { a, b } = o, r = new THREE.Group(), keski = rata.kohta((a + b) / 2), k = new Kasa(), katu = new Kasa(), merkit = new Kasa(), lasit = new Kasa(), valot = new Kasa(), l = new Langat(), sisalla = s => s >= a && s < b;
     pinta(k, a, b);
-    for (const q of [1, -1]) if (sisalla(VAIHTEET[q][0])) vaihde(k, l, q);
+    for (const q of vaihteet) if (sisalla(q.a)) vaihde(k, l, q);
     for (const q of d.sillat) if (sisalla(q[0])) silta(k, q);
     for (const q of d.pilarit) if (sisalla(q[0])) pilari(k, q);
     for (const q of d.tunnelit) if (sisalla(q[0])) alikulku(k, valot, q);

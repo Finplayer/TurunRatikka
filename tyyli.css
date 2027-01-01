@@ -167,8 +167,8 @@ body[data-nakyma=ohjaamo] #kahva { bottom: 33.5%; }
 #tila { font-size: .84rem; color: var(--muted); padding: .55em 0; min-height: 2.2em; }
 .ohjaimet { display: flex; gap: 6px; flex-wrap: wrap; }
 .ohjaimet button { padding: .4em .5em .4em .7em; font-size: .92rem; white-space: nowrap; }
-#ovet[data-valmis="true"] { background: var(--kilpi); color: var(--muste); }
-#ovet[data-valmis="true"] kbd { background: var(--muste); color: var(--kilpi); }
+#ovet[data-valmis="true"], #vaihde[data-valmis="true"], #vaihde[aria-pressed="true"] { background: var(--kilpi); color: var(--muste); }
+#ovet[data-valmis="true"] kbd, #vaihde[data-valmis="true"] kbd, #vaihde[aria-pressed="true"] kbd { background: var(--muste); color: var(--kilpi); }
 kbd { display: inline-block; min-width: 1.65em; margin-left: .3em; padding: .08em .35em; border-radius: 5px; background: #fff; color: var(--muste); font: 700 1.05em/1.35 Archivo, Arial, sans-serif; text-align: center; }
 @media (max-width: 760px), (max-height: 480px) { /* puhelin: valikko on alareunan levy, ratikka näkyy sen yläpuolella */
   .hiirelle { display: none !important; }
@@ -230,6 +230,7 @@ body[data-piilossa] .mittarit > div { flex-direction: row; align-items: baseline
 body[data-piilossa] .mittarit strong { font-size: 1.15rem; line-height: 1.3; }
 body[data-piilossa] .ohjaimet { flex-wrap: nowrap; gap: 6px; }
 body[data-piilossa] .ohjaimet button { flex: 1; min-height: 48px; padding: 0; background: #16335fb3; font-weight: 650; }
-body[data-piilossa] #ovet[data-valmis="true"] { background: var(--kilpi); }
+body[data-piilossa] #vaihde { flex: 1.35; padding: 0 6px; }
+body[data-piilossa] #ovet[data-valmis="true"], body[data-piilossa] #vaihde:is([data-valmis="true"], [aria-pressed="true"]) { background: var(--kilpi); }
 body[data-piilossa]:not([data-nakyma=ohjaamo]) #kahva { bottom: 104px; }
 @media (min-aspect-ratio: 5/4) { body[data-piilossa][data-nakyma=ohjaamo] .mittarit { display: none; } }

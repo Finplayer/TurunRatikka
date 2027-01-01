@@ -1,6 +1,6 @@
 // © 2026 Jalfrez Factory. Kaikki oikeudet pidätetään, ks. LICENSE.
 import * as THREE from 'three';
-import { laiturinPuoli, raidesivu, teeAjo, teeRata } from './ajo.js';
+import { teeAjo, teeRata } from './ajo.js';
 import { teeAanet } from './aanet.js';
 import { leikkaus } from './aineet.js';
 import { teeElaimet } from './elaimet.js';
@@ -77,6 +77,17 @@ function naytaKahva(ajo) {
   kahvateksti.textContent = n > 0 ? T('Veto {0}', n) : n < 0 ? T('Jarru {0}', -n) : T('Rullaus');
 }
 
+// Vaihdenappi näkyy vain, kun reitin varren vaihde on edessä tai jo käytössä
+function naytaVaihde(ajo) {
+  const v = ajo.vaihde(), b = hae('vaihde'), nayta = v && !(ajo.t.auto && v.tila !== 'edessa' && v.tila !== 'valittu');
+  if (b.hidden !== !nayta) b.hidden = !nayta;
+  if (!nayta) return v;
+  const teksti = T({ edessa: 'Vaihda raidetta', valittu: 'Peru vaihde' }[v.tila] ?? 'Vaihda suunta');
+  if (b.firstChild.textContent !== `${teksti} `) b.firstChild.textContent = `${teksti} `;
+  b.dataset.valmis = String(v.tila === 'valmis'); b.setAttribute('aria-pressed', String(v.tila === 'valittu')); b.disabled = v.tila === 'ylitys';
+  return v;
+}
+
 let perilla = false, naytaIlmoitus = () => {};
 function mittarit(ajo) {
   naytaKahva(ajo);
@@ -94,6 +105,13 @@ function mittarit(ajo) {
   if (!t.auto && t.vipu <= 0 && !t.nopeus) tila = T('Lähde liikkeelle: Veto tai W.');
   if (!t.auto && t.vipu > 0 && t.nopeus < .02 && ajo.nousu() > .02) tila = T('Veto {0}/4 · ylämäki, lisää vetoa', t.vipu);
   if (lahella && opaste.tila !== 'nuoli' && opaste.matka < 60) tila = t.nopeus < .055 ? T('Seis-opastin. Odota nuolta.') : t.auto ? tila : T('{0} · seis-opastin edessä', tila);
+  const vaihde = naytaVaihde(ajo);
+  if (vaihde && !t.auto && t.seis <= 0) {
+    if (vaihde.tila === 'valittu') tila = T('Vaihde käännetty. Raide vaihtuu {0} m päästä.', Math.max(0, Math.round(vaihde.matka / 5) * 5));
+    if (vaihde.tila === 'ylitys') tila = T('Ratikka vaihtaa raidetta.');
+    if (vaihde.tila === 'ohi') tila = T('Raide vaihtui. Pysäytä ratikka {0} m matkalla.', Math.round(vaihde.matka));
+    if (vaihde.tila === 'valmis') tila = T('Vaihda suunta: nappi tai E.');
+  }
   const laiturilla = !t.auto && ajo.ovialueella();
   if (laiturilla) tila = t.nopeus < .055 && t.vipu <= 0 ? T('Laiturilla. Avaa ovet: Ovet tai O.') : T('{0} · laiturin kohdalla', tila);
   hae('ovet').dataset.valmis = String(laiturilla && t.nopeus < .055);
@@ -169,8 +187,8 @@ async function kaynnista() {
   const kulku = () => { const [x, z] = rata.suunta(t.s); return Math.atan2(x * t.suunta, z * t.suunta); };
 
   function asento() {
-    const raide = raidesivu(t.s, t.suunta), ovipuoli = laiturinPuoli(ajo.kohde(), t.suunta) * t.suunta;
-    ratikka.sijoita(s => rata.kohta(s, raidesivu(s, t.suunta)), t.s, t.suunta, 0, (t.s - t.pysakit[0].m) * t.suunta);
+    const raide = ajo.sivu(t.s), ovipuoli = ajo.laiturinPuoli(ajo.kohde()) * t.suunta;
+    ratikka.sijoita(s => rata.kohta(s, ajo.sivu(s)), t.s, t.suunta, 0, (t.s - t.pysakit[0].m) * t.suunta);
     ratikka.virroitin(rata.lanka(t.s));
     asema.fromArray(rata.kohta(t.s, raide));
     ratikka.ovet(ovipuoli, ajo.ovi()); ratikka.ovet(-ovipuoli, 0);
@@ -343,7 +361,7 @@ async function kaynnista() {
     koko();
   }
   function suuntaaEtukuva() { // kamera on ratikan vapaalla puolella, ei lähilaiturin takana
-    if (raidesivu(t.s, t.suunta) * t.suunta * keskikulma < 0) { keskikulma *= -1; ohjain.kierto *= -1; }
+    if (ajo.sivu(t.s) * t.suunta * keskikulma < 0) { keskikulma *= -1; ohjain.kierto *= -1; }
   }
   function etukuva() { // etusivulla ratikka näkyy etuviistosta ja kamera keinuu hitaasti
     vaihdaKamera('vapaa');
@@ -390,13 +408,20 @@ async function kaynnista() {
     for (const b of kamerat) b.setAttribute('aria-pressed', String(b.dataset.kamera === nakyma));
     likainen = true;
   }
-  function alusta(dir = t.suunta, pysakki = t.pysakit[0]) {
-    ajo.alusta(dir, pysakki);
+  function naytaSuunta(dir) {
     const jarjestys = dir > 0 ? d.pysakit : [...d.pysakit].reverse();
     for (const v of [hae('lahto'), hae('pysakki')]) { v.replaceChildren(...jarjestys.slice(0, -1).map(p => new Option(p.nimi, p.nimi))); v.value = t.pysakit[0].nimi; }
     { const o = new Option(T('{0} (pääte)', jarjestys.at(-1).nimi), jarjestys.at(-1).nimi); o.disabled = true; hae('pysakki').append(o); }
     hae('reittinimi').textContent = dir > 0 ? 'Satama–Varissuo' : 'Varissuo–Satama';
     paina(suunnat, b => Number(b.dataset.suunta) === dir);
+  }
+  ajo.kunKaantyy(() => { // suunta vaihtui reitin varrella: kyydissä olijat jatkavat ja ulkokamera pysyy paikallaan
+    naytaSuunta(t.suunta); matkustajat.kaanna(); maisema.paivita(t.s, t.suunta);
+    if (nakyma === 'vapaa') { ohjain.kierto += Math.PI; menosuunta = null; }
+    naytaPysakki(); ilmoita(T('Ajosuunta vaihtui: {0}.', hae('reittinimi').textContent), 5000); likainen = true;
+  });
+  function alusta(dir = t.suunta, pysakki = t.pysakit[0]) {
+    ajo.alusta(dir, pysakki); naytaSuunta(dir);
     kesken = tila === 'ajo'; nimeaAloitus();
     maisema.paivita(t.s, t.suunta);
     if (valikossa() && !alkukuvaaOhjataan) suuntaaEtukuva();
@@ -427,6 +452,14 @@ async function kaynnista() {
     const vastaus = ajo.ovinappi(); likainen = true;
     if (vastaus === 'vauhti') ilmoita(T('Pysäytä ratikka ensin, sitten ovet aukeavat.'));
     if (vastaus === 'paikka') ilmoita(T('Ovet aukeavat vain pysäkin laiturilla.'));
+  };
+  hae('vaihde').onclick = () => {
+    if (tila === 'katselu') lahde();
+    const vastaus = ajo.kaytaVaihdetta(); likainen = true; hae('vaihde').blur();
+    const syy = { kaukana: 'Edessä ei ole vaihdetta.', lahella: 'Vaihde on liian lähellä tähän nopeuteen.', vauhti: 'Pysäytä ratikka ensin.', ovet: 'Odota, että ovet sulkeutuvat.' }[vastaus];
+    if (syy) ilmoita(T(syy));
+    if (vastaus === 'valittu') ilmoita(T('Vaihde käännetty. Ratikka siirtyy viereiselle raiteelle ja voi palata takaisin.'), 5000);
+    if (vastaus === 'peruttu') ilmoita(T('Vaihde palautettu. Matka jatkuu suoraan.'));
   };
   const katseet = [...document.querySelectorAll('[data-katse]')], naytaKatse = () => paina(katseet, b => b.dataset.katse === (katse ?? (matchMedia('(pointer: coarse)').matches ? 'kuva' : 'hiiri')));
   for (const b of katseet) b.onclick = () => { katse = b.dataset.katse; muisti.kirjoita('katse', katse); naytaKatse(); };
@@ -501,7 +534,7 @@ async function kaynnista() {
   const toimet = {
     KeyW: hae('veto').onclick, ArrowUp: hae('veto').onclick,
     KeyS: hae('jarru').onclick, ArrowDown: hae('jarru').onclick,
-    KeyX: hae('rullaa').onclick, Space: () => ohjaa(-4), KeyO: hae('ovet').onclick, KeyR: hae('alusta').onclick,
+    KeyX: hae('rullaa').onclick, Space: () => ohjaa(-4), KeyO: hae('ovet').onclick, KeyE: hae('vaihde').onclick, KeyR: hae('alusta').onclick,
     KeyA: hae('auto').onclick, KeyK: hae('kello').onclick, KeyV: hae('vihella').onclick, KeyM: aanetPois, KeyT: seuraavaAika,
     Escape: () => vaihdaTila('valikko'), KeyH: hae('piilota').onclick,
     KeyC: () => vaihdaKamera(kamerat[(kamerat.findIndex(b => b.dataset.kamera === nakyma) + 1) % kamerat.length].dataset.kamera),
@@ -542,7 +575,7 @@ async function kaynnista() {
   let aika = performance.now(), jaannos = 0, viimeRuutu = t.s, vakiLiikkuu = true;
   document.addEventListener('visibilitychange', () => { aika = performance.now(); jaannos = 0; aanet.tauko(document.hidden); });
   if (haku.has('koe')) { // testien kahva
-    window.koe = { opastimet, vaihdaAika, vaihdaTila, VALO, THREE, ajo, ratikka, kamera, scene, renderer, rata, maisema, taivas, d, ohjain, matkustajat, elaimet, aanet, asento, leikkaus, vaihdaKamera, grafiikka, askel(s) { for (let i = 0; i < s * 50; i++) ajo.askel(.02); maisema.paivita(t.s, t.suunta); }, siirra(m) { t.s = m; t.seis = 0; ajo.valot.alusta(); t.seuraava = Math.max(1, t.pysakit.findIndex(p => (p.m - m) * t.suunta > 0)); matkustajat.alusta(); maisema.paivita(m, t.suunta); } };
+    window.koe = { opastimet, vaihdaAika, vaihdaTila, VALO, THREE, ajo, ratikka, kamera, scene, renderer, rata, maisema, taivas, d, ohjain, matkustajat, elaimet, aanet, asento, leikkaus, vaihdaKamera, grafiikka, askel(s) { for (let i = 0; i < s * 50; i++) ajo.askel(.02); maisema.paivita(t.s, t.suunta); }, siirra(m) { t.s = m; t.seis = 0; t.haara = null; ajo.valot.alusta(); t.seuraava = Math.max(1, t.pysakit.findIndex(p => (p.m - m) * t.suunta > 0)); matkustajat.alusta(); maisema.paivita(m, t.suunta); } };
   }
   requestAnimationFrame(function ruutu(nyt) {
     requestAnimationFrame(ruutu);   // heti alussa: yksittäinen virhe ei pysäytä peliä

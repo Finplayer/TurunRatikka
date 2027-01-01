@@ -36,6 +36,12 @@ const EN = {
   ' · Ovet (O) sulkee, Veto (W) sulkee ja lähtee': ' · Doors (O) closes, Power (W) closes and leaves', 'Ajo päättyi. {0} jäi väliin.': 'End of the line. You missed {0}.', 'Perillä · {0} onnistunutta pysähdystä.': 'You have arrived · {0} successful stops.', ' Seis-opastimen ohi: {0}.': ' Stop signals passed: {0}.',
   'Pysäytä ratikka ensin, sitten ovet aukeavat.': 'Stop the tram first, then the doors will open.', 'Ovet aukeavat vain pysäkin laiturilla.': 'The doors only open at a stop.', 'Ajoit seis-opastimen ohi.': 'You passed a stop signal.',
   'Kuva nyki, joten grafiikka vaihtui kevyeksi. Voit vaihtaa sen takaisin asetuksista.': 'The picture was stuttering, so graphics were switched to Light. You can change this back in Settings.', 'Äänet päällä': 'Sound on', 'Äänet pois': 'Sound off',
+  // vaihteet reitin varrella
+  'vaihda raidetta ja suuntaa vaihteen kohdalla': 'switch tracks and turn back at a crossover', 'Vaihda raidetta': 'Switch track', 'Peru vaihde': 'Cancel switch', 'Vaihda suunta': 'Turn back',
+  'Vaihde käännetty. Raide vaihtuu {0} m päästä.': 'Switch set. The tram changes track in {0} m.', 'Ratikka vaihtaa raidetta.': 'The tram is changing track.', 'Raide vaihtui. Pysäytä ratikka {0} m matkalla.': 'Track changed. Stop the tram within {0} m.',
+  'Vaihda suunta: nappi tai E.': 'Turn back: the button or E.', 'Ajosuunta vaihtui: {0}.': 'Direction changed: {0}.', 'Edessä ei ole vaihdetta.': 'There is no crossover ahead.', 'Vaihde on liian lähellä tähän nopeuteen.': 'The crossover is too close at this speed.',
+  'Pysäytä ratikka ensin.': 'Stop the tram first.', 'Odota, että ovet sulkeutuvat.': 'Wait for the doors to close.', 'Vaihde käännetty. Ratikka siirtyy viereiselle raiteelle ja voi palata takaisin.': 'Switch set. The tram moves to the other track and can turn back.',
+  'Vaihde palautettu. Matka jatkuu suoraan.': 'Switch cancelled. The tram goes straight on.',
   // lataus ja versio
   'Ladataan ratikkaa': 'Loading the tram', 'Rakennetaan kaupunkia': 'Building the city', 'Peliä ei voitu avata. {0}': 'The game could not be opened. {0}', 'Reittiaineisto ({0})': 'Route data ({0})',
   'Versio {0}, {1}': 'Version {0}, {1}', 'Uusi versio on valmis ({0}).': 'A new version is ready ({0}).', 'Päivitä nyt': 'Update now', 'Ladataan…': 'Loading…', 'Yritä uudelleen': 'Try again', 'Uusin versio on nyt käytössä.': 'You now have the latest version.',
