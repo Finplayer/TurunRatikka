@@ -2,7 +2,7 @@
 // Matkustajat: odottavat laiturilla, nousevat ovista kyytiin, istuvat tai seisovat ja jäävät pois omalla pysäkillään.
 // Hahmon muoto, vaatteet ja asennot ovat tiedostossa hahmo.js.
 import * as THREE from 'three';
-import { OVIALUE, RAIDEVALI } from './ajo.js';
+import { laiturinPuoli, OVIALUE } from './ajo.js';
 import { arpa } from './aineet.js';
 import { hahmoaine, muoto } from './hahmo.js';
 
@@ -42,7 +42,7 @@ export function teeMatkustajat(scene, d, rata, ratikka, ajo, siemen = Date.now()
     const k = sivu > L.reuna && sivu < 5.9 && e < L.puoli ? L.korkeus * rajaa((L.puoli - e) / L.luiska, 0, 1) : -.06;
     return { v: null, x, y: y + k, z };
   }
-  const ovenS = (v, i) => t.s + t.suunta * (v ? -1 : 1) * (6.7 + OVET[i]), oikea = v => v ? -1 : 1;   // oikea kylki puolikkaan omissa akseleissa
+  const ovenS = (v, i) => t.s + t.suunta * (v ? -1 : 1) * (6.7 + OVET[i]), laituri = (q = ajo.kohde()) => laiturinPuoli(q, t.suunta), oikea = v => (v ? -1 : 1) * laituri() * t.suunta;   // laiturin puoleinen kylki puolikkaan omissa akseleissa
   function istuinpiste(i) { const [x, y, e] = ISTUIMET[i]; return e ? { x: x + e * .19, z: -y, kulma: e * Math.PI / 2 } : { x, z: -y * .93, kulma: y > 0 ? 0 : Math.PI }; }
   function paikanHaku(v, x) { // vapaa istuin läheltä ovea, muuten seisomapaikka
     const vapaat = ISTUIMET.map((q, i) => ({ avain: `${v}i${i}`, i, e: Math.abs(q[0] - x) + r() * 2.6 })).filter(q => !varatut.has(q.avain)).sort((a, b) => a.e - b.e);
@@ -90,7 +90,8 @@ export function teeMatkustajat(scene, d, rata, ratikka, ajo, siemen = Date.now()
     t.pysakit.forEach((q, i) => {
       const e = Math.abs(q.m - t.s);
       for (const puoli of [-1, 1]) {
-        const avain = `${q.nimi}${puoli}`, oma = puoli === t.suunta;
+        const avain = `${q.nimi}${puoli}`, oma = puoli === laituri(q);
+        if (!oma && (q === d.pysakit[0] || q === d.pysakit.at(-1))) continue;   // päätepysäkillä käytetään vain yhtä laituria
         if (e < 430 && !laiturit.has(avain) && !(oma && (i < t.seuraava || i === t.pysakit.length - 1))) tayta(q, puoli);
         else if (e > 460 && laiturit.has(avain)) { laiturit.delete(avain); hahmot = hahmot.filter(h => h.laituri !== q || h.puoli !== puoli || h.v !== null); }
       }
@@ -103,7 +104,7 @@ export function teeMatkustajat(scene, d, rata, ratikka, ajo, siemen = Date.now()
     h.polku = [sisaan(v, rajaa(x, -5.2, 4.4), 0), sisaan(v, OVET[h.ovi] + h.kaista * 1.2, oikea(v) * -.1)];
   }
   function ulos(h, m) {
-    const v = h.v, x = OVET[h.ovi] + h.kaista, puoli = t.suunta, s = ovenS(v, h.ovi), pää = r() < .5 ? -1 : 1, S = s + (v ? -1 : 1) * t.suunta * h.kaista;
+    const v = h.v, x = OVET[h.ovi] + h.kaista, puoli = laituri(), s = ovenS(v, h.ovi), pää = r() < .5 ? -1 : 1, S = s + (v ? -1 : 1) * t.suunta * h.kaista;
     h.tila = 'poistuu'; h.kohde = -1;
     h.polku = [sisaan(v, x, oikea(v) * .9), laiturilla(m, puoli, S, 3.55), laiturilla(m, puoli, S + pää * 1.4, sek(3.7, 4.05)), laiturilla(m, puoli, m + pää * 17.4, sek(3.5, 4.2)), laiturilla(m, puoli, m + pää * 21.5, 4.4), laiturilla(m, puoli, m + pää * 30, sek(5.2, 6.4)), laiturilla(m, puoli, m + pää * 62, sek(5.8, 6.6))];
     h.ulkona = 2;
@@ -115,7 +116,7 @@ export function teeMatkustajat(scene, d, rata, ratikka, ajo, siemen = Date.now()
     varatut.add(p.avain); const n = vaihe.jono[v * 2 + i]++, kaista = n % 2 ? .28 : -.28, x = OVET[i] + kaista, o = oikea(v), S = ovenS(v, i) + (v ? -1 : 1) * t.suunta * kaista;
     Object.assign(h, { viha: null, paikka: p, tila: 'nousee', istuTavoite: 0, kasiTavoite: 0, katse: null, viive: vaihe.pois[v * 2 + i] * .75 + n * .55 + sek(.1, .5), kohde: kohdepysakki(t.seuraava + 1) });
     const [kx, kz] = p.istuin !== undefined ? [istuinpiste(p.istuin).x, 0] : SEISOMAPAIKAT[p.seisoo];
-    h.polku = [laiturilla(m, t.suunta, S, 3.65), sisaan(v, x, o * .98), sisaan(v, OVET[i] + kaista * .4, o * .2)]; h.sisalla = 1;
+    h.polku = [laiturilla(m, laituri(), S, 3.65), sisaan(v, x, o * .98), sisaan(v, OVET[i] + kaista * .4, o * .2)]; h.sisalla = 1;
     if (p.istuin !== undefined || Math.abs(kz) < .3) h.polku.push(sisaan(v, rajaa(kx, -5.4, 4.3), kz)); else h.polku.push(sisaan(v, kx, 0), sisaan(v, kx, kz));
   }
 
@@ -156,7 +157,7 @@ export function teeMatkustajat(scene, d, rata, ratikka, ajo, siemen = Date.now()
   function ohiajo(dt) {
     const q = t.pysakit[t.seuraava], d = ajo.jaljella(); hiljaa -= dt;
     if (!t.auto && t.seis <= 0 && !t.paate && t.seuraava > 0 && q !== suututettu && t.nopeus > 3 && d < 45 && t.nopeus ** 2 / 2.4 > d + OVIALUE) {
-      suututettu = q; for (const h of laiturit.get(`${q.nimi}${t.suunta}`) ?? []) if (h.tila === 'odottaa' && r() < .85) h.viha = { viive: sek(0, 1), kesto: sek(6, 11), huuto: sek(.1, 2.2), kasi: h.kasiTavoite, kulma: h.kulma, nyrkki: r() < .85 };
+      suututettu = q; for (const h of laiturit.get(`${q.nimi}${laituri(q)}`) ?? []) if (h.tila === 'odottaa' && r() < .85) h.viha = { viive: sek(0, 1), kesto: sek(6, 11), huuto: sek(.1, 2.2), kasi: h.kasiTavoite, kulma: h.kulma, nyrkki: r() < .85 };
     }
     for (const h of hahmot) {
       const w = h.viha; if (!w || (w.viive -= dt) > 0) continue;
@@ -176,7 +177,7 @@ export function teeMatkustajat(scene, d, rata, ratikka, ajo, siemen = Date.now()
       vaihe = { i: t.seuraava, jono: [0, 0, 0, 0], pois: [0, 0, 0, 0], kesto: 0 };
       for (const h of hahmot) if (kyydissa(h)) ovelle(h);
       for (const h of hahmot) if (h.tila === 'ovella') { const n = vaihe.pois[h.v * 2 + h.ovi]++, P = h.polku; ulos(h, m); h.polku.unshift(...P); h.ulkona += P.length; h.viive = n * .55; }
-      if (!t.paate) { const l = laiturit.get(`${t.pysakit[t.seuraava].nimi}${t.suunta}`) ?? []; for (const h of l) if (h.tila === 'odottaa') kyytiin(h, m); laiturit.set(`${t.pysakit[t.seuraava].nimi}${t.suunta}`, l.filter(h => h.tila === 'odottaa')); }
+      if (!t.paate) { const avain = `${t.pysakit[t.seuraava].nimi}${laituri()}`, l = laiturit.get(avain) ?? []; for (const h of l) if (h.tila === 'odottaa') kyytiin(h, m); laiturit.set(avain, l.filter(h => h.tila === 'odottaa')); }
     }
     if (vaihe) vaihe.kesto += dt;
     ohiajo(dt);

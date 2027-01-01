@@ -2,6 +2,18 @@
 export const RAIDEVALI = 3.2;
 export const RAIDELEVEYS = 1.435;
 
+// Päätepysäkkien vaihteet: ratikka lähtee samalta raiteelta, jolle se saapui, ja vaihtaa oikealle raiteelle vasta vaihteessa.
+// avain = ajosuunta, [alku, loppu] radan metreinä. Kraatarinkadun paikka on katusuunnitelmasta (koe/raidevaihdot.py), Sataman paikka on arvio.
+export const VAIHTEET = { 1: [62, 102], [-1]: [11651, 11695] };
+const VAIHDERAJA = 20, KAARI = .275;   // km/h vaihteessa; kaaren osuus kummassakin päässä, välissä on suora
+// ratikan raide: etäisyys radan keskeltä kohdassa s
+export function raidesivu(s, suunta) {
+  const [a, b] = VAIHTEET[suunta], x = Math.max(0, Math.min(1, (s - a) / (b - a))), k = 1 - KAARI;
+  const f = x < KAARI ? x * x / (2 * KAARI * k) : x > k ? 1 - (1 - x) ** 2 / (2 * KAARI * k) : (x - KAARI / 2) / k;
+  return RAIDEVALI * (f - .5);
+}
+export const laiturinPuoli = (pysakki, suunta) => Math.sign(raidesivu(pysakki.m, suunta));   // 1 tai -1 radan keskeltä
+
 const LANKA = 5.65;      // ajolangan korkeus kiskosta
 const VAROITUS = 3;       // s ennen lähtöä: varoitusääni ja ovien sulkeutuminen, kun kaikki ovat päässeet ovista
 const VETO = [0, .4, .65, .9, 1.12];   // m/s², vedon portaat
@@ -107,8 +119,10 @@ export function teeAjo(reitti, risteykset = []) {
   const seis = 16;        // s, pysähdys pysäkillä
   let pida = () => false; // ovet pysyvät auki, kun matkustajia on vielä ovella
   const perusraja = 40;   // km/h katuradalla (arvio)
-  const kaarteet = reitti.rajoitukset;
+  const kaikki = [...reitti.rajoitukset, ...[1, -1].map(q => [VAIHTEET[q][0] - 14, VAIHTEET[q][1] + 14, VAIHDERAJA, q])];
+  let kaarteet = kaikki;
   function alusta(suunta = 1, lahto) {
+    kaarteet = kaikki.filter(q => !q[3] || q[3] === suunta);
     const jarjestys = suunta > 0 ? reitti.pysakit : [...reitti.pysakit].reverse();
     const indeksi = Math.max(0, jarjestys.slice(0, -1).indexOf(lahto));
     const pysakit = jarjestys.slice(indeksi);

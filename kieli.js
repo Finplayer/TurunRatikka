@@ -69,4 +69,4 @@ export function aseta(uusi) {
   for (const f of kuuntelijat) f();
 }
 for (const b of liput) b.onclick = () => { muisti.kirjoita(b.dataset.kieli); aseta(b.dataset.kieli); };
-{ const o = new URLSearchParams(location.search).get('lang'); if (o === 'en' || o === 'fi') muisti.kirjoita(o); aseta(o ?? muisti.lue()); }
+{ const o = new URLSearchParams(location.search).get('lang'); aseta(o === 'en' || o === 'fi' ? o : muisti.lue()); }   // oletus on suomi; linkin kieli ei jää muistiin, vain lipun painallus jää

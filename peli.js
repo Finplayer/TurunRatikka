@@ -1,6 +1,6 @@
 // © 2026 Jalfrez Factory. Kaikki oikeudet pidätetään, ks. LICENSE.
 import * as THREE from 'three';
-import { RAIDEVALI, teeAjo, teeRata } from './ajo.js';
+import { laiturinPuoli, raidesivu, teeAjo, teeRata } from './ajo.js';
 import { teeAanet } from './aanet.js';
 import { leikkaus } from './aineet.js';
 import { teeElaimet } from './elaimet.js';
@@ -169,11 +169,11 @@ async function kaynnista() {
   const kulku = () => { const [x, z] = rata.suunta(t.s); return Math.atan2(x * t.suunta, z * t.suunta); };
 
   function asento() {
-    const raide = RAIDEVALI / 2 * t.suunta;
-    ratikka.sijoita(rata.kohta, t.s, t.suunta, raide, (t.s - t.pysakit[0].m) * t.suunta);
+    const raide = raidesivu(t.s, t.suunta), ovipuoli = laiturinPuoli(ajo.kohde(), t.suunta) * t.suunta;
+    ratikka.sijoita(s => rata.kohta(s, raidesivu(s, t.suunta)), t.s, t.suunta, 0, (t.s - t.pysakit[0].m) * t.suunta);
     ratikka.virroitin(rata.lanka(t.s));
     asema.fromArray(rata.kohta(t.s, raide));
-    ratikka.ovet(1, ajo.ovi());
+    ratikka.ovet(ovipuoli, ajo.ovi()); ratikka.ovet(-ovipuoli, 0);
     // seuraavan pysäkin näytöt, linjakilvet ja ohjaamon ruudut
     ratikka.naytto({
       linja: '1', maaranpaa: t.pysakit.at(-1).nimi, pysakit: t.pysakit.slice(t.seuraava).map(p => p.nimi),
@@ -342,11 +342,14 @@ async function kaynnista() {
     else { alkuesteet = null; document.activeElement?.blur(); }
     koko();
   }
+  function suuntaaEtukuva() { // kamera on ratikan vapaalla puolella, ei lähilaiturin takana
+    if (raidesivu(t.s, t.suunta) * t.suunta * keskikulma < 0) { keskikulma *= -1; ohjain.kierto *= -1; }
+  }
   function etukuva() { // etusivulla ratikka näkyy etuviistosta ja kamera keinuu hitaasti
     vaihdaKamera('vapaa');
     const pysty = canvas.clientWidth < canvas.clientHeight;
     keskikulma = pysty ? .3 : .62; Object.assign(ohjain, { kierto: keskikulma, nousu: .13, matka: pysty ? 34 : 27 });
-    alkukuvaaOhjataan = false;
+    alkukuvaaOhjataan = false; suuntaaEtukuva();
     pyorii = !matchMedia('(prefers-reduced-motion: reduce)').matches;
   }
   for (const e of ['pointerdown', 'wheel']) canvas.addEventListener(e, () => {
@@ -396,6 +399,7 @@ async function kaynnista() {
     paina(suunnat, b => Number(b.dataset.suunta) === dir);
     kesken = tila === 'ajo'; nimeaAloitus();
     maisema.paivita(t.s, t.suunta);
+    if (valikossa() && !alkukuvaaOhjataan) suuntaaEtukuva();
     asento();
     matkustajat.alusta(); matkustajat.piirra(); elaimet.alusta();
     likainen = true;

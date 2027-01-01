@@ -1,12 +1,12 @@
 // © 2026 Jalfrez Factory. Kaikki oikeudet pidätetään, ks. LICENSE.
 // Radan rakenteet 160 m:n lohkoina: kiskot ja pinta, sillat, laiturit, pylväät, ajolanka ja Varissuon alikulku.
 import * as THREE from 'three';
-import { RAIDELEVEYS, RAIDEVALI } from './ajo.js';
+import { RAIDELEVEYS, RAIDEVALI, raidesivu, VAIHTEET } from './ajo.js';
 import { Kasa, PINTA, vapauta } from './aineet.js';
 import { teeKadut } from './kadut.js';
 import { valaise } from './valot.js';
 
-const LOHKO = 160, NAKYVA = 900, PUOLI = RAIDEVALI / 2, SISA = RAIDELEVEYS / 2;
+const YLOS = [0, 1, 0], LOHKO = 160, NAKYVA = 900, PUOLI = RAIDEVALI / 2, SISA = RAIDELEVEYS / 2;
 const REUNA = 3.02;                    // radan pinnan reuna radan keskeltä
 const LAITURI = { reuna: 2.97, leveys: 2.9, korkeus: .28, pituus: 42, luiska: 3.2 };
 const KANNATIN = .75;                  // kannatinlangan korkeus ajolangasta pylvään kohdalla
@@ -95,8 +95,9 @@ export function teeRakenteet(renderer, scene, d, rata, aineet) {
   const valo = new THREE.MeshBasicMaterial({ color: '#fff4dd', toneMapped: false });
   const P = (s, sivu, h) => { const q = rata.kohta(s, sivu); q[1] += h; return q; };
   const suojatiet = [...d.pysakit.flatMap(({ m }) => [[m - 28.5, m - 25], [m + 25, m + 28.5]]).filter(([a, b]) => a > 2 && b < rata.pituus - 2), ...(d.katu?.suojatiet ?? [])];
-  const rajat = [...new Set([0, rata.pituus, ...d.pinnat.flat().filter((v, i) => i % 3 < 2), ...suojatiet.flat()])].sort((a, b) => a - b);
-  const lajissa = s => suojatiet.some(([a, b]) => s > a && s < b) ? 3 : d.pinnat.find(([a, b]) => s >= a && s < b)?.[2] ?? 0;
+  const vaihdealueet = Object.values(VAIHTEET).map(([a, b]) => [a - 3, b + 3]);   // vaihteen kohdalla on asfaltti, ei nurmea
+  const rajat = [...new Set([0, rata.pituus, ...d.pinnat.flat().filter((v, i) => i % 3 < 2), ...suojatiet.flat(), ...vaihdealueet.flat()])].sort((a, b) => a - b);
+  const lajissa = s => suojatiet.some(([a, b]) => s > a && s < b) ? 3 : vaihdealueet.some(([a, b]) => s > a && s < b) ? 0 : d.pinnat.find(([a, b]) => s >= a && s < b)?.[2] ?? 0;
   const kaarre = s => { const a = rata.suunta(s - 4), b = rata.suunta(s + 4); return Math.abs(a[0] * b[1] - a[1] * b[0]) / 8; };
   function askeleet(a, b) { // tiheä jako kaarteissa, harva suoralla
     const l = [a];
@@ -120,6 +121,26 @@ export function teeRakenteet(renderer, scene, d, rata, aineet) {
   function pinta(k, a, b) {
     const v = [a, ...rajat.filter(r => r > a && r < b), b];
     for (let i = 1; i < v.length; i++) { const l = askeleet(v[i - 1], v[i]); for (const q of profiilit[lajissa((v[i - 1] + v[i]) / 2)]) nauha(k, l, a, q); }
+  }
+
+  // Vaihde: raiteelta toiselle kulkevat kiskot päätepysäkin lähellä. Päällä ovat vielä kaikkien kiskojen uurteet, jotta risteykset näyttävät oikeilta.
+  function vaihde(k, l, suunta) {
+    const [a, b] = VAIHTEET[suunta], M = Array.from({ length: Math.round((b - a) * 2) + 1 }, (_, i) => a + i / 2), sivu = s => raidesivu(s, suunta);
+    const juova = (x, y, h, vari, laji = 0, keski = sivu) => {
+      let ed = null;
+      for (const s of M) { const o = keski(s), nyt = [P(s, o + x, h), P(s, o + y, h), s - a]; if (ed) k.nelio(ed[0], ed[1], nyt[1], nyt[0], vari, laji, [[x, ed[2]], [y, ed[2]], [y, nyt[2]], [x, nyt[2]]], [YLOS, YLOS, YLOS, YLOS]); ed = nyt; }
+    };
+    const levea = (m, x, y, ...q) => juova(Math.min(m * x, m * y), Math.max(m * x, m * y), ...q);
+    for (const m of [-1, 1]) {
+      levea(m, SISA - .082, SISA + .082, .002, VARI.kumi);
+      levea(m, SISA - .056, SISA + .056, .004, VARI.teras, PINTA.teras);
+    }
+    for (const m of [-1, 1]) for (const keski of [sivu, () => -PUOLI, () => PUOLI]) levea(m, SISA - .042, SISA, .006, VARI.uurre, 0, keski);
+    for (const [s, e] of [[a + 1.2, 1], [b - 1.2, -1]]) { // kääntölaitteen kansi kielien kärjessä
+      const { T, R, Y } = kanta(s), o = sivu(s); k.laatikko(P(s, o, .004), T(.42), Y(.006), R(.36), '#5d6263', PINTA.teras);
+      k.laatikko(P(s + e * .9, o, .004), T(.16), Y(.005), R(SISA - .1), '#4c5152', PINTA.teras);
+    }
+    for (let i = 4; i < M.length; i += 4) l.vali(P(M[i - 4], sivu(M[i - 4]), rata.lanka(M[i - 4])), P(M[i], sivu(M[i]), rata.lanka(M[i])), .008);   // ajolanka samaa reittiä
   }
 
   function silta(k, [a, b, leveys, alus]) {
@@ -275,6 +296,7 @@ export function teeRakenteet(renderer, scene, d, rata, aineet) {
   function rakenna(o) {
     const { a, b } = o, r = new THREE.Group(), keski = rata.kohta((a + b) / 2), k = new Kasa(), katu = new Kasa(), merkit = new Kasa(), lasit = new Kasa(), valot = new Kasa(), l = new Langat(), sisalla = s => s >= a && s < b;
     pinta(k, a, b);
+    for (const q of [1, -1]) if (sisalla(VAIHTEET[q][0])) vaihde(k, l, q);
     for (const q of d.sillat) if (sisalla(q[0])) silta(k, q);
     for (const q of d.pilarit) if (sisalla(q[0])) pilari(k, q);
     for (const q of d.tunnelit) if (sisalla(q[0])) alikulku(k, valot, q);

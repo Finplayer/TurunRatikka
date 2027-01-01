@@ -1,6 +1,7 @@
 // © 2026 Jalfrez Factory. Kaikki oikeudet pidätetään, ks. LICENSE.
 // Pelin äänet: ratikka, ovet, matkustajat ja kaupunki. Ainekset lasketaan tiedostossa aanilahteet.js.
 import * as THREE from 'three';
+import { VAIHTEET } from './ajo.js';
 import { LINTUSAKEET, teeAinekset } from './aanilahteet.js';
 import { VALO } from './valot.js';
 
@@ -14,7 +15,7 @@ const taulukko = (l, x) => { let i = 0; while (i < l.length - 2 && l[i + 1][0] <
 
 export function teeAanet({ rata, d, ajo, ratikka, matkustajat, puita, vedet, paikat }) {
   const { t } = ajo, ainekset = teeAinekset();
-  const saumat = [...d.sillat.flatMap(([a, b]) => [[a, 1], [b, 1]]), ...d.pysakit.flatMap(p => [[p.m - 27, .45], [p.m + 27, .45]])];
+  const saumat = [...d.sillat.flatMap(([a, b]) => [[a, 1], [b, 1]]), ...d.pysakit.flatMap(p => [[p.m - 27, .45], [p.m + 27, .45]]), ...Object.values(VAIHTEET).flatMap(([a, b]) => [[a + 1, .6], [a + 15, .85], [b - 15, .85], [b - 1, .6]])];   // sillat, pysäkit ja vaihteet
   const akselit = ratikka.mitat.telit.flatMap(x => [x - AKSELIVALI, x + AKSELIVALI]);
   let c = null, A = null, N = null, paalla = true, voima = .6, koe = false, edel = null, kiihtyvyys = 0, laskuri = 0, puut = 0, vesi = 0, vaki = { ulkona: 0, sisalla: 0, ovella: 0 };
   let kuulutettu = null, painettu = null, lintu = 2, lokki = 5, lyonti = 4, lyonteja = 3, edellinen = '', askelia = 0, puhuja = null, viheltaa = null, vihellyksia = 0;
