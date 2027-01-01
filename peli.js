@@ -203,10 +203,9 @@ async function kaynnista() {
         const ero = Math.atan2(Math.sin(uusi - menosuunta), Math.cos(uusi - menosuunta));
         menosuunta = Math.abs(ero) > .6 || Math.abs(ero) < .0005 ? uusi : menosuunta + ero * .03;
         if (menosuunta !== uusi) likainen = true;
-        const a = menosuunta + ohjain.kierto, c = Math.cos(ohjain.nousu) * ohjain.matka;
         maali.copy(asema).setY(asema.y + 1.8);
-        kamera.position.set(maali.x + Math.sin(a) * c, maali.y + Math.sin(ohjain.nousu) * ohjain.matka, maali.z + Math.cos(a) * c);
-        kamera.position.y = Math.max(kamera.position.y, (maisema.korkeus(kamera.position.x, -kamera.position.z) ?? asema.y) + .7);
+        asetaVapaaKamera(maali, kamera.position, ohjain.kierto);
+        if (valikossa()) rajaaAlkukuva(maali, kamera.position);
       } else {
         kamera.position.fromArray(rata.kohta(t.s - t.suunta * 28, raide - t.suunta * 12));
         kamera.position.y = asema.y + 44;
@@ -224,21 +223,137 @@ async function kaynnista() {
   const suunnat = [...document.querySelectorAll('[data-suunta]')], laadut = [...document.querySelectorAll('[data-laatu]')], ajat = [];
   let tila = 'valikko', taso = 'tarkka', kesken = false, pyorii = false, keskikulma = .62;
   const valikossa = () => tila === 'valikko';
+  function asetaVapaaKamera(kohde, silma, kierto) {
+    const a = menosuunta + kierto, c = Math.cos(ohjain.nousu) * ohjain.matka;
+    silma.set(kohde.x + Math.sin(a) * c, kohde.y + Math.sin(ohjain.nousu) * ohjain.matka, kohde.z + Math.cos(a) * c);
+    silma.y = Math.max(silma.y, (maisema.korkeus(silma.x, -silma.z) ?? asema.y) + .7);
+  }
+  const alkusade = new THREE.Ray(), alkuosuma = new THREE.Vector3(), alkusivu = new THREE.Vector3();
+  const alkualue = new THREE.Box3(), alkuosa = new THREE.Box3(), alkumatriisi = new THREE.Matrix4();
+  const alkupuu = new THREE.Vector3(), alkuvasen = new THREE.Vector3(), alkuoikea = new THREE.Vector3();
+  const alkukoe = new THREE.Vector3();
+  let alkuesteet, alkukuvaaOhjataan = false;
+
+  function rajaaAlkukuva(kohde, silma) {
+    const matka = kohde.distanceTo(silma), sade = Math.max(36, Math.ceil(matka / 16) * 16);
+    // Maisemaruudun ensimmäinen verkko on maasto. Tunnista myös myöhemmin lisätyt merkkitalot.
+    const ruudut = scene.children.filter(g => {
+      const maa = g.children[0];
+      return g.visible && maa?.material?.userData.oma?.length &&
+        Math.abs(maa.position.x - kohde.x) < 251 + sade && Math.abs(maa.position.z - kohde.z) < 251 + sade;
+    });
+    const tunnus = ruudut.map(g => `${g.id}:${g.children.length}`).join(',');
+    if (!alkuesteet || alkuesteet.sade !== sade || alkuesteet.tunnus !== tunnus || !alkuesteet.kohde.equals(kohde)) {
+      const seinat = [], rungot = [];
+      alkualue.min.copy(kohde).addScalar(-sade - 1);
+      alkualue.max.copy(kohde).addScalar(sade + 1);
+      for (const ryhma of ruudut) ryhma.traverseVisible(o => {
+        if (!o.isMesh || o === ryhma.children[0]) return;
+        const g = o.geometry, p = g.attributes.position;
+        o.updateWorldMatrix(true, false);
+        if (o.isInstancedMesh) {
+          if (!maisema.puut.kortit.has(g)) return;
+          if (!g.boundingBox) g.computeBoundingBox();
+          for (let i = 0; i < o.count; i++) {
+            o.getMatrixAt(i, alkumatriisi);
+            alkumatriisi.premultiply(o.matrixWorld);
+            alkupuu.setFromMatrixPosition(alkumatriisi);
+            if (!alkualue.containsPoint(alkupuu)) continue;
+            const m = alkumatriisi.elements, leveys = .9 * Math.hypot(m[0], m[2]) + .25;
+            // Puukortit ja lähimallit käyttävät samoja paikkoja ja mittakaavoja.
+            alkuvasen.copy(alkupuu).addScalar(-leveys);
+            alkuoikea.copy(alkupuu).addScalar(leveys);
+            alkuoikea.y = alkupuu.y + g.boundingBox.max.y * m[5] + .25;
+            rungot.push(new THREE.Box3(alkuvasen.clone(), alkuoikea.clone()));
+          }
+          return;
+        }
+        if (!o.castShadow && o.material !== maisema.aineet.talo) return;
+        if (!g.boundingBox) g.computeBoundingBox();
+        if (!alkuosa.copy(g.boundingBox).applyMatrix4(o.matrixWorld).intersectsBox(alkualue)) return;
+        const pisteet = Array.from({ length: p.count }, (_, i) =>
+          new THREE.Vector3().fromBufferAttribute(p, i).applyMatrix4(o.matrixWorld));
+        const ix = g.index;
+        for (let i = 0; i < (ix?.count ?? p.count); i += 3) {
+          const a = pisteet[ix ? ix.getX(i) : i], b = pisteet[ix ? ix.getX(i + 1) : i + 1], c = pisteet[ix ? ix.getX(i + 2) : i + 2];
+          alkuosa.makeEmpty().expandByPoint(a).expandByPoint(b).expandByPoint(c);
+          if (alkualue.intersectsBox(alkuosa)) seinat.push([a, b, c]);
+        }
+      });
+      alkuesteet = { sade, tunnus, kohde: kohde.clone(), seinat, rungot };
+    }
+
+    if (!alkukuvaaOhjataan) {
+      const pysty = kamera.aspect < 1;
+      const kiertoavain = `${menosuunta}:${keskikulma}:${ohjain.matka}:${ohjain.nousu}:${pysty}`;
+      if (alkuesteet.kiertoavain !== kiertoavain) {
+        let paras = -Infinity;
+        // Pidä kierto samalla puolella koko keinunnan ajan. Ahtaalla kadulla käänny radan suuntaan.
+        for (const kerroin of [1, .75, .5, .25, -.25, -.5, -.75, -1, 0]) {
+          let lahin = Infinity;
+          for (const vaihe of [-1, -.5, 0, .5, 1]) {
+            asetaVapaaKamera(kohde, alkukoe, keskikulma * (1 + vaihe * .28 / .62) * kerroin);
+            lahin = Math.min(lahin, alkukuvanVapaa(kohde, alkukoe, pysty ? 1.35 : .65));
+          }
+          if (lahin > paras) { paras = lahin; alkuesteet.kerroin = kerroin; }
+          if (lahin >= ohjain.matka - 1) break;
+        }
+        alkuesteet.kiertoavain = kiertoavain;
+      }
+      asetaVapaaKamera(kohde, silma, ohjain.kierto * alkuesteet.kerroin);
+    }
+    const vapaa = alkukuvanVapaa(kohde, silma);
+    alkusade.at(Math.max(.4, vapaa), silma);
+  }
+
+  function alkukuvanVapaa(kohde, silma, sivutila = .28) {
+    alkusade.origin.copy(kohde);
+    alkusade.direction.subVectors(silma, kohde).normalize();
+    let vapaa = kohde.distanceTo(silma);
+    for (const runko of alkuesteet.rungot) {
+      if (alkusade.intersectBox(runko, alkuosuma)) vapaa = Math.min(vapaa, kohde.distanceTo(alkuosuma) - .45);
+    }
+    // Silmän ympärillä on tilaa myös leikkaustasolle. Seinät testataan kummaltakin puolelta.
+    alkusivu.crossVectors(alkusade.direction, YLOS).normalize().multiplyScalar(sivutila);
+    for (const puoli of [0, -1, 1]) {
+      alkusade.origin.copy(kohde).addScaledVector(alkusivu, puoli);
+      for (const [a, b, c] of alkuesteet.seinat) {
+        if (alkusade.intersectTriangle(a, b, c, false, alkuosuma)) {
+          vapaa = Math.min(vapaa, alkusade.origin.distanceTo(alkuosuma) - .50);
+        }
+      }
+    }
+    alkusade.origin.copy(kohde);
+    for (let d = .5; d <= vapaa; d += .5) {
+      alkusade.at(d, alkuosuma);
+      if (alkuosuma.y < (maisema.korkeus(alkuosuma.x, -alkuosuma.z) ?? -Infinity) + .65) {
+        vapaa = d - .5;
+        break;
+      }
+    }
+    return vapaa;
+  }
   const nimeaAloitus = () => { hae('aloita').textContent = T(kesken ? 'Jatka ajoa' : 'Aja itse'); };
   function vaihdaTila(uusi) {
     tila = document.body.dataset.tila = uusi;
     hae('valikko').hidden = uusi !== 'valikko';
     if (uusi === 'ajo') kesken = true;
-    if (uusi === 'valikko') { nimeaAloitus(); etukuva(); hae('valikko').scrollTop = 0; if (!matchMedia('(pointer: coarse)').matches) hae('aloita').focus({ preventScroll: true }); } else document.activeElement?.blur();
+    if (uusi === 'valikko') { nimeaAloitus(); etukuva(); hae('valikko').scrollTop = 0; if (!matchMedia('(pointer: coarse)').matches) hae('aloita').focus({ preventScroll: true }); }
+    else { alkuesteet = null; document.activeElement?.blur(); }
     koko();
   }
   function etukuva() { // etusivulla ratikka näkyy etuviistosta ja kamera keinuu hitaasti
     vaihdaKamera('vapaa');
     const pysty = canvas.clientWidth < canvas.clientHeight;
     keskikulma = pysty ? .3 : .62; Object.assign(ohjain, { kierto: keskikulma, nousu: .13, matka: pysty ? 34 : 27 });
+    alkukuvaaOhjataan = false;
     pyorii = !matchMedia('(prefers-reduced-motion: reduce)').matches;
   }
-  for (const e of ['pointerdown', 'wheel']) canvas.addEventListener(e, () => { pyorii = false; });
+  for (const e of ['pointerdown', 'wheel']) canvas.addEventListener(e, () => {
+    // Ota viimeksi näkyvä kulma käsin ohjauksen lähtökohdaksi.
+    if (valikossa() && !alkukuvaaOhjataan) ohjain.kierto *= alkuesteet?.kerroin ?? 1;
+    alkukuvaaOhjataan = true; pyorii = false;
+  }, { capture: true });
   let ajokamera = 'ohjaamo';
   function lahde(auto = null) { // null = jatka samalla ajotavalla
     if (auto !== null && t.auto !== auto) ajo.automaatti();

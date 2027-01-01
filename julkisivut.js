@@ -40,6 +40,22 @@ function piirturi() {
   return { suorakaide, seina, ikkuna, alusta, lue, v };
 }
 
+function ovi(t, vari, leveys = 78) {
+  const x = (K - leveys) / 2;
+  t.seina(x - 5, 65, leveys + 10, 180, .65);
+  t.suorakaide(x, 69, leveys, 175, '#ddd7cb');
+  t.suorakaide(x+5, 74, leveys-10, 168, vari);
+  t.suorakaide(x+12, 86, Math.min(42, leveys-24), 64, '#4d5b62', 0, 1);
+  t.suorakaide(x+leveys-17, 158, 9, 4, '#afada2');
+  t.suorakaide(x-5, 242, leveys+10, 6, '#a39f95');
+}
+
+function julkisivu(asetus) {
+  const { tavallinen, pieni, levea, vari, karmi, pysty = [.5], vaaka = [] } = asetus;
+  const piirra = ([w,h], jako=pysty) => t => t.ikkuna((K-w)/2, 123-h/2, w, h, { karmi, pysty:jako, vaaka });
+  return [piirra(tavallinen), t => ovi(t, vari), piirra(pieni, []), piirra(levea, [.31,.68]), () => {}];
+}
+
 const TYYPIT = {
   kivi: [ // rapattu keskustatalo, liikkeet maantasossa
     t => { t.seina(0, 0, K, 16, 1.12); t.seina(0, 16, K, 5, .7); for (let y = 60; y < 230; y += 34) t.seina(0, y, K, 3, .82); t.ikkuna(30, 52, 196, 168, { karmi: '#3b3631', paksu: 7, pysty: [.5], vaaka: [.24], pelti: false, syva: 12 }); t.suorakaide(0, 232, K, 24, '#7f7a74'); },
@@ -95,6 +111,24 @@ const TYYPIT = {
     t => {}, t => {},
     t => { t.ikkuna(112, 92, 34, 66, { karmi: '#d8d2c4', paksu: 5, pysty: [.5], vaaka: [.4], syva: 12 }); },
     t => { t.ikkuna(112, 92, 34, 66, { karmi: '#d8d2c4', paksu: 5, pysty: [.5], vaaka: [.4], syva: 12 }); },
+  ],
+  rintamamiestalo: julkisivu({ tavallinen:[104,126], pieni:[66,90], levea:[148,130], vari:'#69523f', karmi:'#efeee5', vaaka:[.35] }),
+  matala: julkisivu({ tavallinen:[132,89], pieni:[78,70], levea:[190,104], vari:'#5b4641', karmi:'#e1d9cc', pysty:[.28] }),
+  omakotitalo: julkisivu({ tavallinen:[124,110], pieni:[76,85], levea:[171,122], vari:'#686f6f', karmi:'#f1eee8' }),
+  rivitalo: julkisivu({ tavallinen:[138,110], pieni:[82,79], levea:[172,120], vari:'#695d50', karmi:'#eae4d7' }),
+  talli: [() => {}, t => {
+    t.suorakaide(35, 44, 186, 208, '#bdb8ac');
+    t.suorakaide(40, 48, 176, 201, '#656665');
+    for (let y=52; y<246; y+=23) t.suorakaide(42,y,172,3,'#828380');
+    t.suorakaide(121,185,14,4,'#aaa9a1');
+  }, t => t.ikkuna(94, 77, 68, 63, { karmi: '#ccc5b4', pysty: [.5] }),
+  t => ovi(t, '#62605a', 76), () => {}],
+  liike: [
+    t => t.ikkuna(12,65,232,146,{ karmi:'#59636a',paksu:6,pysty:[.33,.67],vaaka:[.25] }),
+    t => ovi(t, '#515855', 101),
+    t => t.ikkuna(77,68,102,100,{ karmi:'#565e60',pysty:[.5] }),
+    t => t.ikkuna(8,51,240,168,{ karmi:'#59636a',paksu:6,pysty:[.33,.67],vaaka:[.25] }),
+    () => {},
   ],
 };
 export const TALOTYYPIT = Object.keys(TYYPIT);
@@ -152,9 +186,9 @@ export function taloaine(pinnat) {
         vec3 seina = lin(vS); float lasi = 0., karheus = .92, kork = 0.; int tyyppi = vT.x; float siemen = float(vT.z);
         vec2 mitta = vec2(dot(vP.xz, normalize(vec2(-vN0.z, vN0.x) + 1e-5)), vP.y);
         if (vT.w == 0 || vT.w >= 3) {   // 3 pelkkä pinta, 4 seinä, jossa parvekkeet ovat omia osiaan
-          int laji = tyyppi == ${nro('puu')} ? ${PINTA.lauta} : tyyppi == ${nro('halli')} ? ${PINTA.pelti} : tyyppi == ${nro('tiili')} ? ${PINTA.tiili} : tyyppi == ${nro('linna')} ? ${PINTA.kivimuuri} : (vS.r > vS.b * 1.38 && tyyppi != ${nro('kivi')} && vM == 255) ? ${PINTA.tiili} : ${PINTA.rappaus};
+          int laji = (tyyppi == ${nro('puu')} || tyyppi == ${nro('rintamamiestalo')}) ? ${PINTA.lauta} : (tyyppi == ${nro('halli')} || tyyppi == ${nro('talli')}) ? ${PINTA.pelti} : tyyppi == ${nro('tiili')} ? ${PINTA.tiili} : tyyppi == ${nro('linna')} ? ${PINTA.kivimuuri} : (vS.r > vS.b * 1.38 && tyyppi != ${nro('kivi')} && vM == 255) ? ${PINTA.tiili} : ${PINTA.rappaus};
           // rekisterin tai kartan materiaali (koe/talovarit.py): 1 tiili, 2 betoni tai rappaus, 3 metallilevy, 4 puu, 5 kivi, 6 lasi, 255 ei tietoa
-          if (vM < 7 && tyyppi != ${nro('tiili')} && tyyppi != ${nro('linna')}) laji = vM == 1 ? ${PINTA.tiili} : vM == 4 ? ${PINTA.lauta} : vM == 3 && tyyppi == ${nro('halli')} ? ${PINTA.pelti} : ${PINTA.rappaus};
+          if (vM < 7 && tyyppi != ${nro('tiili')} && tyyppi != ${nro('linna')}) laji = vM == 1 ? ${PINTA.tiili} : vM == 4 ? ${PINTA.lauta} : vM == 3 && (tyyppi == ${nro('halli')} || tyyppi == ${nro('talli')}) ? ${PINTA.pelti} : ${PINTA.rappaus};
           vec4 d = pinta(mitta, vT.w == 3 ? ${PINTA.rappaus} : laji); seina *= d.rgb; kork = d.a * (laji == ${PINTA.kivimuuri} ? .05 : laji == ${PINTA.tiili} ? .008 : laji == ${PINTA.lauta} ? .015 : .002);
           if (laji == ${PINTA.tiili} || vM < 7) seina = mix(vec3(dot(seina, vec3(.34))), seina, vM < 7 ? .66 : .72);   // sävynsäätö kirkastaa värejä, joten maalit haaleammiksi
           seina *= .93 + .14 * kohina(mitta * .11 + siemen);
@@ -162,9 +196,15 @@ export function taloaine(pinnat) {
           if (vM == 5) { float u = sauma(mitta, vec2(.9, .6), .005); seina *= (.9 + .2 * hajo(floor(mitta / vec2(.9, .6)))) * (1. - .4 * u); karheus = .7; }
           if (vM == 6 && vT.w == 0) { float u = sauma(mitta, vec2(1.5, 1.7), .02); seina = mix(seina * .22, vec3(.09), u); karheus = mix(.08, .5, u); }
           vec3 c = seina;
-          if ((vT.w == 0 || vT.w == 4) && vR.y >= 0. && vR.y < float(vT.y)) {
+          if ((vT.w == 0 || vT.w >= 4) && vR.y >= 0. && vR.y < float(vT.y)) {
             vec2 r = floor(vR), q = fract(vR); float h = hajo(vec2(r.x + siemen * 3.7, siemen)), w = hajo(r + siemen * 1.31);
             int k = r.y < .5 ? (h > .82 ? 1 : 0) : vT.w == 4 ? ((int(r.x) + vT.z) % 3 == 1 ? 4 : 2) : (h > .55 ? 3 : 2);   // sama sääntö: koe/julkisivuosat.py
+            if (vT.w >= 5) {   // sisäänkäynnin ruutu annetaan mallista, valinta ei arvo useita ovia
+              bool maantaso = r.y < .5;
+              bool ovi = maantaso && vT.w >= 7 && int(r.x) == vT.w - 7;
+              k = ovi ? 1 : vT.w == 5 || !maantaso ? 2 : (h < .38 ? 3 : 0);
+              if (vT.w >= 251) k = maantaso && r.x == 0. ? vT.w - 249 : 0; // tallin luukku tai käyntiovi
+            }
             vec2 gx = dFdx(vR), gy = dFdy(vR); vec3 u = vec3(q, float(tyyppi * ${RUUTUJA} + k));
             vec4 f = textureGrad(uKuva, u, gx, gy); lasi = textureGrad(uTieto, u, gx, gy).r;
             c = mix(lin(f.rgb), seina * f.rgb * 1.275, f.a);
