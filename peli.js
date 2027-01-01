@@ -178,11 +178,14 @@ async function kaynnista() {
     nakyma: () => nakyma, muuttui: () => { likainen = true; }, katsesuunta: tyyppi => katse ? (katse === 'hiiri' ? 1 : -1) : tyyppi === 'touch' ? -1 : 1,
     vapaaksi() { // ulkonäkymästä jatketaan samasta paikasta
       if (nakyma === 'vapaa') return;
-      maali.copy(asema).setY(asema.y + 1.8).sub(kamera.position).negate();
-      ohjain.matka = Math.max(5, maali.length()); ohjain.nousu = Math.asin(maali.y / ohjain.matka); ohjain.kierto = Math.atan2(maali.x, maali.z) - kulku();
+      kameranPaikasta();
       vaihdaKamera('vapaa');
     },
   });
+  function kameranPaikasta() { // vapaan kameran kulmat ja etäisyys nykyisestä kuvasta
+    maali.copy(asema).setY(asema.y + 1.8).sub(kamera.position).negate();
+    ohjain.matka = Math.max(5, maali.length()); ohjain.nousu = Math.asin(maali.y / ohjain.matka); ohjain.kierto = Math.atan2(maali.x, maali.z) - kulku();
+  }
   let menosuunta = null;
   const kulku = () => { const [x, z] = rata.suunta(t.s); return Math.atan2(x * t.suunta, z * t.suunta); };
 
@@ -223,7 +226,7 @@ async function kaynnista() {
         if (menosuunta !== uusi) likainen = true;
         maali.copy(asema).setY(asema.y + 1.8);
         asetaVapaaKamera(maali, kamera.position, ohjain.kierto);
-        if (valikossa()) rajaaAlkukuva(maali, kamera.position);
+        if (valikossa() && !alkukuvaaOhjataan) rajaaAlkukuva(maali, kamera.position);
       } else {
         kamera.position.fromArray(rata.kohta(t.s - t.suunta * 28, raide - t.suunta * 12));
         kamera.position.y = asema.y + 44;
@@ -301,7 +304,7 @@ async function kaynnista() {
       alkuesteet = { sade, tunnus, kohde: kohde.clone(), seinat, rungot };
     }
 
-    if (!alkukuvaaOhjataan) {
+    {
       const pysty = kamera.aspect < 1;
       const kiertoavain = `${menosuunta}:${keskikulma}:${ohjain.matka}:${ohjain.nousu}:${pysty}`;
       if (alkuesteet.kiertoavain !== kiertoavain) {
@@ -371,8 +374,8 @@ async function kaynnista() {
     pyorii = !matchMedia('(prefers-reduced-motion: reduce)').matches;
   }
   for (const e of ['pointerdown', 'wheel']) canvas.addEventListener(e, () => {
-    // Ota viimeksi näkyvä kulma käsin ohjauksen lähtökohdaksi.
-    if (valikossa() && !alkukuvaaOhjataan) ohjain.kierto *= alkuesteet?.kerroin ?? 1;
+    // Käsin pyöritys jatkuu näkyvästä kuvasta. Sen jälkeen etäisyys ei muutu itsestään, vaikka katos tai puu tulee väliin.
+    if (valikossa() && !alkukuvaaOhjataan) kameranPaikasta();
     alkukuvaaOhjataan = true; pyorii = false;
   }, { capture: true });
   let ajokamera = 'ohjaamo';
