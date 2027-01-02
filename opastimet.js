@@ -5,19 +5,19 @@ import { valaise } from './valot.js';
 
 // meno ja paluu = opastimen paikka radan metreinä kumpaankin suuntaan ajettaessa; a ja b = risteyksen reunat. 13 isoa risteystä, joissa on valot jo nyt (koe/opastinpaikat.py, OpenStreetMap)
 export const RISTEYKSET = [
-  { nimi: 'Kuljetuskatu', meno: 380, paluu: 434, a: 387, b: 427 },
-  { nimi: 'Tukholmankatu', meno: 1033, paluu: 1076, a: 1040, b: 1069 },
-  { nimi: 'Ratapihankatu', meno: 2964, paluu: 3018, a: 2971, b: 3011 },
-  { nimi: 'Puutarhakatu', meno: 3286, paluu: 3337, a: 3293, b: 3330 },
-  { nimi: 'Aurakatu', meno: 3962, paluu: 4012, a: 3969, b: 4006 },
-  { nimi: 'Brahenkatu', meno: 4268, paluu: 4317, a: 4275, b: 4310 },
-  { nimi: 'Aninkaistenkatu', meno: 4424, paluu: 4484, a: 4433, b: 4470 },
-  { nimi: 'Uudenmaankatu', meno: 4585, paluu: 4628, a: 4592, b: 4621 },
-  { nimi: 'Hämeenkatu', meno: 4774, paluu: 4849, a: 4798, b: 4825 },
-  { nimi: 'Kiinamyllynkatu', meno: 5370, paluu: 5420, a: 5384, b: 5413 },
-  { nimi: 'Tykistökatu', meno: 5914, paluu: 5979, a: 5921, b: 5972 },
-  { nimi: 'Jaanintie', meno: 7938, paluu: 7976, a: 7945, b: 7969 },
-  { nimi: 'Suurpäänkatu', meno: 9649, paluu: 9690, a: 9656, b: 9683 },
+  { nimi: 'Kuljetuskatu', meno: 348, paluu: 432, a: 355, b: 418 },
+  { nimi: 'Tukholmankatu', meno: 1034, paluu: 1077, a: 1041, b: 1070 },
+  { nimi: 'Ratapihankatu', meno: 2967, paluu: 3024, a: 2975, b: 3017 },
+  { nimi: 'Puutarhakatu', meno: 3292, paluu: 3343, a: 3299, b: 3336 },
+  { nimi: 'Aurakatu', meno: 3968, paluu: 4018, a: 3975, b: 4012 },
+  { nimi: 'Brahenkatu', meno: 4274, paluu: 4323, a: 4281, b: 4316 },
+  { nimi: 'Aninkaistenkatu', meno: 4430, paluu: 4490, a: 4439, b: 4476 },
+  { nimi: 'Uudenmaankatu', meno: 4591, paluu: 4634, a: 4598, b: 4627 },
+  { nimi: 'Hämeenkatu', meno: 4780, paluu: 4855, a: 4804, b: 4831 },
+  { nimi: 'Kiinamyllynkatu', meno: 5376, paluu: 5426, a: 5390, b: 5419 },
+  { nimi: 'Tykistökatu', meno: 5920, paluu: 5985, a: 5927, b: 5978 },
+  { nimi: 'Jaanintie', meno: 7945, paluu: 7983, a: 7952, b: 7976 },
+  { nimi: 'Suurpäänkatu', meno: 9714, paluu: 9756, a: 9721, b: 9741 },
 ];
 const SIVU = 3.5, LINSSI = .15, VALI = .36, ALIN = 2.55;   // m: etäisyys radan keskeltä, linssin säde, linssien väli, alimman linssin korkeus
 const NAKYY = 420;       // m: kauempana olevia ei piirretä

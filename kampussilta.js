@@ -1,27 +1,27 @@
 // © 2026 Jalfrez Factory. Kaikki oikeudet pidätetään, ks. LICENSE.
 // Joukahaisensilta, Vipusenaukio ja Taitokampuksen terassi radan kannella. Leveydet ja korkeudet on luettu katusuunnitelmasta (Turun kaupunki 2025)
-// ja pituusleikkauksesta; kaiteet, istutusten kasvit ja valaisimet ovat arvioita. Kansi alkaa metristä 6318 ja päättyy 6600:aan, päissä on pengerluiska.
+// ja pituusleikkauksesta; kaiteet, istutusten kasvit ja valaisimet ovat arvioita. Kansi alkaa metristä 6324 ja päättyy 6606:aan, päissä on pengerluiska.
 import { arpa, PINTA } from './aineet.js';
 import { kaide } from './portaat.js';
 import { pensas } from './pensaat.js';
 
-const ALKU = 6228, LOPPU = 6670, KANSI = [6318, 6600], REUNA = 3.02, PAKSU = 1.45;
+const ALKU = 6234, LOPPU = 6676, KANSI = [6324, 6606], REUNA = 3.02, PAKSU = 1.45;
 const V = { nupu: '#8d8880', laatta: '#aaa69d', aukio: '#b6a998', pyora: '#8b5346', reuna: '#c0bcb2', betoni: '#aaa69d', ala: '#8f8b84', multa: '#4a3d30', teras: '#4b5759' };
 // kannen reuna radan keskeltä [metri, m]: vasen = aukion puoli, oikea = kampuksen puoli
-const VASEN = [[6228, 9.6], [6250, 11.5], [6318, 12.2], [6360, 13], [6400, 13.5], [6500, 13.5], [6556, 14], [6600, 14], [6632, 12.6], [6670, 9.6]];
-const OIKEA = [[6228, 7.5], [6318, 8.2], [6366, 8.2], [6392, 13.5], [6498, 13.4], [6600, 14.2], [6632, 12], [6670, 9.6]];
-const EROTUS = [[6386, 4.9], [6414, 7.4], [6548, 7.4], [6574, 4.9]];       // erotuskaistan ulkoreuna: pysäkin kohdalla odotustila, sen jälkeen istutuksia ja pyörätelineitä
-const YLITYS = [[6423, 6427.5], [6476.5, 6481]];                           // suojatiet pysäkin päissä
+const VASEN = [[6234, 9.6], [6256, 11.5], [6324, 12.2], [6366, 13], [6406, 13.5], [6506, 13.5], [6562, 14], [6606, 14], [6638, 12.6], [6676, 9.6]];
+const OIKEA = [[6234, 7.5], [6324, 8.2], [6372, 8.2], [6398, 13.5], [6504, 13.4], [6606, 14.2], [6638, 12], [6676, 9.6]];
+const EROTUS = [[6392, 4.9], [6420, 7.4], [6554, 7.4], [6580, 4.9]];       // erotuskaistan ulkoreuna: pysäkin kohdalla odotustila, sen jälkeen istutuksia ja pyörätelineitä
+const YLITYS = [[6429, 6433.5], [6482.5, 6487]];                           // suojatiet pysäkin päissä
 // Laajennukset kannen ulkopuolella: reunaviiva kartan pisteinä metrien mukaan. auki = ei kaidetta seuraavaan pisteeseen (portaat tai talon seinä)
 // aukion pylväsvalaisimet [itä, pohjoinen, kannen korkeus]: merkkitalot/vipusenaukio.js piirtää pylväät
 export const AUKION_LAMPUT = [[1925, -141, 28.15], [1944, -144.5, 28.15], [1955.5, -176, 28.15], [1975, -152.5, 28.08], [1990, -146, 27.42], [2003.5, -138, 26.9], [2029.5, -124.6, 26.16]];
 const AUKIO = [[1914.4, -137.2], [1928.3, -125.9], [1939.1, -138.4], [1974, -146.9], [1987.4, -141.1], [1999.3, -134.3, 'auki'], [2001.9, -133.7], [2006.2, -115.3], [2034, -121], [2042.5, -126.2]];
 const TERASSI = [[1976.7, -198.6], [1995.5, -219], [2001, -210.7, 'auki'], [2004.3, -175.3, 'auki']];
 const SEINA = [[1996.5, -181.1, 'auki'], [2028.9, -158.3, 'auki'], [2074.4, -154.5, 'auki'], [2080, -154]];
-const PORRASAUKKO = [6371.6, 6378.4];                                      // portaat mutkasta alas kadulle, oikea reuna
+const PORRASAUKKO = [6377.5, 6384.5];                                      // portaat mutkasta alas kadulle, oikea reuna
 // Istutukset erotuskaistalla: [puoli, alku, loppu] ja pyörätelineet
-const ISTUTUS = [[-1, 6500, 6511], [-1, 6524, 6535], [-1, 6546, 6554], [1, 6502, 6513], [1, 6528, 6539]];
-const TELINEET = [[-1, 6513, 6522], [-1, 6537, 6544], [1, 6515, 6526]];
+const ISTUTUS = [[-1, 6506, 6517], [-1, 6530, 6541], [-1, 6552, 6560], [1, 6508, 6519], [1, 6534, 6545]];
+const TELINEET = [[-1, 6519, 6528], [-1, 6543, 6550], [1, 6521, 6532]];
 
 export function teeKampussilta({ rata, P, askeleet, pylvaat }) {
   const taulu = t => s => { let i = 1; while (i < t.length - 1 && t[i][0] < s) i++; const [a, u] = t[i - 1], [b, v] = t[i], x = Math.max(0, Math.min(1, (s - a) / (b - a))); return u + (v - u) * x * x * (3 - 2 * x); };
@@ -43,12 +43,12 @@ export function teeKampussilta({ rata, P, askeleet, pylvaat }) {
     };
     return { m, pisteet, S, a: S[0], b: S.at(-1), leveys };
   }
-  const aukio = laajennus(-1, AUKIO, 6455, 6580), terassi = laajennus(1, TERASSI, 6465, 6510), seina = laajennus(1, SEINA, 6490, 6610);
+  const aukio = laajennus(-1, AUKIO, 6461, 6586), terassi = laajennus(1, TERASSI, 6471, 6516), seina = laajennus(1, SEINA, 6496, 6616);
   const reuna = (s, m) => m < 0 ? vasen(s) : s > seina.a && s < seina.b ? seina.leveys(s) : oikeaT(s);
   const jatko = (s, m) => (m < 0 ? [aukio] : [terassi]).find(q => s > q.a && s < q.b);
   const vapaa = (s, m) => !jatko(s, m) && !(m > 0 && s > seina.a && s < seina.S[2]);      // reunapalkki ja kaide
   const sarja = (p, q, v) => Array.from({ length: Math.round((q - p) / v) + 1 }, (_, i) => p + i * v);   // tiheä jako kohdissa, joissa kaistat siirtyvät
-  const rajat = [...KANSI, ...YLITYS.flat(), ...PORRASAUKKO, aukio.a, aukio.b, terassi.a, terassi.b, seina.a, seina.S[2], ...aukio.S, ...terassi.S, ...seina.S, 6418, 6486, ...sarja(6362, 6420, 1.5), ...sarja(6546, 6576, 1.5)];
+  const rajat = [...KANSI, ...YLITYS.flat(), ...PORRASAUKKO, aukio.a, aukio.b, terassi.a, terassi.b, seina.a, seina.S[2], ...aukio.S, ...terassi.S, ...seina.S, 6424, 6492, ...sarja(6368, 6426, 1.5), ...sarja(6552, 6582, 1.5)];
   const kannella = s => s > KANSI[0] && s < KANSI[1];
 
   // pinta kahden reunan välissä: A = vasen ja B = oikea reuna ylhäältä kulkusuuntaan katsottuna
@@ -79,7 +79,7 @@ export function teeKampussilta({ rata, P, askeleet, pylvaat }) {
       const sisin = {};
       for (const m of [-1, 1]) {
         const r = s => reuna(s, m), J = jatko(keski, m), palkki = vapaa(keski, m), ulko = s => r(s) - (palkki ? .35 : 0), porras = m > 0 && keski > PORRASAUKKO[0] && keski < PORRASAUKKO[1];
-        vyo(k, l, m, REUNA, e1, -.004, suoja || (keski > 6418 && keski < 6486) ? V.laatta : V.nupu, suoja || (keski > 6418 && keski < 6486) ? PINTA.laatta : PINTA.nupukivi);
+        vyo(k, l, m, REUNA, e1, -.004, suoja || (keski > 6424 && keski < 6492) ? V.laatta : V.nupu, suoja || (keski > 6424 && keski < 6492) ? PINTA.laatta : PINTA.nupukivi);
         vyo(k, l, m, e1, s => e1(s) + .14, .004, V.reuna, PINTA.graniitti);
         vyo(k, l, m, s => e1(s) + .14, s => e2(s) - .16, -.012, V.pyora, PINTA.asfaltti);
         vyo(k, l, m, s => e2(s) - .16, e2, .004, V.reuna, PINTA.graniitti);

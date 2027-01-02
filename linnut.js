@@ -62,7 +62,7 @@ export function teeLintu(laji, aine, korkeus, satu) {
 }
 
 // Lokkeja ja naakkoja keskustassa. Kauppatorin kulma radan vieressä on mitattu käsin, muut paikat ovat tiedostossa elainpolut.js.
-const TORI = { m: 3990, tori: true, keski: [56, 80], lajit: ['lokki', 'naakka'], paikat: [[54.1, 62.8], [60.6, 67.7], [56.3, 74.3], [51.9, 79.7], [58.4, 84], [54.1, 92.7], [60.6, 97]] };
+const TORI = { m: 3996, tori: true, keski: [56, 80], lajit: ['lokki', 'naakka'], paikat: [[54.1, 62.8], [60.6, 67.7], [56.3, 74.3], [51.9, 79.7], [58.4, 84], [54.1, 92.7], [60.6, 97]] };
 function teeParvi({ scene, satu, aina, aine, aani, korkeus }, T) {
   let linnut = [], arvottu = false; const [kx, kz] = [T.keski[0], -T.keski[1]], pohja = T.paikat[0][2] ?? 5.4;
   const maa = (x, z) => { if (T.tori) return korkeus(x, -z) ?? 5.4; let d = 1e9, h = pohja; for (const p of T.paikat) { const e = hypot(p[0] - x, p[1] + z); if (e < d) { d = e; h = p[2]; } } return h; };
@@ -98,7 +98,7 @@ function teeParvi({ scene, satu, aina, aine, aani, korkeus }, T) {
   };
 }
 // Parvia myös keskustan ulkopuolella: eläinreittien pisteet on mitattu vapaiksi, joten linnut käyttävät samoja kohtia.
-const KENTAT = [255, 785, 1565, 2634, 5735, 6758, 7773, 8323, 9378, 10038, 10993].map(m => {
+const KENTAT = [255, 786, 1566, 2635, 5741, 6764, 7779, 8333, 9407, 10017, 11028].map(m => {
   const q = POLUT.find(p => p.m === m).pisteet, k = q.length >> 1, paikat = q.slice(k - 9, k + 10).filter((_, i) => i % 2 === 0);
   return { m, kentta: true, keski: q[k], lajit: m < 1000 ? ['lokki', 'naakka'] : ['naakka'], paikat };
 });

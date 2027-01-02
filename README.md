@@ -2,7 +2,7 @@
 
 > Tämä simulaattori on Turun kaupungista, Turun Raitiotie Oy:stä ja Fölistä riippumaton, **epävirallinen** harrasteprojekti. Simulaattorin reitti, pysäkit, kalusto ja ympäristö voivat poiketa toteutuvasta raitiotiestä. Ajantasaiset tiedot hankkeesta löydät [Turun raitiotien virallisilta verkkosivuilta](https://turunraitiotie.fi/).
 
-Aja ratikalla Satamasta Varissuon Kraatarinkadulle tai takaisin: 11,7 km ja 20 pysäkkiä. Voit ajaa itse tai istua kyytiin ja antaa automaatin ajaa. Koko matka kestää automaatilla noin puoli tuntia.
+Aja ratikalla Satamasta Varissuon Kraatarinkadulle tai takaisin: 11,8 km ja 20 pysäkkiä. Voit ajaa itse tai istua kyytiin ja antaa automaatin ajaa. Koko matka kestää automaatilla noin puoli tuntia.
 
 **Pelaa selaimessa: https://finplayer.github.io/TurunRatikka/**
 
@@ -83,6 +83,7 @@ Etusivulla lukee version numero. Peli tarkistaa kymmenen minuutin välein, onko 
 | `cornichon/` | Baselin Cornichon (Be 4/4) ja perävaunu; ladataan vasta, kun se valitaan |
 | `esittely.js` | ratikoiden tiedot ja tarkastelu etusivulla |
 | `piiput.js`, `pensaat.js` | savupiiput ja Taitokampuksen pensaat |
+| `sorsat.js` | sinisorsat Aurajoessa |
 | `kampussilta.js`, `portaat.js` | Joukahaisensilta, Taitokampuksen pysäkki ja portaat |
 | `lib/` | Three.js |
 

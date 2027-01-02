@@ -11,7 +11,7 @@ const YLOS = [0, 1, 0], LOHKO = 160, NAKYVA = 900, PUOLI = RAIDEVALI / 2, SISA =
 const REUNA = 3.02;                    // radan pinnan reuna radan keskeltä
 const LAITURI = { reuna: 2.97, leveys: 2.9, korkeus: .28, pituus: 42, luiska: 3.2 };
 const KANNATIN = .75;                  // kannatinlangan korkeus ajolangasta pylvään kohdalla
-const TIENKAITEET = [[9690, 9709, 18.45]];   // tien kansi: koe/tee_koko_reitti.py TIEN_KANNET
+const TIENKAITEET = [[9699, 9718, 5.49]];   // tien kansi: koe/tee_koko_reitti.py TIEN_KANNET
 const VARI = { teras: '#c3c6c6', uurre: '#17181a', kumi: '#2b2c2e', betoni: '#aaa69d', graniitti: '#b7b3aa', asfaltti: '#6a6b6d', nupu: '#8d8880', nurmi: '#53662f', pylvas: '#39474a', kaide: '#4b5759', valkoinen: '#e6e4dc', puu: '#a9794c' };
 
 // Poikkileikkaus: [d0, h0, d1, h1, väri, pinta] radan keskeltä oikealle, korkeus kiskon selästä

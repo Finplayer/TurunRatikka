@@ -4,13 +4,13 @@ export const RAIDELEVEYS = 1.435;
 
 // Päätepysäkkien vaihteet: ratikka lähtee samalta raiteelta, jolle se saapui, ja vaihtaa oikealle raiteelle vasta vaihteessa.
 // avain = ajosuunta, [alku, loppu] radan metreinä. Kraatarinkadun paikka on katusuunnitelmasta (koe/raidevaihdot.py), Sataman paikka on arvio.
-export const VAIHTEET = { 1: [62, 102], [-1]: [11674, 11718] };
+export const VAIHTEET = { 1: [62, 102], [-1]: [11709, 11753] };
 // Reitin varrella ratikka voi vaihtaa raidetta ja kääntyä takaisin: [alku, loppu] sekä mihin ratikan keskikohta pysähtyy vaihteen jälkeen kumpaankin suuntaan
 // ajettaessa (meno, paluu). Vaihde vie + puolen raiteelta − puolelle, kun metrit kasvavat. Kaksi ensimmäistä on katusuunnitelmista, Varissuon paikka on arvio.
 export const VALIVAIHTEET = [
-  { a: 4352, b: 4385, meno: 4409, paluu: 4333 },   // Eerikinkatu
-  { a: 5211, b: 5243, meno: 5283, paluu: 5171 },   // Hämeenkatu
-  { a: 9735, b: 9775, meno: 9810, paluu: 9707 },   // Varissuon liikekeskus
+  { a: 4358, b: 4391, meno: 4415, paluu: 4339 },   // Eerikinkatu
+  { a: 5217, b: 5249, meno: 5289, paluu: 5177 },   // Hämeenkatu
+  { a: 9744, b: 9784, meno: 9819, paluu: 9716 },   // Varissuon liikekeskus
 ];
 const VAIHDE_NAKYY = 400, VAIHDE_IRTI = 16.5;      // m: milloin vaihteen voi kääntää ja milloin perä on varmasti ohi
 const VAIHDERAJA = 20, KAARI = .275;   // km/h vaihteessa; kaaren osuus kummassakin päässä, välissä on suora

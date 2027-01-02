@@ -4,7 +4,7 @@
 const EN = {
   // etusivu
   'Turun raitiotie': 'Turku Tram',
-  'Aja Turun raitiovaunua selaimessa Satamasta Varissuolle. Reitillä on 11,7 km rataa ja 20 pysäkkiä. Aja itse tai istu kyytiin ja anna automaatin ajaa.': 'Drive a tram through Turku, Finland, in your browser, from the harbour (Satama) to Varissuo: 11.7 km of track and 20 stops. Drive it yourself, or sit back and let the autopilot drive.',
+  'Aja Turun raitiovaunua selaimessa Satamasta Varissuolle. Reitillä on 11,8 km rataa ja 20 pysäkkiä. Aja itse tai istu kyytiin ja anna automaatin ajaa.': 'Drive a tram through Turku, Finland, in your browser, from the harbour (Satama) to Varissuo: 11.8 km of track and 20 stops. Drive it yourself, or sit back and let the autopilot drive.',
   'Lataa uusin versio': 'Get latest version', 'Sama kuin Ctrl + Shift + R': 'Same as Ctrl + Shift + R',
   Suunta: 'Direction', Varissuolle: 'To Varissuo', Satamaan: 'To Satama', 'Lähtöpysäkki': 'Start from', Kellonaika: 'Time of day',
   'Tämä simulaattori on Turun kaupungista, Turun Raitiotie Oy:stä ja Fölistä riippumaton,': 'This simulator is an', 'epävirallinen': 'unofficial',

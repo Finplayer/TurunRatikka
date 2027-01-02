@@ -10,7 +10,7 @@ const liuku = (a, b, v) => { const t = rajaa((v - a) / (b - a), 0, 1); return t 
 const HAMMAS = 32;              // Hz jokaista m/s kohti: 40 km/h -> noin 355 Hz (mitattu Urbos 3 ja Škoda 15T)
 const AKSELIVALI = .9;          // akselin etäisyys telin keskeltä
 const TUOMIOKIRKKO = [669, 58, -226];
-const HILJAISUUS = [[0, .55], [2600, .8], [3400, 1], [5200, .85], [6200, .7], [7223, .45], [9423, .5], [9823, .6], [11823, .35]];   // kaupungin humina matkan mukaan
+const HILJAISUUS = [[0, .55], [2601, .8], [3406, 1], [5206, .85], [6206, .7], [7229, .45], [9432, .5], [9832, .6], [11858, .35]];   // kaupungin humina matkan mukaan
 const taulukko = (l, x) => { let i = 0; while (i < l.length - 2 && l[i + 1][0] < x) i++; const [[a, u], [b, v]] = [l[i], l[i + 1]]; return u + (v - u) * rajaa((x - a) / (b - a), 0, 1); };
 
 export function teeAanet({ rata, d, ajo, ratikka, matkustajat, puita, vedet, paikat }) {

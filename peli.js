@@ -15,6 +15,7 @@ import { RATIKAT, teeEsittely } from './esittely.js';
 import { AJAT, teeTaivas } from './taivas.js';
 import { teeLinkkitorni } from './linkkitorni.js';
 import { teePiiput } from './piiput.js';
+import { teeSorsat } from './sorsat.js';
 import { VALO, valaise } from './valot.js';
 
 const hae = id => document.getElementById(id);
@@ -143,7 +144,7 @@ async function kaynnista() {
   renderer.toneMappingExposure = 1;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-  const scene = new THREE.Scene(), taivas = teeTaivas(renderer, scene), linkkitorni = teeLinkkitorni(), piiput = teePiiput();
+  const scene = new THREE.Scene(), taivas = teeTaivas(renderer, scene), linkkitorni = teeLinkkitorni(), piiput = teePiiput(), sorsat = teeSorsat(scene, { siemen: haku.has('koe') ? 7 : Date.now() % 9973 });
   scene.add(linkkitorni.ryhma, piiput.ryhma); linkkitorni.yo(0);
   const kamera = new THREE.PerspectiveCamera(58, 1, .16, 1300);
   const rata = teeRata(d.pisteet, d.langat), ajo = teeAjo(d, RISTEYKSET);
@@ -409,7 +410,7 @@ async function kaynnista() {
     vaihdaKamera(ajokamera); vaihdaTila('ajo');
   }
   function vaihdaAika(nimi) {
-    aikaNyt = nimi; taivas.aseta(nimi); maisema.yo(AJAT[nimi].yo); linkkitorni.yo(AJAT[nimi].yo); piiput.yo(AJAT[nimi].yo);
+    aikaNyt = nimi; taivas.aseta(nimi); maisema.yo(AJAT[nimi].yo); linkkitorni.yo(AJAT[nimi].yo); piiput.yo(AJAT[nimi].yo); sorsat.yo(AJAT[nimi].yo);
     hae('aika').textContent = T(AJAT[nimi].nimi); paina(ajat, b => b.dataset.aika === nimi);
     muisti.kirjoita('aika', nimi); likainen = true;
   }
@@ -653,7 +654,7 @@ async function kaynnista() {
       taivas.paivita(nyt / 1000, asema, kamera);
       maisema.aika(nyt / 1000);
       window.koe?.ennen?.();
-      linkkitorni.paivita(kamera, canvas.height); piiput.paivita(kamera, canvas.height);
+      linkkitorni.paivita(kamera, canvas.height); piiput.paivita(kamera, canvas.height); sorsat.paivita(dt, kamera);
       mittarit(ajo);
       kartta.piirra(t.s); naytaPysakki(); naytaKatu();
       renderer.render(scene, kamera);

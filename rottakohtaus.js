@@ -5,7 +5,7 @@
 import { teeLintu } from './linnut.js';
 import { VALO } from './valot.js';
 
-export const ROTTAPAIKAT = [4597, 4496];   // m radalla: sillan itäpää ja länsipää (Eerikinkadun risteyksen jälkeen)
+export const ROTTAPAIKAT = [4603, 4502];   // m radalla: sillan itäpää ja länsipää (Eerikinkadun risteyksen jälkeen)
 const RAIDE = 1.6, ALUE = 9, POIS = 230;   // m: raiteen keskikohta radan keskeltä, rotan alue radan suunnassa
 const KAVELY = 1.15, JUOKSU = 2.7, PAKO = 3.5;   // m/s
 const { sin, cos, max, min, abs, sign, PI, hypot, atan2 } = Math;

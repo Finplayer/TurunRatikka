@@ -5,7 +5,7 @@ import { PINTA } from './aineet.js';
 
 const RATA = 3.02;                       // radan pinnan reuna radan keskeltä
 const TASO = -.07, AJO = .02, KIVI = .065, NOUSU = .10;   // m: maa kiskosta; ajoradan, ratakaistan ja jalkakäytävän korkeus maasta
-const V = { asfaltti: '#515356', nupu: '#8d8880', erotus: '#9a958b', laatta: '#aaa69d', pyora: '#8b5346', reuna: '#c0bcb2', valkoinen: '#e2e0d8', multa: '#4a3d30' };
+const V = { asfaltti: '#515356', nupu: '#8d8880', erotus: '#9a958b', laatta: '#aaa69d', pyora: '#8b5346', reuna: '#c0bcb2', valkoinen: '#e2e0d8', multa: '#4a3d30', nurmi: '#53662f' };
 const YLOS = [0, 1, 0], YLOS4 = [YLOS, YLOS, YLOS, YLOS];
 const sekoita = (a, b, t) => a + (b - a) * t;
 
@@ -20,26 +20,30 @@ export function teeKadut(d, rata, askeleet) {
     for (let k = 1, e = 0; k < 7; k++) ulos.push(e += sekoita(a[k], b[k], u));
     return ulos;
   }
-  const D = [K.korko_d[0], K.korko_d[1], K.korko_d[2], -9.6, 9.6, K.korko_d[3], K.korko_d[4], K.korko_d[5]];
+  const ND = K.korko_d.length, NP = ND / 2, D = [...K.korko_d.slice(0, NP), -9.6, 9.6, ...K.korko_d.slice(NP)];
   function maa(s, sivu) { // maan korkeus kiskosta sivusuunnassa
     const o = osuus(s); if (o < 0) return TASO;
-    const [a, b] = K.osuudet[o], h = K.korko[o], n = h.length / 6 - 1, u = Math.max(0, Math.min(n - 1e-4, (s - a) / 4)), i = Math.floor(u), t = u - i;
-    const arvo = k => k === 3 || k === 4 ? 0 : sekoita(h[i * 6 + (k > 4 ? k - 2 : k)], h[(i + 1) * 6 + (k > 4 ? k - 2 : k)], t) / 100;
-    const x = Math.max(D[0], Math.min(D[7] - 1e-4, sivu)); let k = 0; while (x >= D[k + 1]) k++;
+    const [a, b] = K.osuudet[o], h = K.korko[o], n = h.length / ND - 1, u = Math.max(0, Math.min(n - 1e-4, (s - a) / 4)), i = Math.floor(u), t = u - i;
+    const arvo = k => k === NP || k === NP + 1 ? 0 : sekoita(h[i * ND + (k > NP ? k - 2 : k)], h[(i + 1) * ND + (k > NP ? k - 2 : k)], t) / 100;
+    const x = Math.max(D[0], Math.min(D[ND + 1] - 1e-4, sivu)); let k = 0; while (x >= D[k + 1]) k++;
     return TASO + sekoita(arvo(k), arvo(k + 1), (x - D[k]) / (D[k + 1] - D[k]));
   }
-  const risteys = s => K.risteykset.some(([a, b]) => s > a && s < b), ylitys = s => K.suojatiet.some(([a, b]) => s > a && s < b);
+  const puolella = (p, m) => !p || (p === 'o') === (m > 0);   // liittymä voi olla vain toisella puolella
+  const risteys = (s, m) => K.risteykset.some(([a, b, p]) => s > a && s < b && (!m || puolella(p, m))), ylitys = s => K.suojatiet.some(([a, b]) => s > a && s < b);
   const alas = [...K.suojatiet, ...K.risteykset, ...K.osuudet.flatMap(([a, b]) => [[a - 9, a], [b, b + 9]])];
   const nousu = s => NOUSU * Math.max(0, Math.min(1, ...alas.map(([a, b]) => Math.max(a - s, s - b) / 1.2)));   // reunakivi laskee ylityspaikoissa
-  const rajat = [...new Set([...alas.flatMap(([a, b]) => [a - 1.2, a, b, b + 1.2]), ...K.osuudet.flat()])].sort((a, b) => a - b);
+  const kate = (s, m, alue) => K.alueet.find(([a, b, p, x]) => x === alue && s > a && s < b && puolella(p, m))?.[4];   // n = nurmi, a = asfaltti, muuten kiveys
+  const kaksi = s => K.kaksisuunta.some(([a, b]) => s >= a && s <= b);
+  const rajat = [...new Set([...alas.flatMap(([a, b]) => [a - 1.2, a, b, b + 1.2]), ...K.osuudet.flat(), ...K.alueet.flatMap(([a, b]) => [a, b])])].sort((a, b) => a - b);
   // osuuksien päät, joissa kääntyvä risteys; merkinnät niihin
-  const kaistoja = (s, m) => { const e = reunat(s, m); return e[1] - e[0] > 5.4 ? 2 : 1; };
+  const kaistoja = (s, m) => { const e = reunat(s, m); const w = e[1] - e[0]; return w > 9.3 ? 3 : w > 5.4 ? 2 : 1; };
 
   function pinnat(k, a, b) {
     const v = [a, ...rajat.filter(r => r > a && r < b), b], uv = (x, s) => [x, s - a];
     for (let n = 1; n < v.length; n++) {
-      const l = askeleet(v[n - 1], v[n]), keski = (v[n - 1] + v[n]) / 2, R = risteys(keski), Y = ylitys(keski);
+      const l = askeleet(v[n - 1], v[n]), keski = (v[n - 1] + v[n]) / 2, Y = ylitys(keski);
       for (const m of [-1, 1]) {
+        const R = risteys(keski, m), vieri = kate(keski, m, 'r'), vali = kate(keski, m, 'e');
         const taso = (s0, s1, x0, x1, y0, y1, h0, h1, vari, laji) => { // sisä- ja ulkoreuna kohdissa s0 ja s1
           if (Math.max(x1 - x0, y1 - y0) < .02) return;
           const q = [[s0, x0, h0], [s0, x1, h0], [s1, y1, h1], [s1, y0, h1]]; if (m < 0) q.reverse();
@@ -58,16 +62,16 @@ export function teeKadut(d, rata, askeleet) {
               const w = Math.max(E[j] - E[i], e[j] - e[i]), osia = Math.max(1, Math.ceil(w / 3));
               for (let o = 0; o < osia; o++) taso(s0, s, sekoita(E[i] + p, E[j], o / osia), sekoita(E[i] + p, E[j], (o + 1) / osia), sekoita(e[i] + p, e[j], o / osia), sekoita(e[i] + p, e[j], (o + 1) / osia), h0, h1, vari, laji);
             };
-            const A = [V.asfaltti, PINTA.asfaltti], N = [V.nupu, PINTA.nupukivi];
+            const A = [V.asfaltti, PINTA.asfaltti], N = [V.nupu, PINTA.nupukivi], L = [V.laatta, PINTA.laatta], G = [V.nurmi, PINTA.nurmi], tie = Math.max(E[2] - E[0], e[2] - e[0]) > .05;
             // ratakaista radan pinnan reunasta ajorataan
-            if (Math.max(E[0], e[0]) > RATA + .05) taso(s0, s, RATA, E[0], RATA, e[0], KIVI, KIVI, ...(R || Y ? A : N));
-            pysty(s0, s, E[0], e[0], AJO - .02, KIVI, KIVI, 1);
+            if (Math.max(E[0], e[0]) > RATA + .05) taso(s0, s, RATA, E[0], RATA, e[0], KIVI, KIVI, ...(R ? A : Y ? vieri === 'n' ? L : A : vieri === 'n' ? G : vieri === 'a' ? A : N));
+            if (tie) pysty(s0, s, E[0], e[0], AJO - .02, KIVI, KIVI, 1);
             if (R) { T(0, 5, AJO, AJO, ...A); }
             else {
               T(0, 1, AJO, AJO, ...A); T(1, 2, AJO, AJO, ...N);
-              pysty(s0, s, E[2], e[2], AJO - .02, y0, y, -1);
+              if (tie) pysty(s0, s, E[2], e[2], AJO - .02, y0, y, -1);
               taso(s0, s, E[2], E[2] + .14, e[2], e[2] + .14, y0, y, V.reuna, PINTA.graniitti);
-              T(2, 3, y0, y, ...(Y ? [V.laatta, PINTA.laatta] : [V.erotus, PINTA.nupukivi]), .14);
+              T(2, 3, y0, y, ...(Y ? L : vali === 'n' ? G : [V.erotus, PINTA.nupukivi]), .14);
               const p = [E, e].map(q => Math.max(q[3], q[2] + .14));   // pyörätie alkaa reunakiven takaa
               taso(s0, s, p[0], E[4], p[1], e[4], y0, y, V.pyora, PINTA.asfaltti);
               taso(s0, s, E[4], E[4] + .12, e[4], e[4] + .12, y0, y, V.reuna, PINTA.graniitti);
@@ -99,12 +103,14 @@ export function teeKadut(d, rata, askeleet) {
     for (const [c, e] of K.suojatiet) if (sisalla(c)) for (const m of [-1, 1]) {
       const r = reunat((c + e) / 2, m);
       for (let x = r[0] + .3; x < r[2] - .3; x += 1) pala(c, e, m * x, m * Math.min(r[2] - .1, x + .5), H);
-      for (let x = RATA + .1; x < r[0] - .3; x += 1) pala(c, e, m * x, m * Math.min(r[0] - .05, x + .5), KIVI + .008);
+      if (kate((c + e) / 2, m, 'r') !== 'n') for (let x = RATA + .1; x < r[0] - .3; x += 1) pala(c, e, m * x, m * Math.min(r[0] - .05, x + .5), KIVI + .008);
     }
     const paat = [...K.osuudet.flatMap(([q, w]) => [[q, -1], [w, 1]]), ...K.risteykset.flatMap(([q, w]) => [[q, 1], [w, -1]])];
     for (const [s, m] of paat) { // pysäytysviiva risteyksen suojatien eteen
       const y = K.suojatiet.find(([c, e]) => m > 0 ? e <= s && s - e < 9 : c >= s && c - s < 9); if (!y) continue;
-      const q = m > 0 ? y[0] - 1.4 : y[1] + 1.4, r = reunat(q, m); if (sisalla(q)) pala(q - .2, q + .2, m * (r[0] + .15), m * (r[1] - .15), H);
+      const q = m > 0 ? y[0] - 1.4 : y[1] + 1.4, r = reunat(q, m); if (!sisalla(q)) continue;
+      if (kaksi(q)) { const t = reunat(q, -1), k = (t[0] + t[1]) / 2; pala(q - .2, q + .2, -(m > 0 ? t[0] + .15 : k + .1), -(m > 0 ? k - .1 : t[1] - .15), H); }   // kaksisuuntainen ajorata on radan vasemmalla puolella
+      else if (r[1] - r[0] > .5) pala(q - .2, q + .2, m * (r[0] + .15), m * (r[1] - .15), H);
     }
     for (const [sivu, s, sisin, uloin] of K.nuolet) {
       const m = sivu === 'o' ? 1 : -1;
@@ -123,8 +129,8 @@ export function teeKadut(d, rata, askeleet) {
       if (kaistoja(s, m) < 2 || kaistoja(s + 1, m) < 2 ||
           [...K.risteykset, ...K.suojatiet].some(([q,w]) => s < w + 2 && s + 1 > q - 2) ||
           paat.some(([q]) => Math.abs(q-s) < 6)) continue;
-      const x = q => { const e = reunat(q, m); return m * (e[0] + e[1]) / 2; };
-      kulmat([[s,x(s)-.05], [s,x(s)+.05], [s+1,x(s+1)+.05], [s+1,x(s+1)-.05]], H);
+      const g = Math.min(kaistoja(s, m), kaistoja(s + 1, m));
+      for (let j = 1; j < g; j++) { const x = q => { const e = reunat(q, m); return m * sekoita(e[0], e[1], j / g); }; kulmat([[s,x(s)-.05], [s,x(s)+.05], [s+1,x(s+1)+.05], [s+1,x(s+1)-.05]], H); }
     }
     for (let s = Math.ceil(a / 6) * 6; s < b; s += 6) if (osuus(s) >= 0) for (const m of [-1, 1]) {
       const r = reunat(s,m);
@@ -138,9 +144,9 @@ export function teeKadut(d, rata, askeleet) {
       t([1.3, -.05], [1.3, .05], [2, .05], [2, -.05]); t([2, -.2], [2, .2], [2.6, 0]);
     }
     // pyörätien jatke: valkoiset ruudut suorassa risteyksessä ja kääntyvien risteysten yli
-    for (const [c, e] of K.risteykset) for (let s = c + .3; s < e - .5; s += 1) if (sisalla(s)) for (const m of [-1, 1]) { const r = reunat(s, m); for (const x of [r[3], r[4]]) pala(s, s + .5, m * (x - .2), m * (x + .2), H); }
+    for (const [c, e, p] of K.risteykset) for (let s = c + .3; s < e - .5; s += 1) if (sisalla(s)) for (const m of [-1, 1]) if (puolella(p, m)) { const r = reunat(s, m); for (const x of [r[3], r[4]]) pala(s, s + .5, m * (x - .2), m * (x + .2), H); }
     for (const [s, vasen] of K.puut) if (sisalla(s)) { const h = AJO + nousu(s); pala(s - .8, s + .8, -vasen - .8, -vasen + .8, h + .004, V.reuna, PINTA.graniitti); pala(s - .68, s + .68, -vasen - .68, -vasen + .68, h + .012, V.multa, PINTA.sepeli); }
-    K.osuudet.slice(0, -1).forEach(([, e], i) => { if (sisalla(e)) for (const l of K.linkit.slice(i * 2, i * 2 + 2)) linkki(k, l); });
+    K.linkkivalit.forEach(([e], i) => { if (sisalla(e)) for (const l of K.linkit.slice(i * 2, i * 2 + 2)) linkki(k, l); });
   }
 
   function linkki(k, l) { // [x, y, z, ajoradalla] metrin välein
