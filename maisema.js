@@ -1,5 +1,6 @@
 // © 2026 Jalfrez Factory. Kaikki oikeudet pidätetään, ks. LICENSE.
 // Kaupunki 500 m:n ruutuina: maasto, vesi, talot, katusillat, puut ja katuvalot ladataan ratikan ympärille ajon aikana.
+import { piippujenKolmiot } from './piiput.js';
 import * as THREE from 'three';
 import { PINTA, PINTA_GLSL, Kasa, rakenneaine, teePinnat, vapauta } from './aineet.js';
 import { taloaine } from './julkisivut.js';
@@ -224,6 +225,7 @@ export async function teeMaisema(renderer, scene, d, rata, s, suunta, paivittyi)
     }
     const { osat } = t, [cx, cy] = t.keski, paikka = m => { m.position.set(cx, 0, -cy); ryhma.add(m); return m; };
     paikka(maasto(osat.maa, maa_aine(pinnat, vari, maski, vesi)));
+    osat.talo_i = piippujenKolmiot(osat, t.keski);
     if (osat.talo_i?.length) paikka(talot(osat, aineet.talo));
     if (vesi) {
       const v = paikka(new THREE.Mesh(vesitaso, aineet.vesi)); v.position.y = d.vesi; v.receiveShadow = true;

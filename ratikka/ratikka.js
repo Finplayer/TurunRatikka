@@ -12,7 +12,7 @@ const JUURI = new URL('.', import.meta.url).href;
 const KUVIOT = { istuin: 1, istuin2: 2, lattia: 3, lattia2: 3 };   // pintakuviot varjostimessa: kangas, keinonahka, lattian hiput
 const LASIT = { lasi: .30, tuulilasi: .10, lampunlasi: .10, valilasi: .14 };
 
-async function hae(url, lisaa) {
+export async function hae(url, lisaa) {
   const r = await fetch(url); if (!r.ok) throw new Error(`${url}: ${r.status}`);
   const l = r.body.getReader(), p = []; let n = 0;
   for (;;) { const { done, value } = await l.read(); if (done) break; p.push(value); n += value.length; lisaa(value.length); }
@@ -32,7 +32,7 @@ function pura(d, tavut) {
 }
 
 // oma pieni taivas heijastuksiin, jotta maali, lasi ja metalli eivät ole mustia ilman ympäristökuvaa
-function heijastus(renderer) {
+export function heijastus(renderer) {
   const s = new THREE.Scene(), m = new THREE.ShaderMaterial({ side: THREE.BackSide, vertexShader: 'varying vec3 v; void main(){ v = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
     fragmentShader: 'varying vec3 v; void main(){ vec3 d = normalize(v); float h = d.y; vec3 t = mix(vec3(.82,.90,.98), vec3(.24,.42,.72), smoothstep(.02,.75,h)); vec3 k = vec3(.20,.19,.175) * (.75 + .25 * step(.0, sin(d.x * 9.) * sin(d.z * 11.)));'
       + ' float talot = .10 + .07 * step(.2, sin(atan(d.z, d.x) * 13.)) + .05 * step(.1, sin(atan(d.z, d.x) * 29. + 1.)); vec3 c = h > talot ? t : h > 0. ? vec3(.36,.33,.30) : k; vec3 a = normalize(vec3(-.55,.78,.32)); c += vec3(1.,.93,.80) * (pow(max(dot(d,a),0.), 700.) * 26. + pow(max(dot(d,a),0.), 12.) * .30); gl_FragColor = vec4(c, 1.); }' });
@@ -169,6 +169,6 @@ q1.setFromUnitVectors(k0.sub(u0).normalize(), c.copy(jp).sub(u0).normalize()); v
   const kp = new THREE.Vector3(), kk = new THREE.Vector3();
   function kamera(nimi, kam) { const K = KAMERAT[nimi]; A.U.uLahella.value = K ? 1 : 0; if (!K) return false; kam.position.copy(K.v.kaanto.localToWorld(kp.fromArray(K.p))); kam.up.set(0, 1, 0); kam.lookAt(K.v.kaanto.localToWorld(kk.fromArray(K.k))); if (kam.fov !== K.fov) { kam.fov = K.fov; kam.updateProjectionMatrix(); } return true; }
   K.pysakit([]); virroitin(5.65); valot(); ovet(1, 0); N.paivita({});
-  return { ryhma, sijoita, vara, ovet, valot, virroitin, kamera, naytto: N.paivita, reitti: K.pysakit, nayttotila: N.tila, naytot: N, osat: { etu, taka, nivel }, mitat: { pituus: 2 * (M.nivel + M.nokka), leveys: 2.65, telit: [X(t0), X(t1), -X(t1), -X(t0)], lattia: M.lattia, ovet: [X(1.85), X(-1.95), -X(-1.95), -X(1.85)] },
+  return { ryhma, sijoita, vara, ovet, valot, virroitin, kamera, naytto: N.paivita, reitti: K.pysakit, nayttotila: N.tila, naytot: N, osat: { etu, taka, nivel }, mitat: { pituus: 2 * (M.nivel + M.nokka), leveys: 2.65, telit: [X(t0), X(t1), -X(t1), -X(t0)], lattia: M.lattia, virroitinalas: 4.55, leikkaus: [['etu', 5.8], ['etu', -6.7], ['taka', 5.8]], ovet: [X(1.85), X(-1.95), -X(-1.95), -X(1.85)] },
     maalaa(v) { d.varit.forEach((q, i) => { if (q.nimi === 'maali2') A.U.uVarit.value[i].set(v); }); }, nayta(x) { ryhma.visible = x; } };
 }

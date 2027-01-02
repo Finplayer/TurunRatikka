@@ -2,7 +2,7 @@
 // Autokatujen geometria perustuu radan metreillä määriteltyihin poikkileikkauksiin.
 import { PINTA } from './aineet.js';
 
-const RATA = 3.04, PAINT = '#d9d8d1', AJO = '#505256', KIVI = '#a4a39e', LAATTA = '#96958e';
+const RATA = 3.04, PAINT = '#d9d8d1', AJO = '#505256', NURMI = '#627b47', KIVI = '#a4a39e', LAATTA = '#96958e';
 const YLOS = [0, 1, 0], YLOS4 = [YLOS, YLOS, YLOS, YLOS];
 const lerp = (a, b, t) => a + (b - a) * t;
 
@@ -80,6 +80,7 @@ export function teeTiet(data, rata, d) {
         const a=s[i-1],b=s[i],m=(a+b)/2;
         if(d.sillat.some(([x,y])=>m>x && m<y) || (d.tunnelit ?? []).some(([x,y])=>m>x && m<y)) continue;
         const x=prof(a), y=prof(b);
+        if(tyyppi==='nurmi'){ if(!aukot.some(([p,q])=>m>p && m<q)) pala(pinnat,a,b,x[0],x[1],y[0],y[1],.062,NURMI,PINTA.nurmi); continue; }
         // Kiskot ja nurmirata omassa verkkossaan. Ylikulun piirto jatkuu radan molemmin puolin.
         for(const [lo,hi] of [[-Infinity,-RATA],[RATA,Infinity]]){
           const u=Math.max(lo,Math.min(hi,x[0])),v=Math.max(lo,Math.min(hi,x[1]));
@@ -106,6 +107,9 @@ export function teeTiet(data, rata, d) {
             let reuna=[piste(a,u,.052),piste(b,v,.052),piste(b,v,.154),piste(a,u,.154)];
             if(!vasen) reuna.reverse();
             verkko(pinnat,reuna,KIVI,PINTA.graniitti,true);
+            // kiskojen ja reunakäytävän väli on nurmea
+            const r1=vasen?RATA:x2, r2=vasen?x2:-RATA, r3=vasen?RATA:y2, r4=vasen?y2:-RATA;
+            if(Math.max(r2-r1,r4-r3)>.3) pala(pinnat,a,b,r1,r2,r3,r4,.10,NURMI,PINTA.nurmi);
           }
         }
         if(viivat && vapaa(a,b) && !kiskoilla(x[0],x[1]) && !kiskoilla(y[0],y[1])){

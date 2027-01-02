@@ -40,9 +40,11 @@ Selain sallii äänet vasta, kun olet napsauttanut jotain. Pysäkkikuulutus puhu
 
 Ajon aikana pysäkkiä voi vaihtaa kartan alta valikosta tai napsauttamalla kartan pistettä.
 
-Etusivulla valitaan suunta, lähtöpysäkki, kellonaika ja grafiikka. Illalla ja yöllä syttyvät katuvalot, ikkunat, pysäkit ja ratikan valot. Kellonaika ja grafiikka jäävät selaimen muistiin.
+Etusivulla valitaan ratikka, suunta, lähtöpysäkki, kellonaika ja grafiikka. Illalla ja yöllä syttyvät katuvalot, ikkunat, pysäkit ja ratikan valot. Ratikka, kellonaika ja grafiikka jäävät selaimen muistiin.
 
-Osoitteeseen voi lisätä `?lahto=Kauppatori`, `?suunta=-1` (Varissuolta Satamaan), `?aika=yo` (tai `aamu`, `paiva`, `ilta`), `?auto=1`, `?grafiikka=kevyt` ja `?elaimet=1` (kaikki eläimet näkyvät aina).
+Etusivun katselunappi näyttää valitun ratikan tiedot. Siinä voi avata ovet, katsella ratikkaa läheltä, liikuttaa virroitinta ja kokeilla vilkkuja.
+
+Osoitteeseen voi lisätä `?lahto=Kauppatori`, `?suunta=-1` (Varissuolta Satamaan), `?aika=yo` (tai `aamu`, `paiva`, `ilta`), `?auto=1`, `?grafiikka=kevyt`, `?ratikka=cornichon` (tai `moderni`) ja `?elaimet=1` (kaikki eläimet näkyvät aina).
 
 ## Kieli
 
@@ -77,14 +79,18 @@ Etusivulla lukee version numero. Peli tarkistaa kymmenen minuutin välein, onko 
 | `rakenteet.js` | kiskot, laiturit, sillat, pylväät ja ajolanka |
 | `julkisivut.js`, `puut.js`, `kohteet.js`, `taivas.js`, `aineet.js` | talot, puut, tunnetut paikat, taivas ja pinnat |
 | `reitti.json`, `kaupunki/` | rata, pysäkit ja kaupunki, tehty avoimista aineistoista |
-| `ratikka/` | ratikan malli ja näytöt |
+| `ratikka/` | modernin ratikan malli ja näytöt |
+| `cornichon/` | Baselin Cornichon (Be 4/4) ja perävaunu; ladataan vasta, kun se valitaan |
+| `esittely.js` | ratikoiden tiedot ja tarkastelu etusivulla |
+| `piiput.js`, `pensaat.js` | savupiiput ja Taitokampuksen pensaat |
+| `kampussilta.js`, `portaat.js` | Joukahaisensilta, Taitokampuksen pysäkki ja portaat |
 | `lib/` | Three.js |
 
 ## Mikä on totta ja mikä arvio
 
 Avoimista aineistoista: linjaus, pysäkkien paikat, talojen paikat, korkeudet ja kattomuodot, kadut, maanpinta, joki ja kaupungin puut.
 
-Arvioita: kiskojen korkeus, laiturit, ajojohto, radan pinta, nopeusrajoitukset, julkisivut, metsien puut, matkustajat, äänet ja yövalaistus (katuvalojen paikat ovat kaupungin aineistosta, ikkunat ja Kauppatorin valo arvioita). Ratikka on oma malli, koska Turun vaunua ei ole vielä valittu.
+Arvioita: kiskojen korkeus, laiturit, ajojohto, radan pinta, nopeusrajoitukset, julkisivut, metsien puut, matkustajat, äänet ja yövalaistus (katuvalojen paikat ovat kaupungin aineistosta, ikkunat ja Kauppatorin valo arvioita). Moderni ratikka on oma malli, koska Turun vaunua ei ole vielä valittu. Cornichon on mallinnettu Baselin oikeasta ratikasta valokuvien ja piirrosten mukaan; se ei ole koskaan ajanut Turussa.
 
 ## Tekijä ja käyttöehdot
 

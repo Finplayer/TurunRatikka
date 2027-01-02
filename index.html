@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="fi" data-versio="42">
+<html lang="fi" data-versio="43">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -58,13 +58,16 @@
   <link rel="modulepreload" href="kadut.js">
   <link rel="modulepreload" href="matkustajat.js">
   <link rel="modulepreload" href="hahmo.js">
+  <link rel="modulepreload" href="esittely.js">
   <link rel="modulepreload" href="ratikka/ratikka.js">
   <link rel="modulepreload" href="ratikka/naytot.js">
   <link rel="modulepreload" href="taivas.js">
   <link rel="modulepreload" href="tahdet.js">
   <link rel="preload" as="fetch" href="reitti.json" crossorigin>
-  <link rel="preload" as="fetch" href="ratikka/ratikka.json" crossorigin>
-  <link rel="preload" as="fetch" href="ratikka/ratikka.tiivis.gz" crossorigin fetchpriority="low">
+  <script>{ // valitun ratikan tiedostot heti latausjonoon
+    let r = new URLSearchParams(location.search).get('ratikka'); try { r ??= localStorage.getItem('ratikka'); } catch { /* ei muistia */ }
+    for (const u of r === 'cornichon' ? ['cornichon/cornichon.js', 'cornichon/malli.gz'] : ['ratikka/ratikka.json', 'ratikka/ratikka.tiivis.gz']) { const l = document.createElement('link'); l.href = u; if (u.endsWith('.js')) l.rel = 'modulepreload'; else { l.as = 'fetch'; l.crossOrigin = ''; if (u.endsWith('.gz')) l.fetchPriority = 'low'; l.rel = 'preload'; } document.head.append(l); }
+  }</script>
 </head>
 <body>
   <canvas id="maailma" aria-label="Raitiotien kolmiulotteinen näkymä"></canvas>
@@ -73,14 +76,15 @@
   <main id="valikko" hidden>
     <header><h1>Turun raitiotie</h1><div id="kielet" role="group" aria-label="Kieli · Language"><button type="button" data-kieli="fi" aria-pressed="true" aria-label="Suomeksi" title="Suomeksi" lang="fi"><svg viewBox="0 0 36 22" aria-hidden="true"><path fill="#fff" d="M0 0h36v22H0z"/><path fill="#002f6c" d="M10 0h6v22h-6zM0 8h36v6H0z"/></svg></button><button type="button" data-kieli="en" aria-pressed="false" aria-label="In English" title="In English" lang="en"><svg viewBox="0 0 60 36" preserveAspectRatio="none" aria-hidden="true"><path fill="#012169" d="M0 0h60v36H0z"/><path stroke="#fff" stroke-width="7" d="M0 0l60 36M60 0L0 36"/><path stroke="#c8102e" stroke-width="2.600" d="M0 0l60 36M60 0L0 36"/><path fill="#fff" d="M24 0h12v36H24zM0 12h60v12H0z"/><path fill="#c8102e" d="M26.400 0h7.200v36h-7.200zM0 14.400h60v7.200H0z"/></svg></button></div></header>
     <p>Aja Turun raitiovaunua selaimessa Satamasta Varissuolle. Reitillä on 11,7 km rataa ja 20 pysäkkiä. Aja itse tai istu kyytiin ja anna automaatin ajaa.</p>
-    <div id="paivitys"><span id="ptila" role="status">Versio 42, 2.1.2027</span><button type="button" id="bpaivita" title="Sama kuin Ctrl + Shift + R">Lataa uusin versio</button></div>
+    <div id="paivitys"><span id="ptila" role="status">Versio 43, 2.1.2027</span><button type="button" id="bpaivita" title="Sama kuin Ctrl + Shift + R">Lataa uusin versio</button></div>
+    <fieldset class="rivi"><legend>Ratikka</legend><div class="valinta" id="vratikka"></div><p class="pieni" id="ratikkatieto"></p></fieldset>
     <fieldset class="rivi"><legend>Suunta</legend><div class="valinta" id="vsuunta"><button type="button" data-suunta="1" aria-pressed="true">Varissuolle</button><button type="button" data-suunta="-1" aria-pressed="false">Satamaan</button></div></fieldset>
     <div class="rivi"><label for="lahto">Lähtöpysäkki</label><select id="lahto"></select></div>
     <fieldset class="rivi"><legend>Kellonaika</legend><div class="valinta" id="vaika"></div></fieldset>
     <p class="huomautus">Tämä simulaattori on Turun kaupungista, Turun Raitiotie Oy:stä ja Fölistä riippumaton, <strong>epävirallinen</strong> harrasteprojekti. Simulaattorin reitti, pysäkit, kalusto ja ympäristö voivat poiketa toteutuvasta raitiotiestä. Ajantasaiset tiedot hankkeesta löydät <a href="https://turunraitiotie.fi/">Turun raitiotien virallisilta verkkosivuilta</a>.</p>
     <div class="napit"><button class="iso" id="aloita" type="button">Aja itse</button><button class="toinen" id="aloitaauto" type="button">Automaattiajo</button><button class="toinen" id="katsele" type="button">Katsele ratikkaa</button></div>
     <div id="ohjeet" class="hiirelle"><span><kbd>W</kbd> <kbd>S</kbd></span><span>vetoa lisää, jarrua lisää</span><span><kbd>O</kbd> <kbd>X</kbd></span><span>ovet auki ja kiinni, rullaa</span><span><kbd>E</kbd></span><span>vaihda raidetta ja suuntaa vaihteen kohdalla</span><span><kbd>A</kbd></span><span>automaattiajo</span><span><kbd>C</kbd> <kbd>K</kbd></span><span>vaihda kameraa, soita kelloa</span><span><kbd>V</kbd></span><span>viheltele</span><span><kbd>T</kbd> <kbd>M</kbd></span><span>vuorokaudenaika, äänet pois</span><span><kbd>H</kbd></span><span>piilota tai näytä valikot</span><span><kbd>Esc</kbd></span><span>takaisin tähän valikkoon</span></div>
-    <p class="pieni">Kuvaa voi kääntää <span class="hiirelle">hiirellä vetämällä ja zoomata rullalla.</span><span class="sormelle">sormella vetämällä ja zoomata kahdella sormella.</span> Reitti, talot ja puut on tehty avoimista aineistoista: <a href="lahteet.html">aineistot ja lisenssit</a>. Ratikka on oma malli. <a href="tietoa.html">Turun raitiovaunun reitti ja tietoa pelistä</a>.</p>
+    <p class="pieni">Kuvaa voi kääntää <span class="hiirelle">hiirellä vetämällä ja zoomata rullalla.</span><span class="sormelle">sormella vetämällä ja zoomata kahdella sormella.</span> Reitti, talot ja puut on tehty avoimista aineistoista: <a href="lahteet.html">aineistot ja lisenssit</a>. Ratikat ovat omia malleja. <a href="tietoa.html">Turun raitiovaunun reitti ja tietoa pelistä</a>.</p>
     <p class="pieni">© 2026 Jalfrez Factory. Kaikki oikeudet pidätetään. <a href="https://github.com/Finplayer/TurunRatikka/blob/main/LICENSE">Käyttöehdot</a></p>
     <div class="alarivi"><button class="asetuksiin" type="button">Asetukset</button><a id="palaute" href="https://docs.google.com/forms/d/e/1FAIpQLSfVCzx_-rm7W0TtpqRe347MjsonUiCuLqItsOiI8p7e7c7MBQ/viewform" target="_blank" rel="noopener">Palaute</a></div>
   </main>
@@ -137,6 +141,15 @@
       </div>
     </section>
   </div>
+  <section id="esittely" aria-labelledby="enimi" hidden>
+    <div class="valinta" id="eratikka" role="group" aria-label="Ratikka"></div>
+    <h2 id="enimi"></h2>
+    <p id="eteksti"></p>
+    <div id="etoimet" role="group" aria-label="Kokeile"></div>
+    <div id="ekohdat" role="group" aria-label="Lähikuvat"></div>
+    <dl id="etiedot"></dl>
+    <button id="eaja" type="button">Aja tällä ratikalla</button>
+  </section>
   <p id="ilmoitus" role="status"></p>
   <script type="module" src="versio.js"></script>
   <script type="module" src="peli.js"></script>

@@ -4,13 +4,13 @@ export const RAIDELEVEYS = 1.435;
 
 // Päätepysäkkien vaihteet: ratikka lähtee samalta raiteelta, jolle se saapui, ja vaihtaa oikealle raiteelle vasta vaihteessa.
 // avain = ajosuunta, [alku, loppu] radan metreinä. Kraatarinkadun paikka on katusuunnitelmasta (koe/raidevaihdot.py), Sataman paikka on arvio.
-export const VAIHTEET = { 1: [62, 102], [-1]: [11651, 11695] };
+export const VAIHTEET = { 1: [62, 102], [-1]: [11674, 11718] };
 // Reitin varrella ratikka voi vaihtaa raidetta ja kääntyä takaisin: [alku, loppu] sekä mihin ratikan keskikohta pysähtyy vaihteen jälkeen kumpaankin suuntaan
 // ajettaessa (meno, paluu). Vaihde vie + puolen raiteelta − puolelle, kun metrit kasvavat. Kaksi ensimmäistä on katusuunnitelmista, Varissuon paikka on arvio.
 export const VALIVAIHTEET = [
   { a: 4352, b: 4385, meno: 4409, paluu: 4333 },   // Eerikinkatu
   { a: 5211, b: 5243, meno: 5283, paluu: 5171 },   // Hämeenkatu
-  { a: 9712, b: 9752, meno: 9787, paluu: 9684 },   // Varissuon liikekeskus
+  { a: 9735, b: 9775, meno: 9810, paluu: 9707 },   // Varissuon liikekeskus
 ];
 const VAIHDE_NAKYY = 400, VAIHDE_IRTI = 16.5;      // m: milloin vaihteen voi kääntää ja milloin perä on varmasti ohi
 const VAIHDERAJA = 20, KAARI = .275;   // km/h vaihteessa; kaaren osuus kummassakin päässä, välissä on suora
@@ -64,7 +64,7 @@ export function teeRata(pisteet, langat = []) {
 }
 
 // Liikennevalot: opastin lepää S-asennossa, ratikka ilmoittautuu PYYNTO metriä ennen ja saa nuolen
-const KEULA = 13.4;      // m ratikan keskeltä keulaan
+const KEULA = 13.9;      // m ratikan keskeltä keulaan (pidemmän ratikan mukaan)
 const AUTOT_SEIS = 100;    // m: autojen valo vaihtuu vasta tässä, jotta risteävä liikenne näkyy ohjaamosta
 const PYYNTO = 200, VIIVE = 1.2;          // m, s nuoleen, kun ei tarvitse odottaa
 const ODOTUS = [5, 12], ODOTTAA = 1 / 3;  // s seisontaa ja kuinka usein valo pysäyttää
@@ -138,14 +138,15 @@ export function teeAjo(reitti, risteykset = []) {
   const perusraja = 40;   // km/h katuradalla (arvio)
   const kaikki = [...reitti.rajoitukset, ...[1, -1].map(q => [VAIHTEET[q][0] - 14, VAIHTEET[q][1] + 14, VAIHDERAJA, q])];
   let kaarteet = kaikki;
-  const rajoita = () => { kaarteet = kaikki.filter(q => !q[3] || q[3] === t.suunta); if (t.haara) kaarteet.push([t.haara.a - 14, t.haara.b + 14, VAIHDERAJA]); };
+  let yksisuuntainen = false;   // ohjaamo vain edessä ja ovet vain oikealla: aina oikea raide, ei vaihteita (kääntyminen on oikeasti silmukassa)
+  const rajoita = () => { kaarteet = kaikki.filter(q => !q[3] || (q[3] === t.suunta && !yksisuuntainen)); if (t.haara) kaarteet.push([t.haara.a - 14, t.haara.b + 14, VAIHDERAJA]); };
   // raide kohdassa s; käännetty välivaihde vie viereiselle raiteelle vain pysähtymispaikkaan asti
-  const sivu = s => t.haara && s > t.haara.paluu - 30 && s < t.haara.meno + 30 ? haarasivu(s, t.haara) : raidesivu(s, t.suunta);
+  const sivu = s => yksisuuntainen ? RAIDEVALI / 2 * t.suunta : t.haara && s > t.haara.paluu - 30 && s < t.haara.meno + 30 ? haarasivu(s, t.haara) : raidesivu(s, t.suunta);
   const laiturinPuoli = pysakki => Math.sign(sivu(pysakki.m));   // 1 tai -1 radan keskeltä
   const haaranLoppu = () => ((t.suunta > 0 ? t.haara.meno : t.haara.paluu) - t.s) * t.suunta;   // m pysähtymispaikkaan
   // välivaihteen tila näytölle: edessa, valittu, ylitys, ohi (pysäytä ratikka) tai valmis (suunnan voi vaihtaa)
   function vaihde() {
-    if (t.paate) return null;
+    if (t.paate || yksisuuntainen) return null;
     if (!t.haara) {
       let paras = null;
       for (const h of VALIVAIHTEET) { const e = ((t.suunta > 0 ? h.a : h.b) - t.s) * t.suunta - KEULA; if (e > 2 && e < VAIHDE_NAKYY && (!paras || e < paras.matka)) paras = { tila: 'edessa', matka: e, h }; }
@@ -288,5 +289,5 @@ export function teeAjo(reitti, risteykset = []) {
   };
   alusta();
   valot = teeValot(risteykset, t, { kohde, jaljella });
-  return { t, valot, kahva, alusta, ohjaa, automaatti, askel, kohde, jaljella, raja, ovi, nousu, ovialueella, ovinappi, sivu, laiturinPuoli, vaihde, kaytaVaihdetta, pidossa(f) { pida = f; }, kunKaantyy(f) { kaantyi = f; }, liikenneEste(f) { liikenne = f; } };
+  return { t, valot, kahva, alusta, ohjaa, automaatti, askel, kohde, jaljella, raja, ovi, nousu, ovialueella, ovinappi, sivu, laiturinPuoli, vaihde, kaytaVaihdetta, yksisuuntaiseksi(x) { yksisuuntainen = x; if (x) t.haara = null; rajoita(); }, pidossa(f) { pida = f; }, kunKaantyy(f) { kaantyi = f; }, liikenneEste(f) { liikenne = f; } };
 }

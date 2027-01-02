@@ -10,13 +10,12 @@ const liuku = (a, b, v) => { const t = rajaa((v - a) / (b - a), 0, 1); return t 
 const HAMMAS = 32;              // Hz jokaista m/s kohti: 40 km/h -> noin 355 Hz (mitattu Urbos 3 ja Škoda 15T)
 const AKSELIVALI = .9;          // akselin etäisyys telin keskeltä
 const TUOMIOKIRKKO = [669, 58, -226];
-const HILJAISUUS = [[0, .55], [2600, .8], [3400, 1], [5200, .85], [6200, .7], [7200, .45], [9400, .5], [9800, .6], [11800, .35]];   // kaupungin humina matkan mukaan
+const HILJAISUUS = [[0, .55], [2600, .8], [3400, 1], [5200, .85], [6200, .7], [7223, .45], [9423, .5], [9823, .6], [11823, .35]];   // kaupungin humina matkan mukaan
 const taulukko = (l, x) => { let i = 0; while (i < l.length - 2 && l[i + 1][0] < x) i++; const [[a, u], [b, v]] = [l[i], l[i + 1]]; return u + (v - u) * rajaa((x - a) / (b - a), 0, 1); };
 
 export function teeAanet({ rata, d, ajo, ratikka, matkustajat, puita, vedet, paikat }) {
   const { t } = ajo, ainekset = teeAinekset();
   const saumat = [...d.sillat.flatMap(([a, b]) => [[a, 1], [b, 1]]), ...d.pysakit.flatMap(p => [[p.m - 27, .45], [p.m + 27, .45]]), ...[...Object.values(VAIHTEET), ...VALIVAIHTEET.map(h => [h.a, h.b])].flatMap(([a, b]) => [[a + 1, .6], [a + 15, .85], [b - 15, .85], [b - 1, .6]])];   // sillat, pysäkit ja vaihteet
-  const akselit = ratikka.mitat.telit.flatMap(x => [x - AKSELIVALI, x + AKSELIVALI]);
   let c = null, A = null, N = null, paalla = true, voima = .6, koe = false, edel = null, kiihtyvyys = 0, laskuri = 0, puut = 0, vesi = 0, vaki = { ulkona: 0, sisalla: 0, ovella: 0 };
   let kuulutettu = null, painettu = null, lintu = 2, lokki = 5, lyonti = 4, lyonteja = 3, edellinen = '', askelia = 0, puhuja = null, viheltaa = null, vihellyksia = 0;
   const V = new THREE.Vector3(), O = new THREE.Vector3(), P = new THREE.Vector3();
@@ -87,7 +86,7 @@ export function teeAanet({ rata, d, ajo, ratikka, matkustajat, puita, vedet, pai
   function tapahtumat(kamera, sisalla, etu, dt) {
     const e = edel, ovi = ajo.ovi(), v = t.nopeus, ds = t.s - e.s, kuulijaX = sisalla ? (etu ? 12 : 4) : null;
     // kiskonsaumat: jokainen akseli kolahtaa omalla hetkellään
-    if (Math.abs(ds) > 1e-4 && Math.abs(ds) < 4) for (const a of akselit) {
+    if (Math.abs(ds) > 1e-4 && Math.abs(ds) < 4) for (const x of ratikka.mitat.telit) for (const a of [x - AKSELIVALI, x + AKSELIVALI]) {
       const p = t.s + t.suunta * a, q = p - ds;
       for (const [m, k] of saumat) if ((p - m) * (q - m) <= 0 && p !== q) molemmat('kolahdus', k * rajaa(.16 + v * .075, 0, .95), k * rajaa(.12 + v * .06, 0, .75) / (1 + (kuulijaX === null ? 9 : Math.abs(kuulijaX - a)) / 6), { nopeus: .92 + Math.random() * .16 });
     }

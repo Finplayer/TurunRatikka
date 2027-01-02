@@ -98,7 +98,7 @@ function teeParvi({ scene, satu, aina, aine, aani, korkeus }, T) {
   };
 }
 // Parvia myös keskustan ulkopuolella: eläinreittien pisteet on mitattu vapaiksi, joten linnut käyttävät samoja kohtia.
-const KENTAT = [255, 785, 1565, 2634, 5735, 6735, 7750, 8300, 9355, 10015, 10970].map(m => {
+const KENTAT = [255, 785, 1565, 2634, 5735, 6758, 7773, 8323, 9378, 10038, 10993].map(m => {
   const q = POLUT.find(p => p.m === m).pisteet, k = q.length >> 1, paikat = q.slice(k - 9, k + 10).filter((_, i) => i % 2 === 0);
   return { m, kentta: true, keski: q[k], lajit: m < 1000 ? ['lokki', 'naakka'] : ['naakka'], paikat };
 });

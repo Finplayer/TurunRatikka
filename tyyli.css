@@ -94,6 +94,22 @@ legend { padding: 0; }
 @media (max-width: 440px) { #asetukset { padding: 18px 16px; } #asetukset .rivi { grid-template-columns: 1fr; gap: 6px; } #asetukset .rivi legend { float: none; margin-bottom: 6px; } #asetukset .rivi > :not(legend, label) { grid-column: 1; grid-row: auto; } }
 @media (max-height: 480px) { #asetukset { padding: 14px 20px; } #asetukset[open] { gap: 10px; } #asetukset .pieni { display: none; } }
 @media (max-height: 480px) and (min-width: 600px) { #asetukset { width: min(700px, calc(100vw - 24px)); } #asetukset[open] { grid-template-columns: 1fr 1fr; gap: 7px 24px; padding: 10px 20px; } #asetukset h2, #asvalmis { grid-column: 1 / -1; } #asvalmis { min-height: 42px; } #asetukset h2 { font-size: 1.2rem; } #asetukset .rivi { grid-template-columns: 1fr; gap: 4px; align-content: start; } #asetukset .rivi legend { float: none; margin-bottom: 4px; } #asetukset .rivi > :not(legend, label) { grid-column: 1; grid-row: auto; } }
+/* katselu: ratikan tiedot ja kokeiltavat osat */
+#esittely { position: fixed; top: 74px; left: 24px; width: 340px; max-height: calc(100dvh - 98px); overflow-y: auto; box-sizing: border-box; padding: 14px 16px 16px; display: flex; flex-direction: column; gap: 10px; background: var(--sini); border: 1px solid var(--line); border-radius: 10px; }
+#esittely[hidden] { display: none; }
+#esittely h2 { font-size: 1.5rem; font-weight: 750; font-stretch: 82%; line-height: 1.1; }
+#esittely > p { font-size: .9rem; line-height: 1.4; color: #d5deea; }
+#etoimet { display: grid; grid-template-columns: 1fr 1.5fr; gap: 6px; }
+#ekohdat { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+#etoimet button { min-height: 44px; padding: 0 .4em; font-weight: 650; font-size: .92rem; }
+#etoimet button:first-child { grid-column: 1 / -1; background: var(--kilpi); color: var(--muste); border: 0; font-size: 1rem; font-weight: 750; }
+#ekohdat button { min-height: 36px; padding: 0 .2em; white-space: nowrap; background: none; font-size: .84rem; }
+#ekohdat button[aria-pressed="true"] { background: #ffffff26; border-color: #ffffff80; color: #fff; }
+#etiedot { display: grid; grid-template-columns: auto 1fr; gap: 3px 14px; margin: 0; font-size: .88rem; }
+#etiedot dt { color: var(--muted); }
+#etiedot dd { margin: 0; font-weight: 600; text-align: right; }
+#eaja { position: sticky; bottom: 0; box-shadow: 0 16px 0 var(--sini), 0 -8px 0 var(--sini); min-height: 44px; flex: none; background: var(--accent); color: var(--muste); border: 0; font-size: 1rem; font-weight: 750; }
+#eaja:hover:not(:disabled) { background: #ffd84f; }
 /* latausruutu */
 #lataus { position: fixed; inset: 0; z-index: 9; background: var(--sini); display: grid; place-content: center; gap: 16px; padding: 24px; transition: opacity .6s; }
 #lataus.pois { opacity: 0; pointer-events: none; }
@@ -187,6 +203,7 @@ kbd { display: inline-block; min-width: 1.65em; margin-left: .3em; padding: .08e
   .ohjaimet kbd { display: none; }
 }
 @media (max-width: 760px) and (min-height: 481px) {
+  #esittely { top: auto; bottom: 0; left: 0; right: 0; box-sizing: border-box; width: 100%; max-height: 44dvh; border-width: 1px 0 0; border-radius: 12px 12px 0 0; padding-bottom: max(16px, env(safe-area-inset-bottom)); }
   #valikko { width: 100%; inset: auto 0 0; max-height: 72%; padding: 20px 20px 0; gap: 14px; }
   #valikko h1 { font-size: 38px; }
   #kielet { margin-top: -4px; }
@@ -196,6 +213,8 @@ kbd { display: inline-block; min-width: 1.65em; margin-left: .3em; padding: .08e
   #katu { top: 56px; font-size: 1rem; }
   #ilmoitus { top: 320px; }
 }
+@media (max-height: 480px) { #esittely { top: 58px; left: 12px; width: min(310px, 46%); max-height: calc(100dvh - 66px); padding: 10px 12px; gap: 8px; } }
+@media (max-width: 760px), (max-height: 480px) { #esittely > :is(#eteksti, #etiedot) { order: 1; } #esittely > #enimi { display: none; } #esittely > #eaja { order: 2; position: static; box-shadow: none; } #etiedot dd { white-space: nowrap; } }
 @media (max-height: 480px) { /* puhelin vaakasuunnassa: paneelit eivät saa mennä päällekkäin */
   #valikko { width: min(400px, 56%); padding: 14px 18px 0; gap: 11px; }
   #valikko h1 { font-size: 32px; }
@@ -220,7 +239,7 @@ kbd { display: inline-block; min-width: 1.65em; margin-left: .3em; padding: .08e
 body[data-piilossa] #piilota .esiin { display: inline; }
 @media (max-width: 960px) { #piilota .lisa { display: none; } }
 @media (min-width: 761px) and (max-width: 800px) { .ylanapit { left: 12px; } .kamerat { right: 12px; } }
-body[data-piilossa] :is(.reitti, .kamerat, .ylanapit button:not(#piilota), #tila, .seuraava, #auto, #kello, #vihella, #alusta, .ohjaimet kbd) { display: none; }
+body[data-piilossa] :is(.reitti, #esittely, .kamerat, .ylanapit button:not(#piilota), #tila, .seuraava, #auto, #kello, #vihella, #alusta, .ohjaimet kbd) { display: none; }
 body[data-piilossa] #kahva[data-auto="true"], body[data-piilossa] #kahva[data-auto="true"] ~ .kojelauta { display: none; }
 body[data-piilossa] #piilota { background: #16335fb3; }
 @media (min-width: 761px) { body[data-piilossa] #katu { top: 20px; } }   /* yläreuna on tyhjä, kadun nimi jää näkyviin */

@@ -7,14 +7,22 @@ import { arpa } from './aineet.js';
 import { hahmoaine, muoto } from './hahmo.js';
 
 const LAITURI = { reuna: 2.97, korkeus: .28, puoli: 21, luiska: 3.2 };   // samat mitat kuin rakenteet.js
-const LATTIA = .36, ISTUIN = .80, ENINTAAN = 190;
+const ENINTAAN = 190;
 // istuimet yhdessä puolikkaassa: selkänojan x, sivu (+ = vasen), katse (1 = ohjaamoon päin, 0 = käytävälle)
 const ISTUIMET = [3.9, -4.1].flatMap(xb => [1, -1].flatMap(s => [.655, 1.062].flatMap(y => [[xb - 1.13, s * y, 1], [Math.min(xb + 1.13, 4.845), s * y, -1]])))
   .concat([.655, 1.062].flatMap(y => [[-1.1, y, 1], [1.02, y, -1]]), [[-5.8, .955, 0], [-5.8, -.955, 0]]);
 const SEISOMAPAIKAT = [[.55, .66], [-.05, .7], [-.65, .66], [3.15, .27], [-3.45, -.27], [3.95, -.27], [-4.3, .27]];   // kolme ensimmäistä ovat avoimessa tilassa istuinten vastapäätä
 // pois jäävien odotuspaikat oven edessä: etäisyys ovesta vaunun suuntaan ja laiturin puolelle, lähimmät ensin
-const ODOTUSPAIKAT = [[.3, .62], [-.3, .62], [.3, .1], [-.3, .1], [.3, -.42], [-.3, -.42], [.3, -.94], [-.3, -.94]], TILA = .5;
+const ODOTUS = [[.3, .62], [-.3, .62], [.3, .1], [-.3, .1], [.3, -.42], [-.3, -.42], [.3, -.94], [-.3, -.94]], TILA = .5, OVIA = 3;   // OVIA = ovia enintään vaunun yhdellä kyljellä
 const OVET = [1.85, -1.95];
+// Sisätila, jota matkustajat käyttävät. Jokaisella vaunulla: paikka ratikan keskeltä, suunta (-1 = käännetty), ovet, istuimet, seisomapaikat, odotuspaikat oven
+// edessä ja lattian korkeus. kynnys = pisteet ovesta sisältä ulos. Toisella ratikalla (cornichon/cornichon.js) on oma ratikka.sisus samassa muodossa.
+const PERUS = { kuski: { v: 0, x: 5.27, y: .95, z: 0 }, vaunut: ['etu', 'taka'].map((osa, n) => ({
+  osa, suunta: n ? -1 : 1, keski: n ? -6.7 : 6.7, ovet: OVET, kaista: [.3, .3], kynnys: (i, x, o) => [[x, o * .9, .36]], kaytava: 0, rajat: [-5.2, 4.4], lattia: () => .36,
+  sivut: x => (x > 2.6 && x < 5) || x < -2.8 ? [-.42, .42] : [-1, 1],   // istuinten välissä pysytään käytävällä
+  istuimet: ISTUIMET.map(([x, y, e], i) => ({ ...(e ? { x: x + e * .19, z: -y, kulma: e * Math.PI / 2 } : { x, z: -y * .93, kulma: y > 0 ? 0 : Math.PI }), x0: x, y: .8, pari: i > 19 ? null : i % 4 < 2 ? i + 2 : i - 2, ikkuna: i % 4 > 1 })),
+  seisonta: SEISOMAPAIKAT, odotus: (i, o) => ODOTUS.map(([a, b]) => [OVET[i] + a, o * b]),
+})) };
 const PAINO = { Satama: 9, Kauppatori: 15, Tuomiokirkko: 9, Yliopisto: 11, Keskussairaala: 10, 'Kupittaan kampus': 10, 'Varissuon liikekeskus': 10, 'Vanha asema': 8 };
 
 // ---------------------------------------------------------------- liike
@@ -28,7 +36,9 @@ export function teeMatkustajat(scene, d, rata, ratikka, ajo, siemen = Date.now()
     geo.setAttribute('aAsento', v.asento = luku()); geo.setAttribute('aMuut', v.muut = luku());
     v.customDepthMaterial = syvyys; v.frustumCulled = false; v.castShadow = v.receiveShadow = true; v.count = 0; scene.add(v); return v;
   });
-  const puolikkaat = [ratikka.osat.etu.kaanto, ratikka.osat.taka.kaanto];
+  let W, puolikkaat;   // nykyisen ratikan vaunut
+  const vaihda = uusi => { W = (uusi.sisus ?? PERUS); puolikkaat = W.vaunut.map(q => uusi.osat[q.osa].kaanto); };
+  vaihda(ratikka);
   let r = arpa(siemen), hahmot = [], laiturit = new Map(), varatut = new Set(), vaihe = null, kulunut = 0, kuski = null, laskuri = 0, katsoja = null, lahi = 14;
   const sek = (a, b) => a + (b - a) * r(), valitse = l => l[r() * l.length | 0];
 
@@ -44,20 +54,20 @@ export function teeMatkustajat(scene, d, rata, ratikka, ajo, siemen = Date.now()
     const k = sivu > L.reuna && sivu < 5.9 && e < L.puoli ? L.korkeus * rajaa((L.puoli - e) / L.luiska, 0, 1) : -.06;
     return { v: null, x, y: y + k, z };
   }
-  const ovenS = (v, i) => t.s + t.suunta * (v ? -1 : 1) * (6.7 + OVET[i]), laituri = (q = ajo.kohde()) => ajo.laiturinPuoli(q), oikea = v => (v ? -1 : 1) * laituri() * t.suunta;   // laiturin puoleinen kylki puolikkaan omissa akseleissa
-  function istuinpiste(i) { const [x, y, e] = ISTUIMET[i]; return e ? { x: x + e * .19, z: -y, kulma: e * Math.PI / 2 } : { x, z: -y * .93, kulma: y > 0 ? 0 : Math.PI }; }
+  const ovenS = (v, i) => t.s + t.suunta * (W.vaunut[v].keski + W.vaunut[v].suunta * W.vaunut[v].ovet[i]), laituri = (q = ajo.kohde()) => ajo.laiturinPuoli(q), oikea = v => W.vaunut[v].suunta * laituri() * t.suunta;   // laiturin puoleinen kylki puolikkaan omissa akseleissa
   function paikanHaku(v, x) { // vapaa istuin läheltä ovea, muuten seisomapaikka
     // ikkunapaikka täyttyy ensin: käytäväpaikalla istuvan ohi mennään vain, kun muuta ei ole (parit: i ja i + 2)
-    const vieri = i => i > 19 ? 0 : i % 4 < 2 ? (varatut.has(`${v}i${i + 2}`) ? 0 : 1.6) : varatut.has(`${v}i${i - 2}`) ? 9 : 0;
-    const vapaat = ISTUIMET.map((q, i) => ({ avain: `${v}i${i}`, i, e: Math.abs(q[0] - x) + r() * 2.6 + vieri(i) })).filter(q => !varatut.has(q.avain)).sort((a, b) => a.e - b.e);
+    const { istuimet, seisonta } = W.vaunut[v], vieri = q => q.pari === null ? 0 : !q.ikkuna ? (varatut.has(`${v}i${q.pari}`) ? 0 : 1.6) : varatut.has(`${v}i${q.pari}`) ? 9 : 0;
+    const vapaat = istuimet.map((q, i) => ({ avain: `${v}i${i}`, i, e: Math.abs((q.x0 ?? q.x) - x) + r() * 2.6 + vieri(q) })).filter(q => !varatut.has(q.avain)).sort((a, b) => a.e - b.e);
     if (vapaat.length && r() > .07) return { avain: vapaat[0].avain, v, istuin: vapaat[0].i };
-    const seis = SEISOMAPAIKAT.map((q, i) => ({ avain: `${v}s${i}`, i, e: Math.abs(q[0] - x) + r() })).filter(q => !varatut.has(q.avain)).sort((a, b) => a.e - b.e);
+    const seis = seisonta.map((q, i) => ({ avain: `${v}s${i}`, i, e: Math.abs(q[0] - x) + r() })).filter(q => !varatut.has(q.avain)).sort((a, b) => a.e - b.e);
     return seis.length ? { avain: seis[0].avain, v, seisoo: seis[0].i } : vapaat.length ? { avain: vapaat[0].avain, v, istuin: vapaat[0].i } : null;
   }
-  const sisaan = (v, x, z) => ({ v, x, y: LATTIA, z });
+  const sisaan = (v, x, z = W.vaunut[v].kaytava, y = null) => ({ v, x, y: y ?? W.vaunut[v].lattia(x), z, lattialla: y === null });
+  const kynnys = (v, i, x) => W.vaunut[v].kynnys(i, x, oikea(v)).map(([a, b, y]) => sisaan(v, a, b, y));   // ovesta sisältä ulos
   function asetu(h) { // paikalleen istumaan tai seisomaan
     const { istuin, seisoo } = h.paikka;
-    if (istuin !== undefined) { const q = istuinpiste(istuin); h.katse = q.kulma; h.istuTavoite = 1; h.maali = [q.x, ISTUIN, q.z]; h.kasiTavoite = r() < .35 ? 1 : 0; } else { h.katse = r() * 6.28; h.kasiTavoite = seisoo > 2 ? -1 : r() < .5 ? 1 : 0; }
+    if (istuin !== undefined) { const q = W.vaunut[h.paikka.v].istuimet[istuin]; h.katse = q.kulma; h.istuTavoite = 1; h.maali = [q.x, q.y, q.z]; h.kasiTavoite = r() < .35 ? 1 : 0; } else { h.katse = r() * 6.28; h.kasiTavoite = seisoo > 2 ? -1 : r() < .5 ? 1 : 0; }
     h.tila = 'kyydissa';
   }
   function kohdepysakki(alku) { // painotettu määränpää myöhemmistä pysäkeistä
@@ -81,12 +91,12 @@ export function teeMatkustajat(scene, d, rata, ratikka, ajo, siemen = Date.now()
   }
   function alusta() {
     hahmot = []; laiturit = new Map(); varatut = new Set(); vaihe = suututettu = null; r = arpa(siemen + laskuri);
-    kuski = hahmo({ v: 0, x: 5.27, y: .95, z: 0, kulma: Math.PI / 2, istuu: 1, istuTavoite: 1, tila: 'kuski', koko: 1, lisa: 12, kasi: .45, kasiTavoite: .45 });
+    kuski = hahmo({ ...W.kuski, kulma: Math.PI / 2, istuu: 1, istuTavoite: 1, tila: 'kuski', koko: 1, lisa: 12, kasi: .45, kasiTavoite: .45 });
     const lahto = t.pysakit[0], reitilla = lahto !== d.pysakit[0] && lahto !== d.pysakit.at(-1);
     for (let i = 0; i < (reitilla ? 17 : 0); i++) { // matkan varrella kyydissä on jo väkeä
       const v = i % 2, p = paikanHaku(v, sek(-5, 4)); if (!p) break; varatut.add(p.avain);
-      const h = hahmo({ v, y: LATTIA, paikka: p, kohde: kohdepysakki(1) }); asetu(h); h.istuu = h.istuTavoite; h.kasi = h.kasiTavoite; h.kulma = h.katse;
-      if (h.maali) [h.x, h.y, h.z] = h.maali; else [h.x, h.z] = SEISOMAPAIKAT[p.seisoo];
+      const h = hahmo({ v, paikka: p, kohde: kohdepysakki(1) }); asetu(h); h.istuu = h.istuTavoite; h.kasi = h.kasiTavoite; h.kulma = h.katse;
+      if (h.maali) [h.x, h.y, h.z] = h.maali; else { [h.x, h.z] = W.vaunut[v].seisonta[p.seisoo]; h.y = W.vaunut[v].lattia(h.x); }
     }
     lahella();
   }
@@ -108,31 +118,31 @@ export function teeMatkustajat(scene, d, rata, ratikka, ajo, siemen = Date.now()
     });
   }
   // pois jäävä kävelee ennakkoon oven eteen omalle paikalleen; jos tilaa ei ole, hän odottaa paikallaan, kunnes ovet aukeavat
-  const lahinOvi = x => Math.abs(OVET[0] - x) < Math.abs(OVET[1] - x) ? 0 : 1, ovenVieri = h => Math.abs(OVET[lahinOvi(h.x)] - h.x);
+  const ovenMatka = (v, i, x) => Math.abs(W.vaunut[v].ovet[i] - x), lahinOvi = (v, x) => W.vaunut[v].ovet.reduce((b, _, i) => ovenMatka(v, i, x) < ovenMatka(v, b, x) ? i : b, 0), ovenVieri = h => ovenMatka(h.v, lahinOvi(h.v, h.x), h.x);
   function ovelle(h, pakko) {
-    const v = h.v, x = h.x, i = lahinOvi(x), o = oikea(v); let n = 0;
-    while (n < ODOTUSPAIKAT.length && varatut.has(`${v}o${i}${n}`)) n++;
-    if (n === ODOTUSPAIKAT.length && !pakko) return;
-    h.ovi = i; h.jono = n; h.kaista = n % 2 ? -.3 : .3; h.tila = 'ovella'; h.istuTavoite = 0; h.kasiTavoite = 0; h.katse = null; varatut.delete(h.paikka.avain); h.polku = [sisaan(v, rajaa(x, -5.2, 4.4), 0)];
-    if (n === ODOTUSPAIKAT.length) { h.polku.push(sisaan(v, OVET[i] + h.kaista, 0)); return; }
+    const v = h.v, x = h.x, i = lahinOvi(v, x), q = W.vaunut[v], paikat = typeof q.odotus === 'function' ? q.odotus(i, oikea(v)) : q.odotus[i], ovi = q.ovet[i]; let n = 0;
+    while (n < paikat.length && varatut.has(`${v}o${i}${n}`)) n++;
+    if (n === paikat.length && !pakko) return;
+    h.ovi = i; h.jono = n; h.kaista = n % 2 ? -q.kaista[i] : q.kaista[i]; h.tila = 'ovella'; h.istuTavoite = 0; h.kasiTavoite = 0; h.katse = null; varatut.delete(h.paikka.avain); h.polku = [sisaan(v, rajaa(x, ...q.rajat))];
+    if (n === paikat.length) { h.polku.push(sisaan(v, rajaa(ovi + h.kaista, ...q.rajat))); return; }
     h.viive = n * .55; h.odotus = `${v}o${i}${n}`; varatut.add(h.odotus);   // penkeiltä noustaan vuorotellen
-    const [a, b] = ODOTUSPAIKAT[n]; h.polku.push(sisaan(v, OVET[i] + a, 0), sisaan(v, OVET[i] + a, o * b));
+    const [a, b] = paikat[n]; h.polku.push(sisaan(v, a), sisaan(v, a, b));
   }
   function ulos(h, m) {
-    const v = h.v, x = OVET[h.ovi] + h.kaista, puoli = laituri(), s = ovenS(v, h.ovi), pää = r() < .5 ? -1 : 1, S = s + (v ? -1 : 1) * t.suunta * h.kaista;
+    const v = h.v, x = W.vaunut[v].ovet[h.ovi] + h.kaista, puoli = laituri(), s = ovenS(v, h.ovi), pää = r() < .5 ? -1 : 1, S = s + W.vaunut[v].suunta * t.suunta * h.kaista, sisalta = kynnys(v, h.ovi, x);
     h.tila = 'poistuu'; h.kohde = -1; varatut.delete(h.odotus);
-    h.polku = [sisaan(v, x, oikea(v) * .9), laiturilla(m, puoli, S, 3.55), laiturilla(m, puoli, S + pää * 1.4, sek(3.7, 4.05)), laiturilla(m, puoli, m + pää * 17.4, sek(3.5, 4.2)), laiturilla(m, puoli, m + pää * 21.5, 4.4), laiturilla(m, puoli, m + pää * 30, sek(5.2, 6.4)), laiturilla(m, puoli, m + pää * 62, sek(5.8, 6.6))];
-    h.ulkona = 2;
+    h.polku = [...sisalta, laiturilla(m, puoli, S, 3.55), laiturilla(m, puoli, S + pää * 1.4, sek(3.7, 4.05)), laiturilla(m, puoli, m + pää * 17.4, sek(3.5, 4.2)), laiturilla(m, puoli, m + pää * 21.5, 4.4), laiturilla(m, puoli, m + pää * 30, sek(5.2, 6.4)), laiturilla(m, puoli, m + pää * 62, sek(5.8, 6.6))];
+    h.ulkona = sisalta.length + 1;
   }
   function kyytiin(h, m) {
     let paras = null;
-    for (const v of [0, 1]) for (const i of [0, 1]) { const e = Math.abs(ovenS(v, i) - h.s) + vaihe.jono[v * 2 + i] * .9; if (!paras || e < paras.e) paras = { v, i, e }; }
-    const { v, i } = paras, p = paikanHaku(v, OVET[i]); if (!p) return;
-    varatut.add(p.avain); const n = vaihe.jono[v * 2 + i]++, kaista = n % 2 ? .28 : -.28, x = OVET[i] + kaista, o = oikea(v), S = ovenS(v, i) + (v ? -1 : 1) * t.suunta * kaista;
-    Object.assign(h, { viha: null, paikka: p, tila: 'nousee', istuTavoite: 0, kasiTavoite: 0, katse: null, viive: vaihe.pois[v * 2 + i] * .75 + n * .55 + sek(.1, .5), kohde: kohdepysakki(t.seuraava + 1) });
-    const [kx, kz] = p.istuin !== undefined ? [istuinpiste(p.istuin).x, 0] : SEISOMAPAIKAT[p.seisoo];
-    h.polku = [laiturilla(m, laituri(), S, 3.65), sisaan(v, x, o * .98), sisaan(v, OVET[i] + kaista * .4, o * .2)]; h.sisalla = 1;
-    if (p.istuin !== undefined || Math.abs(kz) < .3) h.polku.push(sisaan(v, rajaa(kx, -5.4, 4.3), kz)); else h.polku.push(sisaan(v, kx, 0), sisaan(v, kx, kz));
+    W.vaunut.forEach((q, v) => q.ovet.forEach((_, i) => { const e = Math.abs(ovenS(v, i) - h.s) + vaihe.jono[v * OVIA + i] * .9; if (!paras || e < paras.e) paras = { v, i, e }; }));
+    const { v, i } = paras, q = W.vaunut[v], ovi = q.ovet[i], p = paikanHaku(v, ovi); if (!p) return;
+    varatut.add(p.avain); const n = vaihe.jono[v * OVIA + i]++, kaista = (n % 2 ? 1 : -1) * Math.min(.28, q.kaista[i]), x = ovi + kaista, o = oikea(v), S = ovenS(v, i) + q.suunta * t.suunta * kaista;
+    Object.assign(h, { viha: null, paikka: p, tila: 'nousee', istuTavoite: 0, kasiTavoite: 0, katse: null, viive: vaihe.pois[v * OVIA + i] * .75 + n * .55 + sek(.1, .5), kohde: kohdepysakki(t.seuraava + 1) });
+    const [kx, kz] = p.istuin !== undefined ? [q.istuimet[p.istuin].x, q.kaytava] : q.seisonta[p.seisoo], sisalle = q === PERUS.vaunut[v] ? [sisaan(v, x, o * .98), sisaan(v, ovi + kaista * .4, o * .2)] : [...kynnys(v, i, x).reverse(), sisaan(v, rajaa(ovi + kaista * .4, ...q.rajat))];
+    h.polku = [laiturilla(m, laituri(), S, 3.65), ...sisalle]; h.sisalla = sisalle.length - 1;
+    if (p.istuin !== undefined || Math.abs(kz - q.kaytava) < .3) h.polku.push(sisaan(v, rajaa(kx, q.rajat[0] - .2, q.rajat[1] - .1), kz)); else h.polku.push(sisaan(v, kx), sisaan(v, kx, kz));
   }
 
   const V = new THREE.Vector3(), Q = new THREE.Quaternion(), YLOS = new THREE.Vector3(0, 1, 0), M = new THREE.Matrix4(), S = new THREE.Vector3();
@@ -171,10 +181,10 @@ export function teeMatkustajat(scene, d, rata, ratikka, ajo, siemen = Date.now()
           h.jumi += dt; if (h.jumi > (w[0] ? 2 : 7)) { h.ohita = 1; h.jumi = 0; }   // kukaan ei jää jumiin
           if (!w[0]) break;
           const sx = -dz / e * w[1] * matka * .7, sz = dx / e * w[1] * matka * .7; h.x += sx; h.z += sz; matka *= w[0];
-          if (h.v !== null) h.z = rajaa(h.z, -1, 1) * (Math.abs(h.z) > .42 && ((h.x > 2.6 && h.x < 5) || h.x < -2.8) ? .42 / Math.max(.42, Math.abs(rajaa(h.z, -1, 1))) : 1);   // istuinten välissä pysytään käytävällä
+          if (h.v !== null) { const q = W.vaunut[h.v].sivut; h.z = rajaa(h.z, ...(typeof q === 'function' ? q(h.x) : q)); }
         } else { h.jumi = Math.max(0, h.jumi - dt); if (h.ohita && (h.ohita -= dt) <= 0) h.ohita = 0; }
         const k = e > matka ? matka / e : 1;
-        h.x += dx * k; h.z += dz * k; h.y += (q.y - h.y) * k; h.askel += e * k * 4.5; matka = k < 1 ? 0 : matka - e; if (e > .03) suunta = Math.atan2(dx, dz); liikkui = true;
+        h.x += dx * k; h.z += dz * k; { const l = q.lattialla ? W.vaunut[q.v].lattia(h.x) : null; h.y = l !== null && Math.abs(h.y - l) < .1 ? l : h.y + (q.y - h.y) * k; } h.askel += e * k * 4.5; matka = k < 1 ? 0 : matka - e; if (e > .03) suunta = Math.atan2(dx, dz); liikkui = true;
         if (k === 1) { h.polku.shift(); if (h.sisalla !== undefined && h.tila === 'nousee' && h.sisalla-- <= 0) h.tila = 'sisalla'; if (h.tila === 'poistuu' && --h.ulkona <= 0) h.tila = 'laiturilla'; }
       }
       if (!h.polku.length) { if (h.tila === 'sisalla' || h.tila === 'nousee') asetu(h); else if (h.tila === 'laiturilla') h.haiveTavoite = 0; }
@@ -182,7 +192,7 @@ export function teeMatkustajat(scene, d, rata, ratikka, ajo, siemen = Date.now()
     } else if (h.maali && h.istuTavoite) { // käytävältä istuimelle
       const k = Math.min(1, dt * 2.6 / Math.max(.05, 1.05 - h.istuu)); h.x += (h.maali[0] - h.x) * k; h.y += (h.maali[1] - h.y) * k; h.z += (h.maali[2] - h.z) * k;
       if (h.istuu === 1 && Math.abs(h.z - h.maali[2]) < .01) { [h.x, h.y, h.z] = h.maali; h.maali = null; } liikkui = true;
-    } else if (h.v !== null && !h.istuTavoite && h.tila === 'ovella' && h.y !== LATTIA) h.y = kohti(h.y, LATTIA, dt);
+    } else if (h.v !== null && !h.istuTavoite && h.tila === 'ovella' && h.y !== W.vaunut[h.v].lattia(h.x)) h.y = kohti(h.y, W.vaunut[h.v].lattia(h.x), dt);
     h.kay = kohti(h.kay, h.polku.length && h.istuu < .35 ? 1 : 0, dt * 5);
     if (suunta !== null) { const e = Math.atan2(Math.sin(suunta - h.kulma), Math.cos(suunta - h.kulma)); h.kulma += e * Math.min(1, dt * 7); if (Math.abs(e) > .02) liikkui = true; }
     return liikkui || !!h.viha || h.istuu !== h.istuTavoite || h.kay > 0 || h.haive !== h.haiveTavoite || h.kasi !== h.kasiTavoite;
@@ -210,9 +220,9 @@ export function teeMatkustajat(scene, d, rata, ratikka, ajo, siemen = Date.now()
     const m = t.pysakit[t.seuraava].m, auki = ajo.ovi() > .92, pysakilla = t.seis > 0 || t.paate, kyydissa = h => h.tila === 'kyydissa' && (h.kohde === t.seuraava || t.paate);
     if (!pysakilla && t.seuraava > 0 && ajo.jaljella() < 90 && ajo.jaljella() > 0) for (const h of hahmot.filter(kyydissa).sort((a, b) => ovenVieri(a) - ovenVieri(b))) ovelle(h);
     if (!pysakilla) vaihe = null; else if (auki && vaihe?.i !== t.seuraava) {
-      vaihe = { i: t.seuraava, jono: [0, 0, 0, 0], pois: [0, 0, 0, 0], kesto: 0 };
+      vaihe = { i: t.seuraava, jono: Array(2 * OVIA).fill(0), pois: Array(2 * OVIA).fill(0), kesto: 0 };
       for (const h of hahmot.filter(kyydissa).sort((a, b) => ovenVieri(a) - ovenVieri(b))) ovelle(h, true);
-      for (const h of hahmot.filter(h => h.tila === 'ovella').sort((a, b) => a.jono - b.jono || ovenVieri(a) - ovenVieri(b))) { const n = vaihe.pois[h.v * 2 + h.ovi]++, P = h.polku; ulos(h, m); h.polku.unshift(...P); h.ulkona += P.length; h.viive = n * (t.paate ? .95 : .6); }
+      for (const h of hahmot.filter(h => h.tila === 'ovella').sort((a, b) => a.jono - b.jono || ovenVieri(a) - ovenVieri(b))) { const n = vaihe.pois[h.v * OVIA + h.ovi]++, P = h.polku; ulos(h, m); h.polku.unshift(...P); h.ulkona += P.length; h.viive = n * (t.paate ? .95 : .6); }
       if (!t.paate) { const avain = `${t.pysakit[t.seuraava].nimi}${laituri()}`, l = laiturit.get(avain) ?? []; for (const h of l) if (h.tila === 'odottaa') kyytiin(h, m); laiturit.set(avain, l.filter(h => h.tila === 'odottaa')); }
     }
     if (vaihe) vaihe.kesto += dt;
@@ -238,7 +248,7 @@ export function teeMatkustajat(scene, d, rata, ratikka, ajo, siemen = Date.now()
     for (const v of verkot) v.instanceMatrix.needsUpdate = v.asento.needsUpdate = v.muut.needsUpdate = true;
   }
   return {
-    alusta, askel, piirra, kaanna,
+    alusta, askel, piirra, kaanna, vaihda,
     nakyma(n) { nakyma = n; },
     aaneksi(f) { huuda = f; },
     katsoja(kamera, etaisyys) { katsoja = kamera; lahi = etaisyys; },   // tätä lähempänä piirretään tarkka hahmo

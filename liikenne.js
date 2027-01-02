@@ -10,7 +10,7 @@ import { VALO, valaise } from './valot.js';
 // rata = kaistan osa, jolla ratikka voi osua autoon, ja ikkuna = samat kohdat radan metreinä
 const NAKYY = 430, AUTOJA = 90, PIIRTO = 400, KEVYT = [26, 260];   // m: kauempana risteyksestä liikennettä ei ole; enintään näin monta autoa piirretään, tätä lähempänä kameraa; samat kevyellä grafiikalla
 const yovali = () => VALO.uYo.value > .6 ? 2.5 : VALO.uYo.value > .01 ? 1.25 : 1;
-const KEULA = 13.4;                      // m ratikan keskeltä keulaan
+const KEULA = 13.9;                      // m ratikan keskeltä keulaan
 const VALI = [5.5, 8];                   // s keskimäärin autojen välillä: kaksi kaistaa, useampi kaista
 const KELTAINEN = 3, PUNAKELTA = 1, VIHREA = 6, VUORO = 15;   // s
 const KIIHDYTYS = 1.6, JARRUTUS = 2.2, SEURANTA = 1.3, RAKO = 2, KAARRE = 2.2;   // älykkään kuljettajan malli (IDM): m/s², m/s², s, m; sivukiihtyvyys kaarteessa m/s²

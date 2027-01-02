@@ -16,8 +16,8 @@ export const RISTEYKSET = [
   { nimi: 'Hämeenkatu', meno: 4774, paluu: 4849, a: 4798, b: 4825 },
   { nimi: 'Kiinamyllynkatu', meno: 5370, paluu: 5420, a: 5384, b: 5413 },
   { nimi: 'Tykistökatu', meno: 5914, paluu: 5979, a: 5921, b: 5972 },
-  { nimi: 'Jaanintie', meno: 7915, paluu: 7953, a: 7922, b: 7946 },
-  { nimi: 'Suurpäänkatu', meno: 9626, paluu: 9667, a: 9633, b: 9660 },
+  { nimi: 'Jaanintie', meno: 7938, paluu: 7976, a: 7945, b: 7969 },
+  { nimi: 'Suurpäänkatu', meno: 9649, paluu: 9690, a: 9656, b: 9683 },
 ];
 const SIVU = 3.5, LINSSI = .15, VALI = .36, ALIN = 2.55;   // m: etäisyys radan keskeltä, linssin säde, linssien väli, alimman linssin korkeus
 const NAKYY = 420;       // m: kauempana olevia ei piirretä

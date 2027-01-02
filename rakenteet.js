@@ -4,12 +4,14 @@ import * as THREE from 'three';
 import { haarasivu, RAIDELEVEYS, RAIDEVALI, raidesivu, VAIHTEET, VALIVAIHTEET } from './ajo.js';
 import { Kasa, PINTA, vapauta } from './aineet.js';
 import { teeKadut } from './kadut.js';
+import { teeKampussilta } from './kampussilta.js';
 import { valaise } from './valot.js';
 
 const YLOS = [0, 1, 0], LOHKO = 160, NAKYVA = 900, PUOLI = RAIDEVALI / 2, SISA = RAIDELEVEYS / 2;
 const REUNA = 3.02;                    // radan pinnan reuna radan keskeltä
 const LAITURI = { reuna: 2.97, leveys: 2.9, korkeus: .28, pituus: 42, luiska: 3.2 };
 const KANNATIN = .75;                  // kannatinlangan korkeus ajolangasta pylvään kohdalla
+const TIENKAITEET = [[9690, 9709, 18.45]];   // tien kansi: koe/tee_koko_reitti.py TIEN_KANNET
 const VARI = { teras: '#c3c6c6', uurre: '#17181a', kumi: '#2b2c2e', betoni: '#aaa69d', graniitti: '#b7b3aa', asfaltti: '#6a6b6d', nupu: '#8d8880', nurmi: '#53662f', pylvas: '#39474a', kaide: '#4b5759', valkoinen: '#e6e4dc', puu: '#a9794c' };
 
 // Poikkileikkaus: [d0, h0, d1, h1, väri, pinta] radan keskeltä oikealle, korkeus kiskon selästä
@@ -106,7 +108,7 @@ export function teeRakenteet(renderer, scene, d, rata, aineet, katuylitykset = [
     for (let s = a; s < b - .01;) { s = Math.min(b, s + (kaarre(s + 1) > 1 / 350 ? 1 : 3)); if (b - s < .6) s = b; l.push(s); }
     return l;
   }
-  const kadut = teeKadut(d, rata, askeleet);
+  const kadut = teeKadut(d, rata, askeleet), kampussilta = teeKampussilta({ rata, P, askeleet, pylvaat: d.pylvaat });
   // nauha radan suuntaan: poikkileikkauksen jana [d0, h0] -> [d1, h1], normaali vasemmalle janan suunnasta eli ylös, kun d kasvaa
   function nauha(k, l, a0, [d0, h0, d1, h1, vari, laji], korkeus = () => 0) {
     const dd = d1 - d0, dh = h1 - h0, n = Math.hypot(dd, dh) || 1, pysty = Math.abs(dh) > Math.abs(dd);
@@ -146,7 +148,7 @@ export function teeRakenteet(renderer, scene, d, rata, aineet, katuylitykset = [
   }
 
   function silta(k, [a, b, leveys, alus]) {
-    const w = leveys / 2, l = askeleet(a, b), paksu = alus === 'katu' ? .8 : 1.35, syvyys = { katu: 6, joki: 9, rata: 13 }[alus];
+    const w = leveys / 2, l = askeleet(a, b), paksu = alus === 'katu' ? .8 : 1.35, syvyys = { katu: 6, joki: 9 }[alus];
     for (const m of [-1, 1]) {
       const r = (d0, h0, d1, h1, ...q) => m > 0 ? [d0, h0, d1, h1, ...q] : [-d1, h1, -d0, h0, ...q];
       nauha(k, l, a, r(REUNA, w > 10 ? -.12 : -.02, w - .3, w > 10 ? -.12 : -.02, VARI.betoni, PINTA.laatta));   // leveällä sillalla katu tulee kannen päälle
@@ -169,10 +171,9 @@ export function teeRakenteet(renderer, scene, d, rata, aineet, katuylitykset = [
       if (e > 0) k.nelio(q[1], q[0], q[3], q[2], VARI.betoni, PINTA.betoni); else k.nelio(...q, VARI.betoni, PINTA.betoni);
     }
   }
-  function pilari(k, [s, maa]) {
-    const { T, R, Y } = kanta(s), y = rata.kohta(s)[1];
-    k.laatikko(P(s, 0, -1.75), T(.55), Y(.42), R(4.7), VARI.betoni, PINTA.betoni);
-    for (const x of [-2.9, 2.9]) { const p = P(s, x, 0); k.putki([p[0], maa - 1.5, p[2]], [p[0], y - 2.1, p[2]], .5, .5, VARI.betoni, PINTA.betoni, 14); }
+  function pilari(k, [s, sivu, maa]) { // Joukahaisensillan pyöreät pilarit laatan alapintaan
+    const p = P(s, sivu, -1.45);
+    k.putki([p[0], maa - .8, p[2]], [p[0], p[1] + .02, p[2]], .62, .62, VARI.betoni, PINTA.betoni, 18);
   }
 
   function alikulku(k, valot, [a, b, w, h]) { // rata kauppakeskuksen alla
@@ -258,8 +259,11 @@ export function teeRakenteet(renderer, scene, d, rata, aineet, katuylitykset = [
   const tuet = [...new Set(d.pylvaat.map(p => p[0]))].sort((a, b) => a - b);
   function pylvas(k, l, [s, vasen, laji], pari) {
     const sivu = -vasen, h = rata.lanka(s) + KANNATIN, y0 = -.4, yla = Math.max(7, h + .75), m = Math.sign(sivu);
-    k.putki(P(s, sivu, y0), P(s, sivu, yla), .13, .085, VARI.pylvas, 0, 12, true);
-    k.putki(P(s, sivu, -.05), P(s, sivu, .16), .21, .19, '#2f3a3c', 0, 12, true);
+    if (laji === 2) k.putki(P(s, sivu, h + .2), P(s, sivu, h + .75), .07, .07, VARI.pylvas, 0, 8, true);   // vaijeri kiinnittyy talon seinään
+    else {
+      k.putki(P(s, sivu, y0), P(s, sivu, yla), .13, .085, VARI.pylvas, 0, 12, true);
+      k.putki(P(s, sivu, -.05), P(s, sivu, .16), .21, .19, '#2f3a3c', 0, 12, true);
+    }
     const ripustin = t => { // ohjainvarsi pitää ajolangan paikallaan
       k.putki(P(s, t + m * .78, h - .02), P(s, t + m * .06, rata.lanka(s) + .05), .014, .012, '#5a6262', 0, 5);
       k.putki(P(s, t, h - .06), P(s, t, h + .06), .035, .035, '#6f4a35', 0, 8, true);
@@ -299,7 +303,13 @@ export function teeRakenteet(renderer, scene, d, rata, aineet, katuylitykset = [
     const { a, b } = o, r = new THREE.Group(), keski = rata.kohta((a + b) / 2), k = new Kasa(), katu = new Kasa(), merkit = new Kasa(), lasit = new Kasa(), valot = new Kasa(), l = new Langat(), sisalla = s => s >= a && s < b;
     pinta(k, a, b);
     for (const q of vaihteet) if (sisalla(q.a)) vaihde(k, l, q);
-    for (const q of d.sillat) if (sisalla(q[0])) silta(k, q);
+    for (const q of d.sillat) if (q[3] !== 'rata' && sisalla(q[0])) silta(k, q);
+    for (const [s0, s1, d0] of TIENKAITEET) if (sisalla(s0)) { // ajoradan kaide alikulun päällä
+      const n = Math.round((s1 - s0) / 2), s = i => s0 + (s1 - s0) * i / n;
+      for (let i = 0; i <= n; i++) k.putki(P(s(i), d0, -.1), P(s(i), d0, 1.12), .025, .025, VARI.kaide, 0, 5);
+      for (const [h, p] of [[1.14, .035], [.76, .014], [.4, .014]]) for (let i = 0; i < n; i++) k.putki(P(s(i), d0, h), P(s(i + 1), d0, h), p, p, VARI.kaide, 0, 5);
+    }
+    kampussilta.piirra(k, valot, a, b);
     for (const q of d.pilarit) if (sisalla(q[0])) pilari(k, q);
     for (const q of d.tunnelit) if (sisalla(q[0])) alikulku(k, valot, q);
     for (const q of d.pysakit) if (sisalla(q.m)) for (const m of [-1, 1]) laituri(k, lasit, r, q, m, m > 0 ? paat[1] : paat[0]);
@@ -317,6 +327,7 @@ export function teeRakenteet(renderer, scene, d, rata, aineet, katuylitykset = [
   const koko = new THREE.Vector2();
   // katosten ja alikulun valot yökarttaan: x, maan korkeus, z, voima, säde
   const valopisteet = [
+    ...kampussilta.valopisteet,
     ...d.pysakit.flatMap(({ m }) => [-1, 1].flatMap(p => [-3, 3].map(s => [...P(m + s, p * (LR + LL - 1.25), LH), 1.5, 9]))),
     ...d.tunnelit.flatMap(([a, b]) => Array.from({ length: Math.floor((b - a) / 8) }, (_, i) => [...P(a + 7 + i * 8, 0, 0), 1.3, 13])),
   ];
