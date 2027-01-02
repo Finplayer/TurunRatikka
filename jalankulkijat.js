@@ -8,7 +8,7 @@ import { hahmoaine, muoto } from './hahmo.js';
 import { VALO } from './valot.js';
 
 const NAKYY = 230, ENINTAAN = 110;             // m ratikasta: kauempana ei ole kävelijöitä
-const KEULA = 13.9, RATA = 3.5, AUTO = 1.4;    // m: ratikan keskeltä keulaan; kuinka lähelle radan ja kaistan keskiviivaa kävelijä ei jää seisomaan
+const KEULA = 13.9, RATA = 3.5, AUTO = 1.4, BUSSI = 15.4;    // m: ratikan keskeltä keulaan; kuinka lähelle radan ja kaistan keskiviivaa kävelijä ei jää seisomaan
 const KIIHTYY = 1.15, HUIPPU = 13.9;           // m/s², m/s: nopein mahdollinen ratikka tasaisella
 const HITAIN = 1.15, VARA = 1, JARRU = 2.4;   // m/s, s, m/s²: kävelijä varautuu hitaaseen vauhtiin, autot ehtivät pysähtyä tasaisesti
 const RAKO = .9, LEPO = 6, KESTO = 11;         // m: tätä kapeampaan väliin ei pysähdytä; s: autojen vuoro kävelijöiden jälkeen ja kävelijöiden pisin yhtenäinen vuoro
@@ -51,7 +51,7 @@ export function teeJalankulkijat(scene, { ajo, rata, liikenne, matkustajat, siem
     return paras;
   }
   // mihin auto pysähtyy: suojatien eteen, tai jos suojatie on risteyksen takana, jo risteyksen pysäytysviivalle
-  const pysahtyy = (q, p0, p1) => min(p0, ...q.portit.filter(g => g.viiva < p0 + 1 && p1 < g.ulos + 8).map(g => g.viiva - .3));
+  const pysahtyy = (q, p0, p1, bussi) => min(p0, ...q.portit.filter(g => g.viiva < p0 + 1 && (p1 < g.ulos + 8 || (bussi && p0 - BUSSI < g.ulos))).map(g => g.viiva - .3));   // bussin perä ei saa jäädä radalle
   function tutki(k) {
     const osat = [], n = k.yli.pituus, [cx, , cz] = k.keski;
     let alku = null, m0 = 1e9, m1 = -1e9, loppu = 0;            // rata
@@ -67,10 +67,10 @@ export function teeJalankulkijat(scene, { ajo, rata, liikenne, matkustajat, siem
       let p0 = 1e9, p1 = -1, u0 = 1e9, u1 = -1;
       for (let p = max(0, i0 * 2 - 4); p <= min(q.pituus, i1 * 2 + 4); p += .25) { const [x, , z] = q.paikka(p), w = suojatielle(k, x, z); if (w && w.e < 1.6) { p0 = min(p0, p); p1 = max(p1, p); u0 = min(u0, w.u); u1 = max(u1, w.u); } }
       if (p1 < 0) continue;
-      const s = { n: 0, pyynto: 0, lepo: 0, kesto: 0, kohdat: [] }, lisaa = (q, d) => { const e = { s, q, p0: p0 + d - 1.3, p1: p1 + d + .3 }; e.T = pysahtyy(q, e.p0, e.p1); s.kohdat.push(e); (q.suojat ??= []).push(e); };
+      const s = { n: 0, pyynto: 0, lepo: 0, kesto: 0, kohdat: [] }, lisaa = (q, d) => { const e = { s, q, p0: p0 + d - 1.3, p1: p1 + d + .3 }; e.T = pysahtyy(q, e.p0, e.p1); e.TB = pysahtyy(q, e.p0, e.p1, true); s.kohdat.push(e); (q.suojat ??= []).push(e); };
       lisaa(q, 0);
       for (const B of liikenne.alueet) for (const e of B.polut) if (e.jatko?.kaista === q && p0 < 45) lisaa(e, e.jatko.siirto);   // auto voi olla vielä edellisellä kaistalla
-      osat.push({ a: u0 - AUTO, b: u1 + AUTO, s });
+      const w = AUTO + (q.bussit ? .4 : 0); osat.push({ a: u0 - w, b: u1 + w, s });
     }
     osat.sort((a, b) => a.a - b.a); k.vyot = [];
     for (const o of osat) { const v = k.vyot.at(-1); if (v && o.a < v.b + RAKO) { v.b = max(v.b, o.b); v.osat.push(o); } else k.vyot.push({ a: o.a, b: o.b, osat: [o] }); }
@@ -88,10 +88,11 @@ export function teeJalankulkijat(scene, { ajo, rata, liikenne, matkustajat, siem
     }
     return paras;
   }
-  const odottaako = s => s.kohdat.some(({ q, T }) => q.autoja.some(a => a.p <= T + .3 && a.p > T - 22));
+  const raja = (e, a) => TYYPIT[a.tyyppi].L > 6 ? e.TB : e.T;
+  const odottaako = s => s.kohdat.some(e => e.q.autoja.some(a => { const T = raja(e, a); return a.p <= T + .3 && a.p > T - 22; }));
   function kaistaVapaa(s) {
     if ((s.lepo > 0 || (s.n && s.kesto > KESTO)) && odottaako(s)) return false;
-    return s.kohdat.every(({ q, p1, T }) => q.autoja.every(a => a.p - TYYPIT[a.tyyppi].L > p1 || (a.p <= T + .3 && a.v ** 2 <= 2 * JARRU * max(0, T - a.p) + .02)));
+    return s.kohdat.every(e => e.q.autoja.every(a => { const T = raja(e, a); return a.p - TYYPIT[a.tyyppi].L > e.p1 || (a.p <= T + .3 && a.v ** 2 <= 2 * JARRU * max(0, T - a.p) + .02); }));
   }
   // osat kävelijän suunnassa: [alku, loppu, osa] matkana kävelijän reitillä
   const kaanna = (w, o) => w.su > 0 ? [w.x0 + o.a, w.x0 + o.b, o] : [w.x0 + w.k.yli.pituus - o.b, w.x0 + w.k.yli.pituus - o.a, o];

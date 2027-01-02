@@ -180,6 +180,7 @@ async function kaynnista() {
   ajo.pidossa(matkustajat.pida);
   const opastimet = teeOpastimet(scene, rata, ajo), liikenne = teeLiikenne(scene, { ajo, siemen: haku.has('koe') ? 7 : Date.now() % 1e6 });
   const jalankulkijat = teeJalankulkijat(scene, { ajo, rata, liikenne, matkustajat, siemen: haku.has('koe') ? 7 : Date.now() % 1e6 });
+  liikenne.kavelijat(() => jalankulkijat.lista);
   let ohiajoja = 0;
   if (haku.get('valot') === 'seis') ajo.valot.arpa = () => .3;   // kokeilua varten: valo pysäyttää aina, kun se on sallittu
   const satama = rata.kohta(0), aanet = teeAanet({

@@ -69,6 +69,7 @@ Etusivulla lukee version numero. Peli tarkistaa kymmenen minuutin välein, onko 
 | `aanet.js`, `aanilahteet.js` | äänet: ratikka, ovet, matkustajat ja kaupunki, kaikki koodilla laskettuja |
 | `elaimet.js`, `elainmallit.js`, `elainpolut.js` | kettu, rusakko ja rotta: käytös, mallit ja kulkureitit |
 | `jalankulkijat.js`, `jalankulkijat.json` | jalankulkijat 56 suojatiellä: odottavat ratikkaa ja autoja, ylittävät kadun ja jatkavat matkaa |
+| `liikenne.js`, `liikenne.json`, `autot.js`, `autot/` | autot ja bussit: kaistat, valot, väistäminen, mallit ja bussien linjakyltit (Fölin avoin aikatauluaineisto, CC BY 4.0) |
 | `opastimet.js` | ratikan liikennevalot 13 risteyksessä; toiminta on tiedostossa `ajo.js` |
 | `linnut.js`, `rottakohtaus.js` | Kauppatorin lokit sekä rotta raiteella ja siitä riitelevät lokit ja naakat |
 | `merkkitalot/` | käsin tehdyt tunnistettavat rakennukset, myös grillikioski ja thairuokakioski |
@@ -98,4 +99,4 @@ Arvioita: kiskojen korkeus, laiturit, ajojohto, radan pinta, nopeusrajoitukset, 
 
 © 2026 Jalfrez Factory. Kaikki oikeudet pidätetään. Peliä saa pelata ilmaiseksi ja siihen saa linkittää. Koodia, malleja tai peliä ei saa julkaista uudelleen eikä esittää omana työnään ilman lupaa. Koko teksti: [LICENSE](LICENSE).
 
-Muiden aineistoilla on omat lisenssinsä: [lahteet.html](lahteet.html). Kaupungin ja Maanmittauslaitoksen aineistot ovat [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.fi), Three.js MIT ja Archivo-kirjasin SIL OFL 1.1.
+Muiden aineistoilla on omat lisenssinsä: [lahteet.html](lahteet.html). Kaupungin, Maanmittauslaitoksen ja Fölin aineistot ovat [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.fi), Three.js MIT ja Archivo-kirjasin SIL OFL 1.1.

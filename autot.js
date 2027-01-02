@@ -18,9 +18,12 @@ export const TYYPIT = [
     pelti: [[2.3, .93], [2, 1.05], [1.7, 1.11]], lasi: [[1.8, 1.1], [1.32, 1.53], [.9, 1.86]], katto: [[.9, 1.925], [-.4, 1.97], [-2.4, 1.93]],
     ikkuna: .34, pilarit: [], ovet: [1.5, .34, -.78], kahvat: [.5, .2], keula: [.3, .24, .5], takap: [.1, .12, .3], lamppu: [.74, .95, .52], taka: [.86, 1.3, .77], takalasi: [1.24, 1.78], umpi: 1 },
   { nimi: 'sedan', L: 4.44, W: .88, r: .31, xe: 1.262, xt: -1.33, malli: 'autot/sedan.bin.gz' },   // mallinnettu Blenderissä, ladataan tiedostosta
+  // kaupunkibussit (oma merkitön malli, vehicles/neutraali_bussi): akselit = pyörien paikat, xt = taka-akseliston keskikohta
+  { nimi: 'bussi12', L: 12.2, W: 1.275, r: .48, xe: 3.38, xt: -2.57, akselit: [3.38, -2.57], malli: 'autot/bussi12.bin.gz' },
+  { nimi: 'bussi15', L: 14.6, W: 1.275, r: .48, xe: 4.55, xt: -3.125, akselit: [4.55, -2.45, -3.8], malli: 'autot/bussi15.bin.gz' },
 ];
 const LASKETUT = TYYPIT.filter(q => !q.malli), KUVA = [1024, 512], KERROKSIA = LASKETUT.length * 2;
-export const SEDAN = TYYPIT.length - 1;
+export const SEDAN = TYYPIT.findIndex(q => q.nimi === 'sedan'), BUSSIT = TYYPIT.flatMap((q, i) => q.akselit ? [i] : []);
 const { min, max, abs, sqrt, hypot } = Math;
 const paraabeli = ([[a, A], [b, B], [c, C]]) => x => A * (x - b) * (x - c) / ((a - b) * (a - c)) + B * (x - a) * (x - c) / ((b - a) * (b - c)) + C * (x - a) * (x - b) / ((c - a) * (c - b));
 const pmin = (a, b, k) => { const h = max(k - abs(a - b), 0) / k; return min(a, b) - h * h * k / 4; }, pmax = (a, b, k) => -pmin(-a, -b, k);
@@ -221,9 +224,9 @@ const KAANTO = new THREE.Matrix4().makeRotationY(Math.PI);
 const sade = (piirto, w = 64, h = 64) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d'), k = x.createImageData(w, h); for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const o = (j * w + i) * 4, a = piirto((i + .5) / w, (j + .5) / h); k.data[o] = k.data[o + 1] = k.data[o + 2] = 255; k.data[o + 3] = 255 * max(0, min(1, a)); } x.putImageData(k, 0, 0); return new THREE.CanvasTexture(c); };
 
 // Valmis malli tiedostosta: kori, ajovalojen lasi ja pyörä. Kärjessä on aineen numero ja varjostus, aineiden arvot ovat taulukossa
-let sedan = null;
-export const lataaSedan = () => sedan ??= (async () => {
-  const v = await fetch(new URL(TYYPIT[SEDAN].malli, import.meta.url)); if (!v.ok) throw new Error(`sedan ${v.status}`);
+const ladatut = new Map();
+const lataa = i => ladatut.get(i) ?? ladatut.set(i, (async () => {
+  const v = await fetch(new URL(TYYPIT[i].malli, import.meta.url)); if (!v.ok) throw new Error(`${TYYPIT[i].nimi} ${v.status}`);
   let b = await v.arrayBuffer(); const a = new Uint8Array(b, 0, 2); if (a[0] === 0x1f && a[1] === 0x8b) b = await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
   const L = new DataView(b).getUint32(0, true), h = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, L))), osat = {}; let o = 4 + L;
   const pala = (T, n) => { const t = new T(b, o, n); o += Math.ceil(t.byteLength / 4) * 4; return t; };
@@ -231,8 +234,9 @@ export const lataaSedan = () => sedan ??= (async () => {
     const g = new THREE.BufferGeometry(), p = Float32Array.from(pala(Int16Array, n * 3), x => x / h.yks); g.setAttribute('position', new THREE.BufferAttribute(p, 3));
     g.setAttribute('normal', new THREE.BufferAttribute(Float32Array.from(pala(Int8Array, n * 3), x => x / 126), 3)); g.setAttribute('aine', new THREE.BufferAttribute(Float32Array.from(pala(Uint8Array, n * 2), (x, i) => i % 2 ? x / 255 : x), 2)); g.setIndex(new THREE.BufferAttribute(pala(Uint16Array, k).slice(), 1)); osat[nimi] = g;
   }
-  return { osat, aineet: h.aineet };
-})();
+  return { osat, aineet: h.aineet, kyltit: h.kyltit };
+})()).get(i);
+export const lataaSedan = () => lataa(SEDAN), lataaBussit = () => Promise.all(BUSSIT.map(lataa));
 function sedanaine(aineet) {
   const m = new THREE.MeshStandardMaterial({ roughness: .5, metalness: 1, envMapIntensity: 1 }), n = aineet.length;
   const vari = aineet.map(a => new THREE.Vector4(a[0], a[1], a[2], a[3])), muu = aineet.map(a => new THREE.Vector2(a[4], a[5]));
@@ -243,10 +247,24 @@ function sedanaine(aineet) {
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nflat varying vec4 vVari; flat varying vec2 vMuu; varying float vAo, vJarru;')
       .replace('#include <color_fragment>', 'diffuseColor.rgb = vVari.rgb * mix(.35, 1., vAo);').replace('#include <roughnessmap_fragment>', 'float roughnessFactor = vVari.a;').replace('#include <metalnessmap_fragment>', 'float metalnessFactor = vMuu.x;')
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
-        if (vMuu.y > .5) totalEmissiveRadiance += vMuu.y < 1.5 ? vec3(1., .97, .9) * (.1 + 5. * uYo) : vec3(1., .03, .015) * ((vMuu.y < 2.5 ? .05 + .6 * uYo : 0.) + 1.5 * vJarru);`)
+        if (vMuu.y > .5) totalEmissiveRadiance += vMuu.y < 1.5 ? vec3(1., .97, .9) * (.1 + 5. * uYo) : vec3(1., .03, .015) * ((vMuu.y < 2.5 ? .05 + .6 * uYo : 0.) + 1.5 * vJarru);
+        if (vMuu.y > 3.5) totalEmissiveRadiance = vMuu.y < 4.5 ? vec3(1., .95, .84) * (.1 + 1.5 * uYo) : diffuseColor.rgb * vec3(1., .93, .8) * .62 * uYo;   // bussin sisävalot ja niiden valaisemat pinnat`)
       .replace('#include <aomap_fragment>', '#include <aomap_fragment>\n reflectedLight.indirectDiffuse *= vAo; reflectedLight.indirectSpecular *= mix(.25, 1., vAo);');
   };
   m.customProgramCacheKey = () => 'sedan' + n; return valaise(m);
+}
+
+// Bussien linjakyltit: valopisteinä piirretty numero ja määräpää, 128 x 16 pistettä
+function kylttikuva(kyltit) {
+  const n = max(1, kyltit.length), d = document.createElement('canvas'); d.width = 128; d.height = 16 * n; const x = d.getContext('2d', { willReadFrequently: true }); x.fillStyle = '#fff'; x.textBaseline = 'middle';
+  kyltit.forEach(([nro, paikka], i) => { x.font = '700 15px Archivo, Arial, sans-serif'; x.textAlign = 'center'; x.fillText(nro, 15, 16 * i + 8.5, 29); x.font = '600 13px Archivo, Arial, sans-serif'; x.textAlign = 'left'; x.fillText(paikka, 35, 16 * i + 8.5, 91); });
+  const a = x.getImageData(0, 0, 128, 16 * n).data, c = document.createElement('canvas'); c.width = 512; c.height = 64 * n; const k = c.getContext('2d'); k.fillStyle = '#050607'; k.fillRect(0, 0, 512, 64 * n);
+  for (let j = 0; j < 16 * n; j++) for (let i = 0; i < 128; i++) { const v = a[(j * 128 + i) * 4 + 3] / 255; if (v > .35) { k.fillStyle = `rgba(255,${205 + 20 * v | 0},130,${.7 + .3 * v})`; k.fillRect(i * 4 + .4, j * 4 + .4, 3.2, 3.2); } }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return new THREE.MeshBasicMaterial({ map: t, color: '#ffffff', toneMapped: false, fog: true });
+}
+function kylttigeometria(l, n) { // jokainen kyltti omana neliönään; rivi = mones teksti
+  const p = [], uv = [], i = []; l.forEach(({ osa, p: q }, k) => { p.push(...q); const u = osa === 'numero' ? .235 : 1; uv.push(0, 0, u, 0, u, 1, 0, 1); i.push(4 * k, 4 * k + 1, 4 * k + 2, 4 * k, 4 * k + 2, 4 * k + 3); });
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(i); const r = new THREE.InstancedBufferAttribute(new Float32Array(n), 1); r.setUsage(THREE.DynamicDrawUsage); g.setAttribute('rivi', r); return g;
 }
 
 // Kuviot lasketaan kerran; samat kuvat ovat liikkuvilla ja pysäköidyillä autoilla
@@ -275,7 +293,7 @@ export function teePysakoidut(lista) {
 }
 
 // Autot yhtenä joukkona: enintään N autoa. Jokainen tyyppi on yksi piirtokutsu, lisäksi pyörät, varjo ja ajovalojen keila
-export function teeAutot(N) {
+export function teeAutot(N, kyltit = []) {
   const ryhma = new THREE.Group(), { atlas, lista: kuviot } = teeKuviot(), korit = [];
   LASKETUT.forEach((q, i) => {
     const { m, kuvio } = kuviot[i], g = korigeometria(q, m, kuvio), jarru = new THREE.InstancedBufferAttribute(new Float32Array(N), 1); jarru.setUsage(THREE.DynamicDrawUsage); g.setAttribute('jarru', jarru);
@@ -293,22 +311,40 @@ export function teeAutot(N) {
     muut = { kori: lisaa(osat.kori, aine, N), pyora: lisaa(osat.pyora, aine, N * 4), lasi: lisaa(osat.lasi, valaise(new THREE.MeshStandardMaterial({ color: '#dfe7ea', roughness: .05, transparent: true, opacity: .22, depthWrite: false })), N) };
     for (const k of [muut.kori, muut.pyora]) k.castShadow = k.receiveShadow = true;
   }).catch(() => {});
-  const M = new THREE.Matrix4(), A = new THREE.Matrix4(), V = new THREE.Vector3(), Q = new THREE.Quaternion(), I = new THREE.Quaternion(), K = new THREE.Vector3(1, 1, 1), X = new THREE.Vector3(), Y = new THREE.Vector3(), Z = new THREE.Vector3(), C = new THREE.Color();
+  // bussit samoin: kori, lasit, pyörät ja kyltti
+  const bussit = new Map(), NB = 24;
+  lataaBussit().then(l => {
+    const kuva = kylttikuva(kyltit), rivit = max(1, kyltit.length); kuva.onBeforeCompile = s => { s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float rivi;').replace('#include <uv_vertex>', `#include <uv_vertex>\n vMapUv.y = 1. - (rivi + 1. - uv.y) / ${rivit.toFixed(1)};`); };
+    const lasi = (c, o) => valaise(new THREE.MeshStandardMaterial({ color: c, roughness: .05, transparent: true, opacity: o, depthWrite: false }));
+    l.forEach(({ osat, aineet, kyltit: paikat }, i) => {
+      const aine = sedanaine(aineet), q = TYYPIT[BUSSIT[i]], jarru = new THREE.InstancedBufferAttribute(new Float32Array(NB), 1), e = new THREE.InstancedBufferAttribute(new Float32Array(NB * 4), 1); jarru.setUsage(THREE.DynamicDrawUsage); osat.kori.setAttribute('jarru', jarru); for (const g of [osat.pyora_e, osat.pyora_t]) g.setAttribute('jarru', e);
+      const b = { q, jarru, n: 0, e: 0, t: 0, kori: lisaa(osat.kori, aine, NB), pyora_e: lisaa(osat.pyora_e, aine, NB * 2), pyora_t: lisaa(osat.pyora_t, aine, NB * 4), kyltti: lisaa(kylttigeometria(paikat, NB), kuva, NB), lasi: lisaa(osat.lasi, lasi('#151b1e', .52), NB), tuulilasi: lisaa(osat.tuulilasi, lasi('#1d2528', .26), NB) };
+      for (const k of [b.kori, b.pyora_e, b.pyora_t]) k.castShadow = k.receiveShadow = true; bussit.set(BUSSIT[i], b);
+    });
+  }).catch(() => {});
+  const Yl = new THREE.Vector3(0, 1, 0), R = new THREE.Quaternion();
+  const M = new THREE.Matrix4(), A = new THREE.Matrix4(), V = new THREE.Vector3(), Q = new THREE.Quaternion(), I = new THREE.Quaternion(), K = new THREE.Vector3(1, 1, 1), X = new THREE.Vector3(), Y = new THREE.Vector3(), Z = new THREE.Vector3(), C = new THREE.Color(), C3 = new THREE.Vector3();
   return {
-    ryhma, korit, pyorat, keila, get sedan() { return muut; },
+    ryhma, korit, pyorat, keila, bussit, get sedan() { return muut; },
     // autot: { tyyppi, vari, etu: [x, y, z], taka: [x, y, z] (akselien kohdat maassa), kierto (pyörien kulma), jarru }
     piirra(autot, yo) {
-      const n = TYYPIT.map(() => 0); let w = 0, v = 0, e = 0;
+      const n = TYYPIT.map(() => 0); let w = 0, v = 0, e = 0; for (const b of bussit.values()) b.n = b.e = b.t = 0;
       for (const a of autot) {
-        const q = TYYPIT[a.tyyppi], k = korit[a.tyyppi], i = n[a.tyyppi]++, vali = q.xe - q.xt, u = -q.xt / vali;
+        const q = TYYPIT[a.tyyppi], B = bussit.get(a.tyyppi), k = korit[a.tyyppi], i = n[a.tyyppi]++, vali = q.xe - q.xt, u = -q.xt / vali;
         X.fromArray(a.etu).sub(V.fromArray(a.taka)).normalize(); Z.crossVectors(X, Y.set(0, 1, 0)).normalize(); Y.crossVectors(Z, X); V.lerp(K.fromArray(a.etu), u); K.set(1, 1, 1); M.makeBasis(X, Y, Z).setPosition(V);
+        if (B) { if (B.n >= NB) continue; const j = B.n++; for (const o of [B.kori, B.lasi, B.tuulilasi, B.kyltti]) o.setMatrixAt(j, M); B.jarru.array[j] = a.jarru ? 1 : 0; B.kyltti.geometry.attributes.rivi.array[j] = a.kyltti ?? 0; }
+        else
         if (k) { k.setMatrixAt(i, M); k.setColorAt(i, C.set(a.vari)); k.geometry.attributes.jarru.array[i] = a.jarru ? 1 : 0; } else if (muut) { muut.kori.setMatrixAt(i, M); muut.lasi.setMatrixAt(i, M); jarrut.array[i] = a.jarru ? 1 : 0; } else continue;
-        for (const x of [q.xe, q.xt]) for (const s of [-1, 1]) {
+        if (B) { // etupyörät kääntyvät kaistan suuntaan
+          const c = a.eteen ? V.fromArray(a.eteen).sub(K.fromArray(a.etu)) : V.copy(X), ohjaus = Math.atan2(-c.dot(Z), c.dot(X)); K.set(1, 1, 1);
+          q.akselit.forEach((x, j) => { for (const s of [-1, 1]) { Q.setFromAxisAngle(C3.set(0, 0, 1), -a.kierto / q.r); if (!j) Q.premultiply(R.setFromAxisAngle(Yl, ohjaus)); A.compose(V.set(x, q.r, s * 1.10), Q, K); if (s < 0) A.multiply(KAANTO); A.premultiply(M); if (j) B.pyora_t.setMatrixAt(B.t++, A); else B.pyora_e.setMatrixAt(B.e++, A); } });
+        } else for (const x of [q.xe, q.xt]) for (const s of [-1, 1]) {
           A.compose(V.set(x, q.r, s * (q.W - .125)), Q.setFromAxisAngle(K.set(0, 0, 1), -a.kierto / q.r), k ? K.set(q.r, q.r, q.r * 1.05) : K.set(1, 1, 1)); if (k) pyorat.setMatrixAt(w++, A.premultiply(M)); else muut.pyora.setMatrixAt(e++, (s < 0 ? A.multiply(KAANTO) : A).premultiply(M));   // vasemmalla sama pyörä käännettynä
         }
         K.set(q.L * 1.12, 1, q.W * 2.5); varjo.setMatrixAt(v, A.compose(V.set(0, .025, 0), I, K).premultiply(M)); K.set(13, 1, 8); keila.setMatrixAt(v++, A.compose(V.set(q.L / 2 + 6.6, .04, 0), I, K).premultiply(M));
       }
       korit.forEach((k, i) => { k.count = n[i]; k.visible = n[i] > 0; k.instanceMatrix.needsUpdate = k.instanceColor.needsUpdate = k.geometry.attributes.jarru.needsUpdate = true; });
+      for (const b of bussit.values()) { b.kori.count = b.lasi.count = b.tuulilasi.count = b.kyltti.count = b.n; b.pyora_e.count = b.e; b.pyora_t.count = b.t; b.jarru.needsUpdate = b.kyltti.geometry.attributes.rivi.needsUpdate = true; for (const k of [b.kori, b.lasi, b.tuulilasi, b.kyltti, b.pyora_e, b.pyora_t]) { k.visible = k.count > 0; k.instanceMatrix.needsUpdate = true; } }
       if (muut) { muut.kori.count = muut.lasi.count = n[SEDAN]; muut.pyora.count = e; jarrut.needsUpdate = true; for (const k of Object.values(muut)) { k.visible = k.count > 0; k.instanceMatrix.needsUpdate = true; } }
       pyorat.count = w; varjo.count = v; keila.count = v; keila.visible = yo > .3; for (const k of [pyorat, varjo, keila]) k.instanceMatrix.needsUpdate = true;
     },
