@@ -4,6 +4,7 @@ import { teeAjo, teeRata } from './ajo.js';
 import { teeAanet } from './aanet.js';
 import { leikkaus } from './aineet.js';
 import { teeElaimet } from './elaimet.js';
+import { teeJalankulkijat } from './jalankulkijat.js';
 import { teeLiikenne } from './liikenne.js';
 import { RISTEYKSET, teeOpastimet } from './opastimet.js';
 import { teeHiiri } from './hiiri.js';
@@ -175,9 +176,10 @@ async function kaynnista() {
   let nakyma = document.body.dataset.nakyma = 'vapaa', aikaNyt = 'paiva';
   const matkustajat = teeMatkustajat(scene, d, rata, ratikka, ajo, haku.has('koe') ? 7 : Date.now() % 1e6);
   matkustajat.nakyma(nakyma);
-  const elaimet = teeElaimet(scene, d, haku.has('koe') ? 7 : Date.now() % 1e6, haku.has('elaimet'), { rata, kadut: maisema.rakenteet.kadut, korkeus: maisema.korkeus, pituus: 27.8 });
+  const elaimet = teeElaimet(scene, d, haku.has('koe') ? 7 : Date.now() % 1e6, haku.has('elaimet'), { rata, kadut: maisema.rakenteet.kadut, korkeus: maisema.korkeus, pituus: 27.8, autoton: (L, aika) => liikenne.autoton(L, aika) });
   ajo.pidossa(matkustajat.pida);
   const opastimet = teeOpastimet(scene, rata, ajo), liikenne = teeLiikenne(scene, { ajo, siemen: haku.has('koe') ? 7 : Date.now() % 1e6 });
+  const jalankulkijat = teeJalankulkijat(scene, { ajo, rata, liikenne, matkustajat, siemen: haku.has('koe') ? 7 : Date.now() % 1e6 });
   let ohiajoja = 0;
   if (haku.get('valot') === 'seis') ajo.valot.arpa = () => .3;   // kokeilua varten: valo pysäyttää aina, kun se on sallittu
   const satama = rata.kohta(0), aanet = teeAanet({
@@ -458,14 +460,14 @@ async function kaynnista() {
     maisema.paivita(t.s, t.suunta);
     if (valikossa() && !alkukuvaaOhjataan) suuntaaEtukuva();
     asento();
-    matkustajat.alusta(); matkustajat.piirra(); elaimet.alusta(); liikenne.alusta();
+    matkustajat.alusta(); matkustajat.piirra(); elaimet.alusta(); jalankulkijat.alusta(); liikenne.alusta();
     likainen = true;
   }
 
   function grafiikka(nimi) {
     const g = GRAFIIKKA[nimi];
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, g.tarkkuus));
-    taivas.varjot(g.varjot); matkustajat.katsoja(kamera, g.ihmiset);
+    taivas.varjot(g.varjot); matkustajat.katsoja(kamera, g.ihmiset); jalankulkijat.katsoja(kamera, g.ihmiset); jalankulkijat.kevenna(nimi === 'kevyt');
     maisema.puut.tarkkuus(g.puut); liikenne.kevenna(nimi === 'kevyt');
     taso = nimi; paina(laadut, b => b.dataset.laatu === nimi);
     maisema.paivita(t.s, t.suunta);
@@ -519,7 +521,7 @@ async function kaynnista() {
   for (const b of valonapit) b.onclick = () => { kytkeValot(b.dataset.valot === '1'); muisti.kirjoita('valot', b.dataset.valot); };
   kytkeValot(muisti.lue('valot') !== '0');
   const autonapit = [...document.querySelectorAll('[data-liikenne]')];
-  function kytkeLiikenne(paalla) { liikenne.kytke(paalla); paina(autonapit, b => (b.dataset.liikenne === '1') === paalla); likainen = true; }
+  function kytkeLiikenne(paalla) { liikenne.kytke(paalla); jalankulkijat.alusta(); paina(autonapit, b => (b.dataset.liikenne === '1') === paalla); likainen = true; }
   for (const b of autonapit) b.onclick = () => { kytkeLiikenne(b.dataset.liikenne === '1'); muisti.kirjoita('liikenne', b.dataset.liikenne); };
   kytkeLiikenne(muisti.lue('liikenne') !== '0');
   function siirry(pysakki) { // kesken ajon: ajotapa säilyy
@@ -629,7 +631,7 @@ async function kaynnista() {
   let aika = performance.now(), jaannos = 0, viimeRuutu = t.s, vakiLiikkuu = true;
   document.addEventListener('visibilitychange', () => { aika = performance.now(); jaannos = 0; aanet.tauko(document.hidden); });
   if (haku.has('koe')) { // testien kahva
-    window.koe = { esittely, vaihdaRatikka, opastimet, liikenne, vaihdaAika, vaihdaTila, VALO, THREE, ajo, get ratikka() { return ratikka; }, kamera, scene, renderer, rata, maisema, taivas, d, ohjain, matkustajat, elaimet, aanet, asento, leikkaus, vaihdaKamera, grafiikka, askel(s) { for (let i = 0; i < s * 50; i++) ajo.askel(.02); maisema.paivita(t.s, t.suunta); }, siirra(m) { t.s = m; t.seis = 0; t.haara = null; ajo.valot.alusta(); t.seuraava = Math.max(1, t.pysakit.findIndex(p => (p.m - m) * t.suunta > 0)); matkustajat.alusta(); maisema.paivita(m, t.suunta); } };
+    window.koe = { jalankulkijat, esittely, vaihdaRatikka, opastimet, liikenne, vaihdaAika, vaihdaTila, VALO, THREE, ajo, get ratikka() { return ratikka; }, kamera, scene, renderer, rata, maisema, taivas, d, ohjain, matkustajat, elaimet, aanet, asento, leikkaus, vaihdaKamera, grafiikka, askel(s) { for (let i = 0; i < s * 50; i++) ajo.askel(.02); maisema.paivita(t.s, t.suunta); }, siirra(m) { t.s = m; t.seis = 0; t.haara = null; ajo.valot.alusta(); t.seuraava = Math.max(1, t.pysakit.findIndex(p => (p.m - m) * t.suunta > 0)); matkustajat.alusta(); maisema.paivita(m, t.suunta); } };
   }
   requestAnimationFrame(function ruutu(nyt) {
     requestAnimationFrame(ruutu);   // heti alussa: yksittäinen virhe ei pysäytä peliä
@@ -650,7 +652,7 @@ async function kaynnista() {
       asento(); opastimet.paivita();
       if (ajo.valot.ohi > ohiajoja) ilmoita(T('Ajoit seis-opastimen ohi.'), 5000);
       ohiajoja = ajo.valot.ohi;
-      { const a = matkustajat.askel(dt), b = elaimet.askel(dt, t.s, rata.kohta(t.s), t.nopeus, t.suunta), c = liikenne.askel(dt, kamera); vakiLiikkuu = (a || b || c) && !valikossa(); }
+      { const a = matkustajat.askel(dt), b = elaimet.askel(dt, t.s, rata.kohta(t.s), t.nopeus, t.suunta), j = jalankulkijat.askel(dt), c = liikenne.askel(dt, kamera); vakiLiikkuu = (a || b || c || j) && !valikossa(); }
       taivas.paivita(nyt / 1000, asema, kamera);
       maisema.aika(nyt / 1000);
       window.koe?.ennen?.();
